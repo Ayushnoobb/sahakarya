@@ -1,0 +1,199 @@
+package projecttasks
+
+import (
+	"app/actions"
+	"app/handlers/projects"
+	"app/models"
+	"context"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/storage"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+	"log/slog"
+)
+
+type NewTask struct {
+	AssigneeID *int64        `json:"assignee_id"`
+	Priority   string        `json:"priority"`
+	DueDate    *date.Date    `json:"due_date"`
+	Pictures   []*web.Upload `json:"pictures"`
+
+	CategoryID  *int64  `json:"category_id"`
+	Title       string  `json:"title"`
+	Description *string `json:"description"`
+	Status      string  `json:"status"`
+}
+
+func (f *NewTask) Rules(r *web.Request) (validation.Rules, error) {
+	projectID, err := r.PathInt("project")
+	if err != nil {
+		return validation.Rules{}, err
+	}
+	return validation.For(f,
+		rule.Field(&f.CategoryID, model.Exists[models.Category]().Where("project_id", projectID)),
+		rule.Field(&f.Priority, rule.In("low", "medium", "high", "urgent")),
+		rule.Field(&f.Pictures, rule.Max(5), rule.Each(rule.Image, rule.Mimes("jpg", "jpeg", "png", "webp"), rule.Max(5120))),
+		rule.Field(&f.Title, rule.Required, rule.Max(200)),
+		rule.Field(&f.Description, rule.Max(4000)),
+		rule.Field(&f.Status, rule.In("todo", "in_progress", "in_review", "completed", "pending", "blocked")),
+	), nil
+}
+
+type TaskUpdate struct {
+	Title       validation.Sometimes[string]     `json:"title"`
+	Description validation.Sometimes[*string]    `json:"description"`
+	AssigneeID  validation.Sometimes[*int64]     `json:"assignee_id"`
+	Priority    validation.Sometimes[string]     `json:"priority"`
+	DueDate     validation.Sometimes[*date.Date] `json:"due_date"`
+	Status      validation.Sometimes[string]     `json:"status"`
+	teamID      int64
+}
+
+func (f *TaskUpdate) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Title, rule.Required, rule.Max(200)),
+		rule.Field(&f.Description, rule.Max(4000)),
+		rule.Field(&f.AssigneeID, rule.Exists("team_memberships", "user_id").Where("team_id", f.teamID)),
+		rule.Field(&f.Priority, rule.Required, rule.In("low", "medium", "high", "urgent")),
+		rule.Field(&f.Status, rule.Required, rule.In("todo", "in_progress", "in_review", "completed", "pending", "blocked")),
+	)
+}
+
+func Index(r *web.Request) *web.Response {
+	team, project, err := projects.MemberProject(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	tasks, err := model.Query[models.Task]().WhereEq("project_id", project.ID).With("assignee", "images").OrderBy("position").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	categories, err := model.Query[models.Category]().WhereEq("project_id", project.ID).OrderBy("position").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	memberships, err := model.Query[models.TeamMembership]().WhereEq("team_id", team.ID).With("user").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	assignees := make([]map[string]any, 0, len(memberships))
+	for _, membership := range memberships {
+		assignees = append(assignees, map[string]any{"id": membership.UserID, "name": membership.User.Name})
+	}
+	r.Session().Put("current_team_id", team.ID)
+	return inertia.Render("Projects/Show", inertia.Props{"team": team, "project": project, "tasks": tasks, "categories": categories, "assignees": assignees})
+}
+func Store(r *web.Request) *web.Response {
+	team, project, err := projects.MemberProject(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	input, err := r.Validate[NewTask]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	if input.Status == "" {
+		input.Status = "todo"
+	}
+	if input.AssigneeID != nil {
+		exists, err := model.Query[models.TeamMembership]().WhereEq("team_id", team.ID).WhereEq("user_id", *input.AssigneeID).Exists(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if !exists {
+			return web.Invalid("assignee_id", "Choose a member of this team.")
+		}
+	}
+	if input.Priority == "" {
+		input.Priority = "medium"
+	}
+	if err := createTask(r, project.ID, input); err != nil {
+		return web.Fail(err)
+	}
+	inertia.Flash(r, "status", "Task created.")
+	return web.RedirectRoute("projects.show", "team", team.ID, "project", project.ID)
+}
+func Update(r *web.Request) *web.Response {
+	teamID, projectID, task, err := memberTask(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	input := TaskUpdate{teamID: teamID}
+	if err := r.ValidateInto(&input); err != nil {
+		return web.Fail(err)
+	}
+	if err := db.Transaction(r, func(ctx context.Context) error {
+		locked, err := model.Query[models.Task]().WhereEq("id", task.ID).LockForUpdate().First(ctx)
+		if err != nil {
+			return err
+		}
+		assignee, assigned := input.AssigneeID.Get()
+		notify := assigned && assignee != nil && (locked.AssigneeID == nil || *locked.AssigneeID != *assignee)
+		if err := model.Update(ctx, &locked, db.Values{
+			"title": input.Title, "description": input.Description, "assignee_id": input.AssigneeID,
+			"priority": input.Priority, "due_date": input.DueDate, "status": input.Status,
+		}); err != nil {
+			return err
+		}
+		if notify {
+			return actions.NotifyTaskAssigned(ctx, locked, *models.CurrentUser(r))
+		}
+		return nil
+	}); err != nil {
+		return web.Fail(err)
+	}
+	inertia.Flash(r, "status", "Task updated.")
+	return web.RedirectRoute("projects.show", "team", teamID, "project", projectID)
+}
+
+func Destroy(r *web.Request) *web.Response {
+	teamID, projectID, task, err := memberTask(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	images, err := model.Query[models.TaskImage]().WhereEq("task_id", task.ID).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if err := model.Delete(r, &task); err != nil {
+		return web.Fail(err)
+	}
+	for _, image := range images {
+		if err := storage.Use("local").Delete(context.WithoutCancel(r), image.Path); err != nil {
+			slog.WarnContext(r, "Could not remove deleted task image", "image_id", image.ID, "error", err)
+		}
+	}
+	inertia.Flash(r, "status", "Task deleted.")
+	return web.RedirectRoute("projects.show", "team", teamID, "project", projectID)
+}
+
+func memberTask(r *web.Request) (int64, int64, models.Task, error) {
+	team, project, err := projects.MemberProject(r)
+	if err != nil {
+		return 0, 0, models.Task{}, err
+	}
+	task, err := model.FromRoute[models.Task](r, "task")
+	if err != nil {
+		return 0, 0, models.Task{}, err
+	}
+	if task.ProjectID != project.ID {
+		return 0, 0, models.Task{}, &db.NotFoundError{Table: "tasks"}
+	}
+	return team.ID, project.ID, task, nil
+}
+
+type TaskCategory struct {
+	CategoryID *int64 `json:"category_id"`
+}
+
+func (f *TaskCategory) Rules(r *web.Request) (validation.Rules, error) {
+	projectID, err := r.PathInt("project")
+	if err != nil {
+		return validation.Rules{}, err
+	}
+	return validation.For(f, rule.Field(&f.CategoryID, model.Exists[models.Category]().Where("project_id", projectID))), nil
+}

@@ -1,0 +1,9 @@
+.git
+.env*
+node_modules
+app
+storage
+public/build
+public/hot
+bootstrap/ssr
+.DS_Store

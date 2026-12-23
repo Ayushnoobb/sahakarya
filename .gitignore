@@ -1,0 +1,13 @@
+/app
+.DS_Store
+/node_modules
+/.vite
+/public/build
+/public/hot
+/bootstrap/ssr
+.env
+.env.*
+!.env.example
+/storage/framework/air
+/storage/framework/air-queue
+/storage/framework/air-schedule
