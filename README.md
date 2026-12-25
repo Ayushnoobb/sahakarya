@@ -103,17 +103,18 @@ Run the Compose command again, or update the Jenkins
 
 ### Deploy through Jenkins
 
-Run the release command from a clean `main` checkout. It updates `main`
-from origin, publishes the Linux amd64 image, and pushes `main` to origin.
+Build and publish the Linux amd64 image from your machine.
 
 ```bash
 docker login --username ayushnoob
-./deploy/sahakarya push
+docker buildx build --platform linux/amd64 --tag ayushnoob/sahakarya:production --push .
 ```
 
-If you have the launcher on your PATH, use `sahakarya push`. Pass a Docker
-Hub namespace after `push` to override `ayushnoob` and set Jenkins's
-`IMAGE_REPOSITORY` to match.
+If you have the local `sahakarya` launcher on your PATH, run
+`sahakarya push` from a clean `main` checkout to publish the image and
+push `main`. The local launcher at `deploy/sahakarya` can store a
+fine-grained GitHub PAT with **Contents: Read and write** access to
+`Ayushnoobb/sahakarya`.
 
 1. Configure a trusted Linux Jenkins agent on the Droplet with Docker Engine,
    Docker Compose, and `curl`. Give it the label `sahakarya-droplet`.

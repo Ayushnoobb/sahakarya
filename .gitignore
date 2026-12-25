@@ -5,6 +5,7 @@
 /public/build
 /public/hot
 /bootstrap/ssr
+/deploy/sahakarya
 .env
 .env.*
 !.env.example

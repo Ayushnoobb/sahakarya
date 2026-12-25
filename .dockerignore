@@ -6,4 +6,5 @@ storage
 public/build
 public/hot
 bootstrap/ssr
+deploy/sahakarya
 .DS_Store
