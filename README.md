@@ -103,13 +103,17 @@ Run the Compose command again, or update the Jenkins
 
 ### Deploy through Jenkins
 
-Build and push from your machine. The following command targets an x86-64
-Droplet and uses the same Docker Hub namespace as ai-interview.
+Run the release command from a clean `main` checkout. It updates `main`
+from origin, publishes the Linux amd64 image, and pushes `main` to origin.
 
 ```bash
 docker login --username ayushnoob
-docker buildx build --platform linux/amd64 --tag ayushnoob/sahakarya:production --push .
+./deploy/sahakarya push
 ```
+
+If you have the launcher on your PATH, use `sahakarya push`. Pass a Docker
+Hub namespace after `push` to override `ayushnoob` and set Jenkins's
+`IMAGE_REPOSITORY` to match.
 
 1. Configure a trusted Linux Jenkins agent on the Droplet with Docker Engine,
    Docker Compose, and `curl`. Give it the label `sahakarya-droplet`.
