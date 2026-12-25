@@ -83,10 +83,27 @@ pulling new code.
 docker compose --env-file .env.production -f compose.production.yaml up -d --build
 ```
 
-Compose starts PostgreSQL, runs migrations, and starts the web service. Caddy
-obtains the HTTPS certificate once DNS points at the Droplet. PostgreSQL,
-uploads, and certificates use separate named volumes. Back up the database
-and uploads before upgrades.
+Compose starts PostgreSQL, runs migrations, and serves the app at
+`127.0.0.1:8091` on the Droplet. Set `SAHAKARYA_HTTP_PORT` in
+`.env.production` if that port is in use.
+
+Configure an Nginx virtual host for `APP_DOMAIN` with a TLS certificate.
+Add this location inside its HTTPS server block, using the configured
+loopback port. The upgrade headers let Reverb WebSockets pass through.
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8091;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+}
+```
+
+Run `sudo nginx -t` before reloading Nginx. Back up the PostgreSQL and
+uploads volumes before upgrades.
 
 Email uses the log mailer by default. For live delivery over HTTPS with
 [Mailtrap Email Sending](https://docs.mailtrap.io/getting-started), verify your
