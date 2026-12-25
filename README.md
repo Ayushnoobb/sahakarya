@@ -116,8 +116,9 @@ push `main`. The local launcher at `deploy/sahakarya` can store a
 fine-grained GitHub PAT with **Contents: Read and write** access to
 `Ayushnoobb/sahakarya`.
 
-1. Configure a trusted Linux Jenkins agent on the Droplet with Docker Engine,
-   Docker Compose, and `curl`. Give it the label `sahakarya-droplet`.
+1. Configure a trusted Linux Jenkins executor on the Droplet with Docker Engine,
+   Docker Compose, and `curl`. Every executor eligible for this job must use
+   the production Docker engine.
 2. Add `.env.production` as a **Secret file** credential named
    `sahakarya-production-env`. Add or reuse `dockerhub-credentials` as a
    **Username with password** credential with a Docker Hub token that can pull

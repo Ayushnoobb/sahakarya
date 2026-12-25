@@ -1,5 +1,5 @@
 pipeline {
-    agent { label 'sahakarya-droplet' }
+    agent any
 
     options {
         disableConcurrentBuilds()
