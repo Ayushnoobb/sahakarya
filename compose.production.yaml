@@ -1,0 +1,63 @@
+name: sahakarya-production
+
+x-app: &app
+  image: ${SAHAKARYA_IMAGE:-sahakarya:production}
+  build: .
+  environment:
+    APP_NAME: Sahakarya
+    APP_URL: https://${APP_DOMAIN:?Set APP_DOMAIN}
+    APP_KEY: ${APP_KEY:?Set APP_KEY}
+    REVERB_APP_SECRET: ${REVERB_APP_SECRET:?Set REVERB_APP_SECRET}
+    DATABASE_URL: postgresql://sahakarya:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/sahakarya
+    SESSION_DRIVER: database
+    SESSION_SECURE_COOKIE: "true"
+    CACHE_STORE: database
+    QUEUE_CONNECTION: database
+    MAIL_MAILER: ${MAIL_MAILER:-log}
+    RESEND_API_KEY: ${RESEND_API_KEY:-}
+    MAILTRAP_API_KEY: ${MAILTRAP_API_KEY:-}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
+    CADDY_SITE_ADDRESS: ${APP_DOMAIN:?Set APP_DOMAIN}
+    XDG_DATA_HOME: /var/lib/caddy
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sahakarya
+      POSTGRES_USER: sahakarya
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "sahakarya", "-d", "sahakarya"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  migrate:
+    <<: *app
+    command: ["/app/deploy/start.sh", "migrate", "--force"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - uploads:/app/storage/app
+      - caddy_data:/var/lib/caddy
+
+volumes:
+  postgres_data:
+  uploads:
+  caddy_data:

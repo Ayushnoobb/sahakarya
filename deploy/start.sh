@@ -16,6 +16,7 @@ export REVERB_SERVER_HOST=127.0.0.1 REVERB_SERVER_PORT=8080
 export REVERB_HOST=127.0.0.1 REVERB_PORT=8080 REVERB_SCHEME=http
 export REVERB_APP_ID=sahakarya REVERB_APP_KEY=sahakarya BROADCAST_CONNECTION=reverb
 export PUBLIC_SCHEME="${APP_URL%%:*}"
+export CADDY_SITE_ADDRESS="${CADDY_SITE_ADDRESS:-http://:${PORT:-10000}}"
 : "${REVERB_APP_SECRET:?Set REVERB_APP_SECRET}"
 mkdir -p storage/app/private storage/app/public storage/framework storage/logs
 

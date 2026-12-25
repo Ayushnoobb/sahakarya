@@ -53,6 +53,78 @@ Email uses the log mailer by default. To deliver mail, set `MAIL_MAILER=smtp`,
 for port 587 or `SMTP_ENCRYPTION=tls` for port 465. If you attach a custom
 domain, set `APP_URL` to its HTTPS URL.
 
+## Deploy to a DigitalOcean Droplet
+
+Use an Ubuntu Droplet with Docker Engine and the Docker Compose plugin. Point
+your domain's DNS A record at the Droplet and allow inbound TCP on ports 80 and
+443. Keep SSH access open for administration. Copy or clone this repository
+onto the Droplet.
+
+Create a dedicated deployment environment file once, replacing
+`tasks.example.com` with your domain. Reuse this file on subsequent deployments.
+
+```bash
+(
+    umask 077
+    set -C
+    cat > .env.production <<EOF
+APP_DOMAIN=tasks.example.com
+APP_KEY=base64:$(openssl rand -base64 32)
+POSTGRES_PASSWORD=$(openssl rand -hex 24)
+REVERB_APP_SECRET=$(openssl rand -hex 32)
+EOF
+)
+```
+
+Use the same command for the first deploy and for updates after copying or
+pulling new code.
+
+```bash
+docker compose --env-file .env.production -f compose.production.yaml up -d --build
+```
+
+Compose starts PostgreSQL, runs migrations, and starts the web service. Caddy
+obtains the HTTPS certificate once DNS points at the Droplet. PostgreSQL,
+uploads, and certificates use separate named volumes. Back up the database
+and uploads before upgrades.
+
+Email uses the log mailer by default. For live delivery over HTTPS with
+[Mailtrap Email Sending](https://docs.mailtrap.io/getting-started), verify your
+sending domain and add these settings to `.env.production`:
+
+```dotenv
+MAIL_MAILER=mailtrap
+MAILTRAP_API_KEY=your-mailtrap-sending-token
+MAIL_FROM_ADDRESS=notifications@your-verified-domain.com
+```
+
+Run the Compose command again, or update the Jenkins
+`sahakarya-production-env` secret file and deploy the new image.
+
+### Deploy through Jenkins
+
+Build and push from your machine. The following command targets an x86-64
+Droplet and uses the same Docker Hub namespace as ai-interview.
+
+```bash
+docker login --username ayushnoob
+docker buildx build --platform linux/amd64 --tag ayushnoob/sahakarya:production --push .
+```
+
+1. Configure a trusted Linux Jenkins agent on the Droplet with Docker Engine,
+   Docker Compose, and `curl`. Give it the label `sahakarya-droplet`.
+2. Add `.env.production` as a **Secret file** credential named
+   `sahakarya-production-env`. Add or reuse `dockerhub-credentials` as a
+   **Username with password** credential with a Docker Hub token that can pull
+   the image.
+3. Create a **Multibranch Pipeline** for this repository, configured to discover
+   only `main`. Use `Jenkinsfile` as the script path. The initial branch build
+   also deploys, so publish the image before enabling branch discovery.
+4. After pushing a new image, run **Build with Parameters** for `main`. The
+   defaults are `IMAGE_REPOSITORY=ayushnoob/sahakarya` and
+   `IMAGE_TAG=production`. Jenkins pulls that image, runs migrations, updates
+   the app, and checks the public HTTPS health endpoint.
+
 ## Learning Laravel
 
 Laravel for Go has extensive and thorough [documentation](https://laravel.com/go/docs), making it a breeze to get started with the framework. If you're new to Laravel for Go, start with the [installation guide](https://laravel.com/go/docs/installation).

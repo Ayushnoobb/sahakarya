@@ -30,6 +30,7 @@ func Options() laravel.Options {
 	return laravel.Options{
 		Register: func(app *laravel.Registrar) error {
 			env := app.Env()
+			app.Mailer("mailtrap", mails.Mailtrap{Key: env.String("MAILTRAP_API_KEY", "")})
 			app.Mailer("smtp", mails.SMTP{
 				Host:       env.String("SMTP_HOST", ""),
 				Port:       env.Int("SMTP_PORT", 587),

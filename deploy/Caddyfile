@@ -1,9 +1,8 @@
 {
     admin off
-    auto_https off
 }
 
-:{$PORT:10000} {
+{$CADDY_SITE_ADDRESS:http://:10000} {
     handle /reverb/app/* {
         uri strip_prefix /reverb
         reverse_proxy 127.0.0.1:8080
