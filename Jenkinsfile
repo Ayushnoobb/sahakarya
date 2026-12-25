@@ -34,22 +34,11 @@ pipeline {
 
         stage('Pull published images') {
             steps {
-                withCredentials([
-                    file(credentialsId: 'sahakarya-production-env', variable: 'PRODUCTION_ENV'),
-                    usernamePassword(
-                        credentialsId: 'dockerhub-credentials',
-                        usernameVariable: 'DOCKERHUB_USERNAME',
-                        passwordVariable: 'DOCKERHUB_TOKEN'
-                    )
-                ]) {
+                withCredentials([file(credentialsId: 'sahakarya-production-env', variable: 'PRODUCTION_ENV')]) {
                     sh '''
                         set +x
                         set -eu
                         docker compose --env-file "$PRODUCTION_ENV" -f compose.production.yaml config --quiet
-                        DOCKER_CONFIG=$(mktemp -d)
-                        export DOCKER_CONFIG
-                        trap 'docker logout >/dev/null 2>&1 || true; rm -r "$DOCKER_CONFIG"' EXIT
-                        printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
                         docker compose --env-file "$PRODUCTION_ENV" -f compose.production.yaml pull
                     '''
                 }

@@ -120,9 +120,8 @@ fine-grained GitHub PAT with **Contents: Read and write** access to
    Docker Compose, and `curl`. Every executor eligible for this job must use
    the production Docker engine.
 2. Add `.env.production` as a **Secret file** credential named
-   `sahakarya-production-env`. Add or reuse `dockerhub-credentials` as a
-   **Username with password** credential with a Docker Hub token that can pull
-   the image.
+   `sahakarya-production-env`. Jenkins can pull the public Docker Hub image
+   anonymously.
 3. Create a **Multibranch Pipeline** for this repository, configured to discover
    only `main`. Use `Jenkinsfile` as the script path. The initial branch build
    also deploys, so publish the image before enabling branch discovery.
