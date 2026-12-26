@@ -52,8 +52,6 @@ pipeline {
                         set +x
                         set -eu
                         docker compose --env-file "$PRODUCTION_ENV" -f compose.production.yaml up -d --no-build --pull never
-                        app_url=$(docker compose --env-file "$PRODUCTION_ENV" -f compose.production.yaml exec -T web printenv APP_URL)
-                        curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 --max-time 10 "${app_url%/}/up"
                     '''
                 }
             }

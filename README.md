@@ -134,7 +134,7 @@ fine-grained GitHub PAT with **Contents: Read and write** access to
 `Ayushnoobb/sahakarya`.
 
 1. Configure a trusted Linux Jenkins executor on the Droplet with Docker Engine,
-   Docker Compose, and `curl`. Every executor eligible for this job must use
+   and Docker Compose. Every executor eligible for this job must use
    the production Docker engine.
 2. Add `.env.production` as a **Secret file** credential named
    `sahakarya-production-env`. Jenkins can pull the public Docker Hub image
@@ -144,8 +144,8 @@ fine-grained GitHub PAT with **Contents: Read and write** access to
    also deploys, so publish the image before enabling branch discovery.
 4. After pushing a new image, run **Build with Parameters** for `main`. The
    defaults are `IMAGE_REPOSITORY=ayushnoob/sahakarya` and
-   `IMAGE_TAG=production`. Jenkins pulls that image, runs migrations, updates
-   the app, and checks the public HTTPS health endpoint.
+   `IMAGE_TAG=production`. Jenkins pulls that image, runs migrations, and
+   updates the app.
 
 ## Learning Laravel
 
