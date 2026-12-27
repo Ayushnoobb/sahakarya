@@ -1,7 +1,9 @@
 package feature_test
 
 import (
+	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"app/mails"
@@ -46,6 +48,8 @@ func TestMailtrapSendsTaskNotificationsOverHTTPS(t *testing.T) {
 			recipient["email"] == "recipient@example.com" &&
 			recipient["name"] == "Recipient" &&
 			body["subject"] == "Task assigned" &&
-			body["text"] == "Review the deployment\n\nView task:\nhttps://tasks.example.com/projects/1\n\nSahakarya"
+			strings.Contains(fmt.Sprint(body["text"]), "Review the deployment") &&
+			strings.Contains(fmt.Sprint(body["text"]), "https://tasks.example.com/projects/1") &&
+			strings.Contains(fmt.Sprint(body["html"]), "Review the deployment")
 	})
 }

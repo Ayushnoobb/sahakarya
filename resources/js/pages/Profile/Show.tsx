@@ -6,7 +6,7 @@ export default function Profile({ teamId }: ProfileProps) {
     return (
         <TeamLayout teamId={teamId}>
             <Head title="Your profile · Sahakarya" />
-            <ProfileContent />
+            <ProfileContent teamId={teamId} />
         </TeamLayout>
     );
 }

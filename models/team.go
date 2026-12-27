@@ -6,22 +6,33 @@ import (
 )
 
 type Team struct {
-	ID        int64     `json:"id"`
-	Name      string    `json:"name"`
-	Code      string    `json:"-"`
-	OwnerID   int64     `json:"owner_id"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID             int64     `json:"id"`
+	Name           string    `json:"name"`
+	Code           string    `json:"-"`
+	OwnerID        int64     `json:"owner_id"`
+	OrganizationID *int64    `json:"organization_id"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
 }
 
-func InviteToTeam(team *Team) auth.Ability[User] {
-	return func(user *User) error { return auth.Allow(user.ID == team.OwnerID) }
+const (
+	TeamAdmin  = "admin"
+	TeamMember = "member"
+	TeamGuest  = "guest"
+)
+
+// InviteToTeam allows the owner and anyone the owner made an admin.
+func InviteToTeam(team *Team, membership *TeamMembership) auth.Ability[User] {
+	return func(user *User) error {
+		return auth.Allow(user.ID == team.OwnerID || (membership != nil && membership.Role == TeamAdmin))
+	}
 }
 
 type TeamMembership struct {
 	ID        int64     `json:"id"`
 	TeamID    int64     `json:"team_id"`
 	UserID    int64     `json:"user_id"`
+	Role      string    `json:"role" db:",default"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 	Team      *Team     `json:"team,omitzero" model:"belongs_to"`

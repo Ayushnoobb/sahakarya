@@ -133,14 +133,23 @@ func Update(r *web.Request) *web.Response {
 		}
 		assignee, assigned := input.AssigneeID.Get()
 		notify := assigned && assignee != nil && (locked.AssigneeID == nil || *locked.AssigneeID != *assignee)
+		before := locked
 		if err := model.Update(ctx, &locked, db.Values{
 			"title": input.Title, "description": input.Description, "assignee_id": input.AssigneeID,
 			"priority": input.Priority, "due_date": input.DueDate, "status": input.Status,
 		}); err != nil {
 			return err
 		}
+		if err := actions.RecordTaskChanges(ctx, before, locked, *models.CurrentUser(r)); err != nil {
+			return err
+		}
 		if notify {
-			return actions.NotifyTaskAssigned(ctx, locked, *models.CurrentUser(r))
+			if err := actions.NotifyTaskAssigned(ctx, locked, *models.CurrentUser(r)); err != nil {
+				return err
+			}
+		}
+		if before.Status != "completed" && locked.Status == "completed" {
+			return actions.NotifyTaskCompleted(ctx, locked, *models.CurrentUser(r))
 		}
 		return nil
 	}); err != nil {
@@ -159,12 +168,21 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	files, err := model.Query[models.TaskFile]().WhereEq("task_id", task.ID).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	if err := model.Delete(r, &task); err != nil {
 		return web.Fail(err)
 	}
 	for _, image := range images {
 		if err := storage.Use("local").Delete(context.WithoutCancel(r), image.Path); err != nil {
 			slog.WarnContext(r, "Could not remove deleted task image", "image_id", image.ID, "error", err)
+		}
+	}
+	for _, file := range files {
+		if err := storage.Use("local").Delete(context.WithoutCancel(r), file.Path); err != nil {
+			slog.WarnContext(r, "Could not remove deleted task file", "file_id", file.ID, "error", err)
 		}
 	}
 	inertia.Flash(r, "status", "Task deleted.")

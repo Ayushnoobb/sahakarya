@@ -8,17 +8,35 @@ import (
 	"fmt"
 	"strings"
 
+	"app/mails"
 	"app/models"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/urls"
 	"go.laravel.com/validation"
 	"go.laravel.com/web"
 )
 
 func CreateTeam(ctx context.Context, userID int64, name string) (models.Team, error) {
+	return createTeam(ctx, userID, name, nil)
+}
+
+func CreateOrganizationTeam(ctx context.Context, organization models.Organization, name string) (models.Team, error) {
+	return createTeam(ctx, organization.OwnerID, name, &organization.ID)
+}
+
+func CreateOrganizationBranch(ctx context.Context, organization models.Organization, creatorID int64, name string) error {
+	team, err := CreateOrganizationTeam(ctx, organization, name)
+	if err != nil || creatorID == organization.OwnerID {
+		return err
+	}
+	return addTeamMember(ctx, team.ID, creatorID)
+}
+
+func createTeam(ctx context.Context, userID int64, name string, organizationID *int64) (models.Team, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Team, error) {
-		team := models.Team{Name: name, OwnerID: userID, Code: strings.ToUpper(randomToken(10))}
+		team := models.Team{Name: name, OwnerID: userID, OrganizationID: organizationID, Code: strings.ToUpper(randomToken(10))}
 		if err := model.Create(ctx, &team); err != nil {
 			return team, fmt.Errorf("create team: %w", err)
 		}
@@ -28,6 +46,20 @@ func CreateTeam(ctx context.Context, userID int64, name string) (models.Team, er
 		}
 		return team, JoinGeneralChannel(ctx, team.ID, userID)
 	})
+}
+
+func TeamScope(ctx context.Context, team models.Team) (mails.Scope, error) {
+	scope := mails.Scope{Workspace: team.Name}
+	if team.OrganizationID == nil {
+		return scope, nil
+	}
+	organization, err := model.Find[models.Organization](ctx, *team.OrganizationID)
+	scope.Organization = organization.Name
+	return scope, err
+}
+
+func FindTeamByCode(ctx context.Context, code string) (models.Team, error) {
+	return model.Query[models.Team]().WhereEq("code", strings.ToUpper(strings.TrimSpace(code))).First(ctx)
 }
 
 func JoinTeam(ctx context.Context, userID int64, code string) (models.Team, error) {
@@ -101,8 +133,31 @@ func addTeamMember(ctx context.Context, teamID, userID int64) error {
 		if err := model.Create(ctx, &models.TeamMembership{TeamID: teamID, UserID: userID}); err != nil {
 			return err
 		}
+		if err := notifyOwnerOfNewMember(ctx, teamID, userID); err != nil {
+			return err
+		}
 	}
 	return JoinGeneralChannel(ctx, teamID, userID)
+}
+
+func notifyOwnerOfNewMember(ctx context.Context, teamID, userID int64) error {
+	team, err := model.Find[models.Team](ctx, teamID)
+	if err != nil || team.OwnerID == userID {
+		return err
+	}
+	owner, err := model.Find[models.User](ctx, team.OwnerID)
+	if err != nil {
+		return err
+	}
+	member, err := model.Find[models.User](ctx, userID)
+	if err != nil {
+		return err
+	}
+	scope, err := TeamScope(ctx, team)
+	if err != nil {
+		return err
+	}
+	return MailUser(ctx, owner, mails.MemberJoined(scope, member.Name, member.Email, urls.To(ctx, "/dashboard")))
 }
 
 func NewInvitationToken() (string, string) {

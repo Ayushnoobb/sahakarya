@@ -1,5 +1,9 @@
 {
     admin off
+    servers {
+        trusted_proxies static {$CADDY_TRUSTED_PROXIES:127.0.0.1/32 ::1/128}
+        trusted_proxies_strict
+    }
 }
 
 {$CADDY_SITE_ADDRESS:http://:10000} {
@@ -11,6 +15,7 @@
     handle {
         reverse_proxy 127.0.0.1:8000 {
             header_up X-Forwarded-Proto {$PUBLIC_SCHEME:http}
+            header_up X-Forwarded-For {http.request.client_ip}
         }
     }
 }

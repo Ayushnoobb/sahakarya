@@ -45,7 +45,7 @@ func TestProjectOrderPersistsAndIsScoped(t *testing.T) {
 	}
 	path := fmt.Sprintf("/teams/%d/projects/%d", team.ID, project.ID)
 	endpoint := path + "/order"
-	client.Put(endpoint, url.Values{}).AssertRedirect("/")
+	client.Put(endpoint, url.Values{}).AssertRedirect("/login")
 	client.ActingAs(&outsider).Put(endpoint, url.Values{}).AssertStatus(404)
 	browser := client.ActingAs(&user).From(path)
 	browser.Put(endpoint, url.Values{"kind": {"category"}, "id": {fmt.Sprint(second.ID)}, "before_id": {fmt.Sprint(first.ID)}}).AssertRedirect(path)

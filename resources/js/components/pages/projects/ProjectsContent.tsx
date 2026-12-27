@@ -9,6 +9,7 @@ export type { ProjectsProps } from './types';
 export default function ProjectsContent({
     team,
     projects,
+    progress,
     total,
     currentPage,
     nextPageUrl,
@@ -19,6 +20,7 @@ export default function ProjectsContent({
         <>
             <div className="ts-page-heading">
                 <div>
+                    <p className="sk-eyebrow">{team.name}</p>
                     <h1>Projects</h1>
                     <p>Organize the work your team does together.</p>
                 </div>
@@ -39,7 +41,12 @@ export default function ProjectsContent({
                     {total} {total === 1 ? 'project' : 'projects'} in {team.name}
                 </span>
             </div>
-            <ProjectList teamId={team.id} projects={projects ?? []} onCreate={() => setCreating(true)} />
+            <ProjectList
+                teamId={team.id}
+                projects={projects ?? []}
+                progress={progress ?? []}
+                onCreate={() => setCreating(true)}
+            />
             {(nextPageUrl || previousPageUrl) && (
                 <nav className="ts-project-pagination" aria-label="Project pages">
                     {previousPageUrl && (

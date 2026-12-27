@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"context"
 	"os"
 
 	laravel "go.laravel.com"
@@ -16,6 +17,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/internal/identity"
 	"app/jobs"
 	"app/listeners"
 	"app/mails"
@@ -78,16 +80,32 @@ func Options() laravel.Options {
 func share(r *web.Request) (inertia.Props, error) {
 	props := inertia.Props{"name": config.From(r).App.Name, "status": r.Session().Get("status")}
 	if user := models.CurrentUser(r); user != nil {
-		props["auth"] = map[string]any{"id": user.ID, "name": user.Name, "email": user.Email}
+		props["organizationMode"] = user.WorkspaceMode == identity.OrganizationWorkspace
+		props["auth"] = map[string]any{"id": user.ID, "name": user.Name, "email": user.Email, "digest_emails": user.DigestEmails}
 		memberships, err := model.Query[models.TeamMembership]().WhereEq("user_id", user.ID).With("team").OrderBy("id").Get(r)
 		if err != nil {
 			return nil, err
 		}
 		teams := make([]models.Team, 0, len(memberships))
+		guestOf := []int64{}
 		for _, membership := range memberships {
 			teams = append(teams, *membership.Team)
+			if membership.Role == models.TeamGuest {
+				guestOf = append(guestOf, membership.TeamID)
+			}
 		}
 		props["teams"] = teams
+		if teamID, ok := r.Session().Value[int64]("current_team_id"); ok {
+			props["currentTeamId"] = teamID
+		}
+		desk, err := hrDesk(r, user.ID)
+		if err != nil {
+			return nil, err
+		}
+		if desk != nil {
+			props["hrDesk"] = desk
+		}
+		props["guestTeamIds"] = guestOf
 		teamIDs := make([]int64, 0, len(teams))
 		for _, team := range teams {
 			teamIDs = append(teamIDs, team.ID)
@@ -102,4 +120,28 @@ func share(r *web.Request) (inertia.Props, error) {
 		}
 	}
 	return props, nil
+}
+
+// hrDesk describes the signed-in user's organization for the sidebar, or nil when they have none.
+func hrDesk(ctx context.Context, userID int64) (map[string]any, error) {
+	admin := true
+	organization, err := model.Query[models.Organization]().WhereEq("owner_id", userID).OrderBy("id").First(ctx)
+	if db.IsNotFound(err) {
+		var membership models.OrganizationMember
+		membership, err = model.Query[models.OrganizationMember]().WhereEq("user_id", userID).WhereEq("active", true).OrderBy("id").First(ctx)
+		if db.IsNotFound(err) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		admin = membership.Role == models.OrganizationHRAdmin
+		organization, err = model.Find[models.Organization](ctx, membership.OrganizationID)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{
+		"organization_id": organization.ID, "name": organization.Name, "enabled": organization.HREnabled, "admin": admin,
+	}, nil
 }

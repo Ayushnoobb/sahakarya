@@ -61,10 +61,10 @@ func TestJoiningByCodeIsIdempotentAndScoped(t *testing.T) {
 
 func TestTeamInputsAndGuestAccess(t *testing.T) {
 	client := tests.New(t)
-	client.Get("/teams/new").AssertRedirect("/")
-	client.Post("/teams", url.Values{"name": {"Team"}}).AssertRedirect("/")
-	client.Post("/team-memberships", url.Values{"code": {"anything"}}).AssertRedirect("/")
-	client.Put("/current-team", url.Values{"team_id": {"1"}}).AssertRedirect("/")
+	client.Get("/teams/new").AssertRedirect("/login")
+	client.Post("/teams", url.Values{"name": {"Team"}}).AssertRedirect("/login")
+	client.Post("/team-memberships", url.Values{"code": {"anything"}}).AssertRedirect("/login")
+	client.Put("/current-team", url.Values{"team_id": {"1"}}).AssertRedirect("/login")
 	user := client.Create(factories.User)
 	browser := client.ActingAs(&user)
 	browser.Post("/teams", url.Values{}).AssertInvalid("name")
@@ -92,7 +92,7 @@ func TestOwnerQueuesInvitationAndExistingUserAccepts(t *testing.T) {
 	var invitationURL string
 	emails.AssertQueued(func(m mails.TeamInvitation, email mail.QueuedEmail) bool {
 		invitationURL = m.URL
-		return m.TeamName == team.Name && email.HasTo(recipient.Email)
+		return m.TeamName == team.Name && m.InviterName == owner.Name && m.Scope == (mails.Scope{Workspace: team.Name}) && email.HasTo(recipient.Email)
 	})
 	parsed, err := url.Parse(invitationURL)
 	if err != nil {
@@ -107,8 +107,8 @@ func TestOwnerQueuesInvitationAndExistingUserAccepts(t *testing.T) {
 		t.Fatal("invitation token stored in plaintext")
 	}
 	browser := client.NewBrowser()
-	browser.Get(parsed.Path).AssertRedirect("/").AssertSessionHas("pending_invitation", token)
-	browser.Get("/").AssertProp("invitation.email", recipient.Email).AssertProp("invitation.teamName", team.Name)
+	browser.Get(parsed.Path).AssertRedirect("/login").AssertSessionHas("pending_invitation", token)
+	browser.Get("/login").AssertProp("invitation.email", recipient.Email).AssertProp("invitation.teamName", team.Name)
 	browser.Post("/login", url.Values{"email": {recipient.Email}, "password": {"password"}}).AssertRedirect(parsed.Path)
 	browser.Get(parsed.Path).AssertInertia("Invitations/Show").AssertProp("expired", false)
 	browser.Post(parsed.Path+"/accept", nil).AssertRedirect("/dashboard").AssertSessionMissing("pending_invitation")
@@ -119,12 +119,13 @@ func TestOwnerQueuesInvitationAndExistingUserAccepts(t *testing.T) {
 	if err != nil || updated.AcceptedAt == nil {
 		t.Fatalf("invitation not accepted: %v", err)
 	}
-	browser.Post("/logout", nil).AssertRedirect("/").AssertGuest()
-	browser.Get("/dashboard").AssertRedirect("/")
+	browser.Post("/logout", nil).AssertRedirect("/login").AssertGuest()
+	browser.Get("/dashboard").AssertRedirect("/login")
 }
 
 func TestInvitationRegistrationCreatesAccountAndMembershipTogether(t *testing.T) {
 	client := tests.New(t)
+	emails := mailtest.New(client)
 	owner := client.Create(factories.User)
 	team, err := actions.CreateTeam(client.Context(), owner.ID, "Invited team")
 	if err != nil {
@@ -135,13 +136,13 @@ func TestInvitationRegistrationCreatesAccountAndMembershipTogether(t *testing.T)
 	if err := model.Create(client.Context(), &invitation); err != nil {
 		t.Fatal(err)
 	}
-	client.Get("/invitations/" + token).AssertRedirect("/")
+	client.Get("/invitations/" + token).AssertRedirect("/login")
 	wrong := registrationInput()
 	wrong["email"] = "wrong@example.com"
-	client.From("/").PostJSON("/register", wrong).AssertStatus(422).AssertInvalid("email").AssertGuest()
+	client.From("/login").PostJSON("/register", verifiedRegistrationInput(t, client, emails, wrong)).AssertStatus(422).AssertInvalid("email").AssertGuest()
 	client.AssertDatabaseCount("users", 1)
 	client.AssertDatabaseCount("team_memberships", 1)
-	client.PostJSON("/register", registrationInput()).AssertRedirect("/dashboard").AssertAuthenticated().AssertSessionMissing("pending_invitation")
+	client.PostJSON("/register", verifiedRegistrationInput(t, client, emails, registrationInput())).AssertRedirect("/dashboard").AssertAuthenticated().AssertSessionMissing("pending_invitation")
 	client.AssertDatabaseCount("users", 2)
 	client.AssertDatabaseCount("team_memberships", 2)
 	client.Get("/dashboard").AssertProp("team.name", "Invited team")
@@ -197,7 +198,53 @@ func TestResendingInvitationInvalidatesOldLink(t *testing.T) {
 
 func TestOrdinaryWebRegistrationStartsTeamOnboarding(t *testing.T) {
 	client := tests.New(t)
-	client.PostJSON("/register", registrationInput()).AssertRedirect("/teams/new").AssertAuthenticated()
+	client.PostJSON("/register", verifiedRegistrationInput(t, client, mailtest.New(client), registrationInput())).AssertRedirect("/teams/new").AssertAuthenticated()
 	client.Get("/dashboard").AssertRedirect("/teams/new")
 	client.Get("/teams/new").AssertInertia("Teams/Create")
+}
+
+func TestJoinLinkAddsSignedInMembersImmediately(t *testing.T) {
+	client := tests.New(t)
+	owner := client.Create(factories.User)
+	member := client.Create(factories.User)
+	team, err := actions.CreateTeam(client.Context(), owner.ID, "Linked team")
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := "/join/" + strings.ToLower(team.Code)
+	client.ActingAs(&owner).Get("/dashboard").AssertProp("joinLink", "http://example.com"+link)
+	browser := client.ActingAs(&member)
+	for range 2 {
+		browser.Get(link).AssertRedirect("/dashboard")
+	}
+	client.AssertDatabaseCount("team_memberships", 2)
+	browser.Get("/dashboard").AssertProp("team.name", "Linked team").AssertPropMissing("joinLink")
+	browser.Get("/join/not-a-code").AssertStatus(404)
+}
+
+func TestJoinLinkCarriesGuestsThroughRegistrationAndLogin(t *testing.T) {
+	client := tests.New(t)
+	owner := client.Create(factories.User)
+	team, err := actions.CreateTeam(client.Context(), owner.ID, "Linked team")
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := "/join/" + team.Code
+	client.Get(link).AssertRedirect("/login")
+	client.Get("/login").AssertInertia("Welcome").AssertProp("joining.teamName", "Linked team")
+	client.PostJSON("/register", verifiedRegistrationInput(t, client, mailtest.New(client), registrationInput())).AssertRedirect("/dashboard").AssertAuthenticated().AssertSessionMissing("pending_team_code")
+	client.AssertDatabaseCount("team_memberships", 2)
+	client.Get("/dashboard").AssertProp("team.name", "Linked team")
+
+	returning := tests.New(t)
+	existing := returning.Create(factories.User)
+	other, err := actions.CreateTeam(returning.Context(), existing.ID, "Second team")
+	if err != nil {
+		t.Fatal(err)
+	}
+	guest := returning.Create(factories.User)
+	returning.Get("/join/" + other.Code).AssertRedirect("/login")
+	returning.Post("/login", url.Values{"email": {guest.Email}, "password": {"password"}}).AssertRedirect("/join/" + other.Code)
+	returning.Get("/join/" + other.Code).AssertRedirect("/dashboard").AssertSessionMissing("pending_team_code")
+	returning.AssertDatabaseHas("team_memberships", db.Values{"team_id": other.ID, "user_id": guest.ID})
 }

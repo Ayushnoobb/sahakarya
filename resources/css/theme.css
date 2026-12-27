@@ -1,0 +1,98 @@
+:root {
+    color-scheme: light;
+    --bg: #f1f0ec;
+    --bg-side: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f6f5f2;
+    --surface-3: #e8e6e0;
+    --ink: #121316;
+    --ink-2: #33353b;
+    --ink-3: #62656d;
+    --ink-4: #94969d;
+    --line: #e5e3dd;
+    --line-strong: #cfccc4;
+    --brand: #121316;
+    --brand-strong: #2a2c33;
+    --brand-ink: #121316;
+    --brand-soft: #a3a3a3;
+    --on-brand: #ffffff;
+    --tint: #efeee9;
+    --tint-2: #e3e1db;
+    --tint-3: #c9c6be;
+    --danger: #e5484d;
+    --danger-ink: #b4232a;
+    --danger-tint: #fdecec;
+    --warn: #f59e0b;
+    --warn-ink: #92500e;
+    --warn-tint: #fef4d6;
+    --green: #22a861;
+    --green-ink: #16794a;
+    --green-tint: #def7e8;
+    --cyan-ink: #0b7285;
+    --cyan-tint: #d5f6fb;
+    --purple-ink: #6d28d9;
+    --purple-tint: #f1e7ff;
+    --orange-ink: #c2410c;
+    --orange-tint: #fff0e2;
+    --brand-gradient: linear-gradient(115deg, #06b6d4 0%, #4f6df5 32%, #6d3df5 58%, #f97316 100%);
+    --shadow-sm: 0 1px 2px #0b102014, 0 2px 6px -2px #0b102012;
+    --shadow-md: 0 12px 28px -10px #0b102038, 0 3px 8px #0b102012;
+    --shadow-lg: 0 24px 60px -16px #0b102038, 0 6px 18px #0b102014;
+    --avatar-l: 0.93;
+    --avatar-c: 0.055;
+    --avatar-ink-l: 0.42;
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --bg: #0b0d17;
+    --bg-side: #0e101c;
+    --surface: #141726;
+    --surface-2: #1a1e30;
+    --surface-3: #242941;
+    --ink: #eef0f8;
+    --ink-2: #c4c9da;
+    --ink-3: #8f97ad;
+    --ink-4: #646c84;
+    --line: #232840;
+    --line-strong: #333a58;
+    --brand: #7b6ef9;
+    --brand-strong: #8d82ff;
+    --brand-ink: #b5aeff;
+    --brand-soft: #5d55c7;
+    --tint: #1b1d3a;
+    --tint-2: #25284d;
+    --tint-3: #363b72;
+    --danger: #f2656b;
+    --danger-ink: #ff9ba1;
+    --danger-tint: #3a1820;
+    --warn: #f5b041;
+    --warn-ink: #f7c873;
+    --warn-tint: #382a10;
+    --green: #3ecf8e;
+    --green-ink: #78e3b0;
+    --green-tint: #12301f;
+    --cyan-ink: #6bd9ee;
+    --cyan-tint: #0f2e39;
+    --purple-ink: #c9a8ff;
+    --purple-tint: #2b1d4b;
+    --orange-ink: #ffad73;
+    --orange-tint: #3a2110;
+    --shadow-sm: 0 1px 2px #00000040;
+    --shadow-md: 0 8px 24px -6px #00000080, 0 2px 6px #00000040;
+    --shadow-lg: 0 28px 70px -16px #000000b0, 0 6px 18px #00000060;
+    --avatar-l: 0.34;
+    --avatar-c: 0.075;
+    --avatar-ink-l: 0.88;
+}
+html,
+body {
+    background: var(--bg);
+    color: var(--ink);
+}
+html {
+    font-family: var(--font-sans);
+}
+::selection {
+    background: color-mix(in srgb, var(--brand) 28%, transparent);
+}

@@ -1,14 +1,20 @@
+import { ChatCircleDots, Flag } from '@phosphor-icons/react';
+import { useEffect, useState } from 'react';
 import AssigneeAvatar from './AssigneeAvatar';
+import DueBadge from './DueBadge';
+import TaskDiscussion from './TaskDiscussion';
+import TaskStatusControl from './TaskStatusControl';
 import type { Task } from './taskTypes';
 
 export default function TaskDetails({ task, base }: { task: Task; base: string }) {
+    const priority = task.priority ?? 'medium';
+    const [discussing, setDiscussing] = useState(false);
+    // Notification and search links carry ?task=ID to open that task's discussion.
+    useEffect(() => {
+        if (new URLSearchParams(window.location.search).get('task') === String(task.id)) setDiscussing(true);
+    }, [task.id]);
     return (
         <div className="ts-task-details">
-            <div className="ts-task-meta">
-                <span className={`ts-priority ts-priority-${task.priority}`}>{task.priority ?? 'medium'}</span>
-                {task.due_date && <span>Due {task.due_date}</span>}
-                {task.assignee && <AssigneeAvatar name={task.assignee.name} photoUrl={task.assignee.avatar_url} />}
-            </div>
             {!!task.images?.length && (
                 <div className="ts-task-images">
                     {task.images.map((image, index) => (
@@ -28,6 +34,25 @@ export default function TaskDetails({ task, base }: { task: Task; base: string }
                     ))}
                 </div>
             )}
+            <div className="ts-task-meta">
+                <TaskStatusControl task={task} base={base} />
+                <span className={`ts-priority ts-priority-${priority}`}>
+                    <Flag size={12} weight="fill" aria-hidden="true" />
+                    {priority}
+                </span>
+                {task.due_date && <DueBadge date={task.due_date} done={task.status === 'completed'} />}
+                {task.assignee && <AssigneeAvatar name={task.assignee.name} photoUrl={task.assignee.avatar_url} />}
+                <button
+                    type="button"
+                    className="sk-discuss"
+                    aria-label={`Open discussion for ${task.title}`}
+                    onClick={() => setDiscussing(true)}
+                >
+                    <ChatCircleDots size={15} aria-hidden="true" />
+                    Discuss
+                </button>
+            </div>
+            {discussing && <TaskDiscussion task={task} base={base} onClose={() => setDiscussing(false)} />}
         </div>
     );
 }

@@ -66,7 +66,7 @@ export default function Invitation({ teamName, email, token, expired, accepted }
                         </Form>
                     </div>
                 )}
-                <Link href={auth ? '/dashboard' : '/'} className="ts-invitation-back">
+                <Link href={auth ? '/dashboard' : '/login'} className="ts-invitation-back">
                     <ArrowLeft size={15} />
                     {auth ? 'Back to workspace' : 'Back to login'}
                 </Link>

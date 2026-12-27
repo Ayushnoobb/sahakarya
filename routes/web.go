@@ -9,38 +9,73 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/handlers/calendar"
 	"app/handlers/chatchannels"
+	"app/handlers/chatfiles"
 	"app/handlers/chatmessages"
 	"app/handlers/chatreads"
 	"app/handlers/chats"
+	"app/handlers/contactmessages"
 	"app/handlers/currentteams"
 	"app/handlers/dashboard"
 	"app/handlers/directchats"
+	"app/handlers/emailpreferences"
+	"app/handlers/features"
+	"app/handlers/home"
+	"app/handlers/hr"
 	"app/handlers/invitationacceptances"
+	"app/handlers/legal"
+	"app/handlers/mailpreviews"
+	"app/handlers/memberroles"
+	"app/handlers/mytasks"
 	"app/handlers/notificationreads"
 	"app/handlers/notifications"
+	"app/handlers/organizationbranches"
+	"app/handlers/organizations"
+	"app/handlers/overview"
+	"app/handlers/passwordresetlinks"
+	"app/handlers/passwordresets"
 	"app/handlers/profiles"
 	"app/handlers/projectcategories"
 	"app/handlers/projectorder"
 	"app/handlers/projects"
 	"app/handlers/projecttasks"
 	"app/handlers/registrations"
+	"app/handlers/search"
 	"app/handlers/sessions"
 	"app/handlers/taskcategories"
+	"app/handlers/taskcomments"
+	"app/handlers/taskfiles"
 	"app/handlers/taskimages"
 	"app/handlers/teaminvitations"
+	"app/handlers/teamjoins"
 	"app/handlers/teammemberships"
 	"app/handlers/teams"
 	"app/handlers/welcome"
+	"app/internal/teamaccess"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show).Name("login").Middleware(auth.RedirectIfAuthenticated{})
+	route.Get("/", home.Show).Name("home")
+	route.Get("/features", features.Index).Name("features")
+	route.Get("/contact", contactmessages.Create).Name("contact")
+	route.Get("/legal/{document}", legal.Show).Name("legal.show").
+		Where("document", routing.In("privacy", "terms", "cookies"))
+	route.Post("/contact", contactmessages.Store).Middleware(middleware.ThrottlePerMinute(5))
+	route.Get("/login", welcome.Show).Name("login").Middleware(auth.RedirectIfAuthenticated{})
 	route.Post("/login", sessions.Store).Middleware(auth.RedirectIfAuthenticated{}, middleware.ThrottlePerMinute(5))
 	route.Get("/dashboard", dashboard.Show).Name("dashboard").Middleware(auth.Authenticate{})
 
+	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request")
+		route.Post("/forgot-password", passwordresetlinks.Store).Middleware(middleware.ThrottlePerMinute(5))
+		route.Get("/reset-password/{token}", passwordresets.Create).Name("password.reset")
+		route.Post("/reset-password", passwordresets.Store).Middleware(middleware.ThrottlePerMinute(5))
+	})
+
 	route.Post("/register", registrations.Store).Middleware(auth.RedirectIfAuthenticated{}, middleware.ThrottlePerMinute(5))
 	route.Get("/invitations/{token}", teaminvitations.Show).Name("invitations.show").Middleware(middleware.ThrottlePerMinute(30))
+	route.Get("/join/{code}", teamjoins.Show).Name("team-joins.show").Middleware(middleware.ThrottlePerMinute(30))
 	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy)
 		route.Get("/notifications", notifications.Index)
@@ -51,28 +86,81 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/teams/{team}/chats/{room}", chats.Show).Name("chats.show")
 		route.Get("/teams/{team}/chats/{room}/messages", chatmessages.Index)
 		route.Post("/teams/{team}/chats/{room}/messages", chatmessages.Store).Middleware(middleware.ThrottlePerMinute(120))
-		route.Post("/teams/{team}/channels", chatchannels.Store).Middleware(middleware.ThrottlePerMinute(20))
 		route.Post("/teams/{team}/direct-messages", directchats.Store).Middleware(middleware.ThrottlePerMinute(30))
 		route.Get("/profile", profiles.Show).Name("profile.show")
+		route.Put("/profile/email-preferences", emailpreferences.Update)
+		route.Put("/profile", profiles.Update).Middleware(middleware.ThrottlePerMinute(20))
+		route.Get("/teams/{team}/overview", overview.Show).Name("overview.show")
+		route.Get("/my-tasks", mytasks.Index).Name("my-tasks.index")
+		route.Get("/teams/{team}/calendar", calendar.Show).Name("calendar.show")
+		route.Get("/teams/{team}/search", search.Index).Middleware(middleware.ThrottlePerMinute(120))
+		route.Get("/teams/{team}/chats/{room}/messages/{message}/file", chatfiles.Show)
+		route.Get("/teams/{team}/projects/{project}/tasks/{task}/activity", taskcomments.Index)
+		route.Get("/teams/{team}/projects/{project}/tasks/{task}/files/{file}", taskfiles.Show)
+		route.Put("/teams/{team}/members/{member}/role", memberroles.Update)
 		route.Get("/teams/{team}/projects", projects.Index).Name("projects.index")
-		route.Post("/teams/{team}/projects", projects.Store).Middleware(middleware.ThrottlePerMinute(20))
-		route.Put("/teams/{team}/projects/{project}/order", projectorder.Update)
 		route.Get("/teams/{team}/projects/{project}", projecttasks.Index).Name("projects.show")
-		route.Post("/teams/{team}/projects/{project}/tasks", projecttasks.Store)
-		route.Post("/teams/{team}/projects/{project}/categories", projectcategories.Store)
-		route.Put("/teams/{team}/projects/{project}/categories/{category}", projectcategories.Update)
-		route.Delete("/teams/{team}/projects/{project}/categories/{category}", projectcategories.Destroy)
-		route.Put("/teams/{team}/projects/{project}/tasks/{task}/category", taskcategories.Update)
 		route.Get("/teams/{team}/projects/{project}/tasks/{task}/images/{image}", taskimages.Show)
-		route.Put("/teams/{team}/projects/{project}/tasks/{task}", projecttasks.Update)
-		route.Delete("/teams/{team}/projects/{project}/tasks/{task}", projecttasks.Destroy)
+		route.Middleware(teamaccess.Contributor{}).Group(func(route *routing.Router) {
+			route.Post("/teams/{team}/channels", chatchannels.Store).Middleware(middleware.ThrottlePerMinute(20))
+			route.Post("/teams/{team}/projects", projects.Store).Middleware(middleware.ThrottlePerMinute(20))
+			route.Put("/teams/{team}/projects/{project}/order", projectorder.Update)
+			route.Post("/teams/{team}/projects/{project}/tasks", projecttasks.Store)
+			route.Post("/teams/{team}/projects/{project}/categories", projectcategories.Store)
+			route.Put("/teams/{team}/projects/{project}/categories/{category}", projectcategories.Update)
+			route.Delete("/teams/{team}/projects/{project}/categories/{category}", projectcategories.Destroy)
+			route.Put("/teams/{team}/projects/{project}/tasks/{task}/category", taskcategories.Update)
+			route.Put("/teams/{team}/projects/{project}/tasks/{task}", projecttasks.Update)
+			route.Delete("/teams/{team}/projects/{project}/tasks/{task}", projecttasks.Destroy)
+			route.Post("/teams/{team}/projects/{project}/tasks/{task}/comments", taskcomments.Store).Middleware(middleware.ThrottlePerMinute(60))
+			route.Delete("/teams/{team}/projects/{project}/tasks/{task}/comments/{comment}", taskcomments.Destroy)
+			route.Post("/teams/{team}/projects/{project}/tasks/{task}/files", taskfiles.Store).Middleware(middleware.ThrottlePerMinute(30))
+			route.Delete("/teams/{team}/projects/{project}/tasks/{task}/files/{file}", taskfiles.Destroy)
+		})
 		route.Get("/teams/new", teams.Create)
+		route.Get("/organizations", organizations.Index).Name("organizations.index")
+		route.Post("/organizations", organizations.Store).Middleware(middleware.ThrottlePerMinute(10))
+		route.Post("/organizations/{organization}/branches", organizationbranches.Store).Middleware(middleware.ThrottlePerMinute(10))
+		route.Get("/organizations/{organization}/hr", hr.Show)
+		route.Patch("/organizations/{organization}/hr/settings", hr.UpdateSettings)
+		route.Post("/organizations/{organization}/hr/members", hr.StoreMember)
+		route.Delete("/organizations/{organization}/hr/members/{member}", hr.DeactivateMember)
+		route.Get("/organization-invitations/{token}", hr.ShowInvitation).Name("organization-invitations.show")
+		route.Post("/organization-invitations/{token}", hr.AcceptInvitation)
+		route.Post("/organizations/{organization}/hr/shifts", hr.StoreShift)
+		route.Post("/organizations/{organization}/hr/roster", hr.StoreRosterEntry)
+		route.Patch("/organizations/{organization}/hr/roster/{entry}", hr.PublishRosterEntry)
+		route.Delete("/organizations/{organization}/hr/roster/{entry}", hr.DeleteRosterEntry)
+		route.Post("/organizations/{organization}/hr/attendance", hr.ClockIn)
+		route.Patch("/organizations/{organization}/hr/attendance", hr.ClockOut)
+		route.Patch("/organizations/{organization}/hr/attendance/{entry}", hr.CorrectAttendance)
+		route.Post("/organizations/{organization}/hr/attendance/break", hr.StartBreak)
+		route.Patch("/organizations/{organization}/hr/attendance/break", hr.EndBreak)
+		route.Patch("/organizations/{organization}/hr/attendance/network", hr.UpdateAttendanceNetwork)
+		route.Post("/organizations/{organization}/hr/attendance-adjustments", hr.StoreAttendanceAdjustment)
+		route.Patch("/organizations/{organization}/hr/attendance-adjustments/{adjustment}", hr.ReviewAttendanceAdjustment)
+		route.Post("/organizations/{organization}/hr/leave-policies", hr.StoreLeavePolicy)
+		route.Patch("/organizations/{organization}/hr/leave-policies/{policy}", hr.UpdateLeavePolicy)
+		route.Post("/organizations/{organization}/hr/leave-requests", hr.StoreLeaveRequest)
+		route.Patch("/organizations/{organization}/hr/leave-requests/{request}", hr.UpdateLeaveRequest)
+		route.Post("/organizations/{organization}/hr/documents", hr.StoreDocument).Middleware(middleware.ThrottlePerMinute(20))
+		route.Get("/organizations/{organization}/hr/documents/{document}", hr.DownloadDocument)
+		route.Patch("/organizations/{organization}/hr/documents/{document}", hr.PublishDocument)
+		route.Post("/organizations/{organization}/hr/payroll", hr.StorePayroll)
+		route.Get("/organizations/{organization}/hr/payroll-export", hr.ExportPayroll)
+		route.Post("/organizations/{organization}/hr/payments", hr.StorePayment)
+		route.Patch("/organizations/{organization}/hr/payroll/{payroll}", hr.PublishPayroll)
+		route.Get("/organizations/{organization}/hr/payroll/{payroll}", hr.DownloadPayroll)
 		route.Post("/teams", teams.Store).Middleware(middleware.ThrottlePerMinute(10))
 		route.Post("/team-memberships", teammemberships.Store).Middleware(middleware.ThrottlePerMinute(5))
 		route.Put("/current-team", currentteams.Update)
 		route.Post("/teams/{team}/invitations", teaminvitations.Store).Middleware(middleware.ThrottlePerMinute(10))
 		route.Post("/invitations/{token}/accept", invitationacceptances.Store).Middleware(middleware.ThrottlePerMinute(10))
 	})
+
+	if cfg.App.Env == config.Local {
+		route.Get("/mail-previews/{mail}", mailpreviews.Show)
+	}
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)

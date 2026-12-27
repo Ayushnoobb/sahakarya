@@ -1,73 +1,116 @@
 import { useState } from 'react';
-import { Head } from '@inertiajs/react';
-import { SahakaryaBrand } from '@/layouts/TeamLayout';
+import { Head, Link, usePage } from '@inertiajs/react';
+import { BellRinging, ChatsCircle, IdentificationBadge, Kanban, UsersThree } from '@phosphor-icons/react';
+import Brand from '@/components/ui/Brand';
 import LoginFormContainer from '@/components/pages/welcome/LoginFormContainer';
 import RegisterUserFormContainer from '@/components/pages/welcome/RegisterUserFormContainer';
 
-export default function Welcome({ invitation }: { invitation?: { email: string; teamName: string } }) {
-    const [registering, setRegistering] = useState(false);
+const highlights = [
+    { icon: Kanban, title: 'Boards that move with you', detail: 'Tasks with comments, files and a calendar.' },
+    {
+        icon: ChatsCircle,
+        title: 'Conversations beside the work',
+        detail: 'Channels, direct messages and file sharing.',
+    },
+    {
+        icon: IdentificationBadge,
+        title: 'An HR desk for your organization',
+        detail: 'Shifts, attendance, leave and payslips.',
+    },
+    { icon: BellRinging, title: 'Nudges at the right time', detail: 'Notifications, reminders and email digests.' },
+    { icon: UsersThree, title: 'One account, every team', detail: 'Switch workspaces without signing out.' },
+];
+
+type Props = { invitation?: { email: string; teamName: string }; joining?: { teamName: string } };
+
+export default function Welcome({ invitation, joining }: Props) {
+    const startRegistering = usePage().url.includes('mode=register') || (!!joining && !invitation);
+    const [registering, setRegistering] = useState(startRegistering);
     return (
         <div className="teamspace sa-auth">
             <Head title={`${registering ? 'Create account' : 'Log in'} · Sahakarya`} />
-            <header className="sa-auth-header">
-                <SahakaryaBrand />
-                <span>Your team’s shared workspace</span>
-            </header>
             <div className="sa-auth-panel">
                 <aside className="sa-auth-intro">
+                    <div className="sa-auth-glow" aria-hidden="true" />
+                    <Link href="/" aria-label="Sahakarya home">
+                        <Brand size={34} />
+                    </Link>
                     <div className="sa-auth-intro-heading">
-                        <span className="sa-auth-label">Work starts with people.</span>
+                        <span className="sa-auth-label">सहकार्य · working together</span>
                         <h2>
-                            Make room
+                            Make room for
                             <br />
-                            for your team.
+                            <em>your team.</em>
                         </h2>
-                        <p>
-                            One account for the teams you build
-                            <br className="sa-desktop-break" /> and the people you work with.
-                        </p>
+                        <p>Projects, conversations and people operations in one calm, shared workspace.</p>
                     </div>
-                    <div className="sa-auth-path">
+                    <ul className="sa-auth-path">
+                        {highlights.map((item) => (
+                            <li key={item.title}>
+                                <span>
+                                    <item.icon size={19} />
+                                </span>
+                                <div>
+                                    <h3>{item.title}</h3>
+                                    <p>{item.detail}</p>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="sa-auth-preview" aria-hidden="true">
                         <div>
-                            <span className="sa-path-dot sa-path-indigo" />
-                            <h3>Create your space</h3>
-                            <p>Start a team and make it your own.</p>
+                            <i style={{ background: '#22c55e' }} />
+                            <b>Ship onboarding flow</b>
+                            <small>Completed</small>
                         </div>
                         <div>
-                            <span className="sa-path-dot sa-path-cyan" />
-                            <h3>Find your people</h3>
-                            <p>Join an existing team with its code.</p>
+                            <i style={{ background: '#7b6ef9' }} />
+                            <b>#general · Hero draft is up</b>
+                            <small>New message</small>
                         </div>
                         <div>
-                            <span className="sa-path-dot sa-path-orange" />
-                            <h3>Bring everyone in</h3>
-                            <p>Invite teammates by email.</p>
+                            <i style={{ background: '#f59e0b' }} />
+                            <b>Annual leave · 3 days</b>
+                            <small>Approved</small>
                         </div>
-                    </div>
-                    <div className="sa-auth-intro-footer">
-                        <span />
-                        Built for working together.
                     </div>
                 </aside>
                 <main className="sa-auth-main">
+                    <Link href="/" className="sa-auth-mobile-brand" aria-label="Sahakarya home">
+                        <Brand size={32} />
+                    </Link>
                     <div className="sa-auth-form">
+                        <div className="sa-auth-tabs" role="group" aria-label="Account">
+                            <button type="button" aria-pressed={!registering} onClick={() => setRegistering(false)}>
+                                Log in
+                            </button>
+                            <button type="button" aria-pressed={registering} onClick={() => setRegistering(true)}>
+                                Create account
+                            </button>
+                        </div>
                         {invitation && (
                             <div role="status" className="sa-invitation-notice">
                                 <strong>An invitation to {invitation.teamName}</strong>
                                 <p>Sign in or create an account with {invitation.email} to join.</p>
                             </div>
                         )}
-                        {registering ? (
-                            <RegisterUserFormContainer onLogin={() => setRegistering(false)} />
-                        ) : (
-                            <LoginFormContainer onRegister={() => setRegistering(true)} />
+                        {joining && !invitation && (
+                            <div role="status" className="sa-invitation-notice">
+                                <strong>You’re joining {joining.teamName}</strong>
+                                <p>Create an account or log in and you’ll be added to the team right away.</p>
+                            </div>
                         )}
+                        <div className="sa-auth-fade" key={registering ? 'register' : 'login'}>
+                            {registering ? (
+                                <RegisterUserFormContainer onLogin={() => setRegistering(false)} />
+                            ) : (
+                                <LoginFormContainer onRegister={() => setRegistering(true)} />
+                            )}
+                        </div>
                     </div>
+                    <p className="sa-auth-footer">One account. Multiple teams.</p>
                 </main>
             </div>
-            <footer className="sa-auth-footer">
-                Sahakarya<span>One account. Multiple teams.</span>
-            </footer>
         </div>
     );
 }

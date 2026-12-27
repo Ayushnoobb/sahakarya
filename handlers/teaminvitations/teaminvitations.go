@@ -31,7 +31,11 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if err := auth.Authorize(r, models.InviteToTeam(&team)); err != nil {
+	membership, err := model.Query[models.TeamMembership]().WhereEq("team_id", team.ID).WhereEq("user_id", models.CurrentUser(r).ID).First(r)
+	if err != nil && !db.IsNotFound(err) {
+		return web.Fail(err)
+	}
+	if err := auth.Authorize(r, models.InviteToTeam(&team, &membership)); err != nil {
 		return web.Fail(err)
 	}
 	input, err := r.Validate[NewInvitation]()
@@ -76,7 +80,11 @@ func Store(r *web.Request) *web.Response {
 		if err != nil {
 			return err
 		}
-		return mail.To(mail.Addr(input.Email)).Queue(ctx, mails.TeamInvitation{TeamName: team.Name, URL: link})
+		scope, err := actions.TeamScope(ctx, team)
+		if err != nil {
+			return err
+		}
+		return mail.To(mail.Addr(input.Email)).Queue(ctx, mails.TeamInvitation{TeamName: team.Name, InviterName: models.CurrentUser(r).Name, URL: link, Scope: scope})
 	})
 	if err != nil {
 		return web.Fail(err)

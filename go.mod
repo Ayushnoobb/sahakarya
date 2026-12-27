@@ -4,7 +4,11 @@ go 1.27
 
 ignore ./node_modules
 
-require go.laravel.com v0.1.1
+require (
+	github.com/go-pdf/fpdf v0.9.0
+	go.laravel.com v0.1.1
+	golang.org/x/image v0.30.0
+)
 
 require (
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect

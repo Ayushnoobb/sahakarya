@@ -42,8 +42,8 @@ func TestProjectsAreRestrictedToTeamMembers(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := fmt.Sprintf("/teams/%d/projects", team.ID)
-	client.Get(path).AssertRedirect("/")
-	client.Post(path, url.Values{"name": {"Blocked"}}).AssertRedirect("/")
+	client.Get(path).AssertRedirect("/login")
+	client.Post(path, url.Values{"name": {"Blocked"}}).AssertRedirect("/login")
 	client.ActingAs(&outsider).Get(path).AssertStatus(404)
 	client.ActingAs(&outsider).Post(path, url.Values{"name": {"Blocked"}}).AssertStatus(404)
 	client.ActingAs(&owner).Post(path, url.Values{"name": {"Private project"}}).AssertRedirect(path)

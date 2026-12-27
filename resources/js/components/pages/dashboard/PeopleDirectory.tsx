@@ -5,8 +5,15 @@ import MembersTable from './MembersTable';
 import InvitationsTable from './InvitationsTable';
 import type { Member, Invitation, PeopleTab } from './types';
 
-type Props = { teamId: number; members: Member[]; invitations: Invitation[]; canInvite: boolean; onInvite: () => void };
-export default function PeopleDirectory({ teamId, members, invitations, canInvite, onInvite }: Props) {
+type Props = {
+    teamId: number;
+    members: Member[];
+    invitations: Invitation[];
+    canInvite: boolean;
+    canManageRoles?: boolean;
+    onInvite: () => void;
+};
+export default function PeopleDirectory({ teamId, members, invitations, canInvite, canManageRoles, onInvite }: Props) {
     const [query, setQuery] = useState('');
     const [tab, setTab] = useState<PeopleTab>('members');
     const visibleMembers = members.filter((member) =>
@@ -37,12 +44,12 @@ export default function PeopleDirectory({ teamId, members, invitations, canInvit
                     </label>
                     <span className="ts-caption">
                         {tab === 'members'
-                            ? `${visibleMembers.length} people`
-                            : `${visibleInvitations.length} invitations`}
+                            ? `${visibleMembers.length} ${visibleMembers.length === 1 ? 'person' : 'people'}`
+                            : `${visibleInvitations.length} ${visibleInvitations.length === 1 ? 'invitation' : 'invitations'}`}
                     </span>
                 </div>
                 {tab === 'members' ? (
-                    <MembersTable members={visibleMembers} />
+                    <MembersTable members={visibleMembers} teamId={teamId} canManageRoles={canManageRoles} />
                 ) : (
                     <InvitationsTable teamId={teamId} invitations={visibleInvitations} />
                 )}

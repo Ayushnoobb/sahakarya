@@ -1,22 +1,21 @@
 .teamspace {
-    --ts-text: #0f172a;
-    --ts-muted: #64748b;
-    --ts-line: #e2e8f0;
-    --ts-blue: #6366f1;
+    --ts-text: var(--ink);
+    --ts-muted: var(--ink-3);
+    --ts-line: var(--line);
+    --ts-blue: var(--brand);
     --brand-cyan: #06b6d4;
     --brand-orange: #f97316;
-    --brand-purple: #6d28d9;
-    --status-todo: #64748b;
-    --status-progress: #6366f1;
+    --brand-purple: var(--purple-ink);
+    --status-todo: var(--ink-3);
+    --status-progress: var(--brand);
     --status-review: #a855f7;
-    --status-completed: #22c55e;
-    --status-pending: #f59e0b;
-    --status-blocked: #ef4444;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --status-completed: var(--green);
+    --status-pending: var(--warn);
+    --status-blocked: var(--danger);
+    font-family: var(--font-sans);
     color: var(--ts-text);
     font-size: 14px;
     line-height: 1.5;
-    background: white;
     -webkit-font-smoothing: antialiased;
 }
 .teamspace *,
@@ -38,7 +37,7 @@
     opacity: 0.55;
 }
 .teamspace :is(button, a, input, select):focus-visible {
-    outline: 3px solid #a5b4fc;
+    outline: 3px solid var(--brand-soft);
     outline-offset: 3px;
 }
 .teamspace h1 {
@@ -74,7 +73,7 @@
     display: flex;
     flex-direction: column;
     padding: 28px 16px 18px;
-    background: #eef2ff;
+    background: var(--tint);
     border-right: 1px solid var(--ts-line);
 }
 .ts-sidebar > a {
@@ -87,8 +86,8 @@
     gap: 9px;
     margin: 35px 0 23px;
     padding: 11px 9px;
-    background: white;
-    border: 1px solid #e0e7ff;
+    background: var(--surface);
+    border: 1px solid var(--tint-2);
     border-radius: 7px;
 }
 .ts-switcher > div {
@@ -119,8 +118,8 @@
     border-radius: 7px;
     font-size: 15px;
     font-weight: 600;
-    background: #e0e7ff;
-    color: #4f46e5;
+    background: var(--tint-2);
+    color: var(--brand-strong);
 }
 .ts-nav {
     display: flex;
@@ -138,14 +137,14 @@
     padding: 10px 12px;
     border-radius: 6px;
     font-size: 13px;
-    color: #475569;
+    color: var(--ink-2);
 }
 .ts-nav a:hover {
-    background: #e0e7ff;
+    background: var(--tint-2);
 }
 .ts-nav a.is-active {
-    color: #4338ca;
-    background: #e0e7ff;
+    color: var(--brand-ink);
+    background: var(--tint-2);
     font-weight: 600;
 }
 .ts-sidebar-bottom {
@@ -157,7 +156,7 @@
     align-items: center;
     gap: 9px;
     padding: 14px 3px;
-    border-top: 1px solid #e0e7ff;
+    border-top: 1px solid var(--tint-2);
 }
 .ts-profile > div {
     min-width: 0;
@@ -194,24 +193,24 @@
     border-radius: 50%;
     font-size: 11px;
     font-weight: 600;
-    color: #475569;
-    background: #f1f5f9;
+    color: var(--ink-2);
+    background: var(--surface-2);
 }
 .ts-avatar-0 {
-    background: #f3e8ff;
-    color: #6d28d9;
+    background: var(--purple-tint);
+    color: var(--purple-ink);
 }
 .ts-avatar-1 {
-    background: #cffafe;
-    color: #0e7490;
+    background: var(--cyan-tint);
+    color: var(--cyan-ink);
 }
 .ts-avatar-2 {
-    background: #fff7ed;
-    color: #c2410c;
+    background: var(--orange-tint);
+    color: var(--orange-ink);
 }
 .ts-avatar-3 {
-    background: #eef2ff;
-    color: #4f46e5;
+    background: var(--tint);
+    color: var(--brand-strong);
 }
 .ts-workspace {
     min-width: 0;
@@ -234,11 +233,11 @@
 }
 .ts-topbar strong {
     font-weight: 500;
-    color: #0f172a;
+    color: var(--ink);
     white-space: nowrap;
 }
 .ts-divider {
-    color: #cbd5e1;
+    color: var(--line-strong);
 }
 .ts-back {
     margin-left: auto;
@@ -273,27 +272,27 @@
     gap: 7px;
     min-height: 37px;
     padding: 8px 13px;
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--tint-2);
     border-radius: 6px;
     font-size: 12px !important;
     font-weight: 550 !important;
     line-height: 1.4;
-    background: white;
-    color: #334155;
+    background: var(--surface);
+    color: var(--ink-2);
     white-space: nowrap;
 }
 .ts-button:hover {
-    background: #eef2ff;
+    background: var(--tint);
 }
 .ts-primary {
     background: var(--ts-blue);
     border-color: var(--ts-blue);
-    color: white;
+    color: var(--on-brand);
     box-shadow: 0 1px 2px #6366f117;
 }
 .ts-primary:hover {
-    background: #4f46e5;
-    border-color: #4f46e5;
+    background: var(--brand-strong);
+    border-color: var(--brand-strong);
 }
 .ts-full {
     width: 100%;
@@ -314,15 +313,15 @@
     font-size: 13px;
 }
 .ts-tabs > button[aria-selected='true'] {
-    color: #4338ca;
+    color: var(--brand-ink);
     border-bottom-color: var(--ts-blue);
     font-weight: 600;
 }
 .ts-tabs > button > span {
     border-radius: 5px;
     padding: 0 6px;
-    background: #eef2ff;
-    color: #4f46e5;
+    background: var(--tint);
+    color: var(--brand-strong);
     font-size: 11px;
 }
 .ts-list-toolbar {
@@ -341,7 +340,7 @@
     padding: 8px 11px;
     border: 1px solid var(--ts-line);
     border-radius: 6px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-search input {
     border: 0;
@@ -353,7 +352,7 @@
     color: var(--ts-text);
 }
 .ts-search:focus-within {
-    outline: 2px solid #a5b4fc;
+    outline: 2px solid var(--brand-soft);
     outline-offset: 2px;
 }
 .ts-table-wrap {
@@ -369,7 +368,7 @@
 .ts-table th {
     font-size: 11px;
     font-weight: 500;
-    background: #f5f7ff;
+    background: var(--surface-2);
     color: var(--ts-muted);
     padding: 11px 20px;
 }
@@ -377,13 +376,13 @@
     width: 60%;
 }
 .ts-table td {
-    border-top: 1px solid #eef2ff;
+    border-top: 1px solid var(--tint);
     padding: 17px 20px;
     font-size: 12px;
-    color: #475569;
+    color: var(--ink-2);
 }
 .ts-table tr:hover td {
-    background: #fafaff;
+    background: var(--surface-2);
 }
 .ts-person {
     display: flex;
@@ -393,7 +392,7 @@
 }
 .ts-person strong {
     display: block;
-    color: #0f172a;
+    color: var(--ink);
     font-size: 12px;
     font-weight: 550;
     overflow-wrap: anywhere;
@@ -401,22 +400,22 @@
 .ts-person div > span {
     display: block;
     margin-top: 2px;
-    color: #64748b;
+    color: var(--ink-3);
     font-size: 11px;
     overflow-wrap: anywhere;
 }
 .ts-role {
     display: inline-block;
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--line);
     border-radius: 5px;
     padding: 2px 7px;
-    background: #f1f5f9;
+    background: var(--surface-2);
     font-size: 11px;
 }
 .ts-owner {
-    color: #6d28d9;
-    background: #f3e8ff;
-    border-color: #e9d5ff;
+    color: var(--purple-ink);
+    background: var(--purple-tint);
+    border-color: var(--purple-tint);
 }
 .ts-access {
     display: inline-flex;
@@ -458,7 +457,7 @@
 }
 .ts-code-control code {
     font-size: 11px;
-    color: #475569;
+    color: var(--ink-2);
     user-select: all;
     overflow-wrap: anywhere;
 }
@@ -469,14 +468,14 @@
     width: 29px;
     height: 29px;
     border-radius: 4px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-icon-button:hover {
-    background: #eef2ff;
+    background: var(--tint);
 }
 .ts-invite-panel {
-    background: #eef2ff;
-    border: 1px solid #c7d2fe;
+    background: var(--tint);
+    border: 1px solid var(--tint-3);
     border-radius: 8px;
     padding: 23px;
     margin-bottom: 26px;
@@ -515,16 +514,16 @@
     width: 100%;
     min-width: 0;
     height: 41px;
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--tint-2);
     border-radius: 6px;
     padding: 10px 12px;
-    background: white;
+    background: var(--surface);
     color: var(--ts-text);
     font-size: 13px;
     box-shadow: 0 1px 2px #0f172a04;
 }
 .ts-field input::placeholder {
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-field input[aria-invalid='true'] {
     border-color: var(--status-blocked);
@@ -534,7 +533,7 @@
 }
 .ts-error {
     font-size: 12px;
-    color: #b91c1c;
+    color: var(--danger-ink);
     line-height: 1.6;
     margin: 8px 0;
 }
@@ -550,9 +549,9 @@
     gap: 8px;
     margin-bottom: 24px;
     padding: 12px 15px;
-    background: #dcfce7;
+    background: var(--green-tint);
     border-radius: 6px;
-    color: #166534;
+    color: var(--green-ink);
     font-size: 12px;
 }
 .ts-empty {
@@ -591,7 +590,7 @@
     text-align: left;
 }
 .ts-choice > svg:first-child {
-    color: #64748b;
+    color: var(--ink-3);
     margin-bottom: 20px;
 }
 .ts-choice strong {
@@ -606,9 +605,9 @@
     margin-top: 5px;
 }
 .ts-choice.is-selected {
-    border-color: #6366f1;
-    background: #eef2ff;
-    box-shadow: 0 0 0 1px #6366f1;
+    border-color: var(--brand);
+    background: var(--tint);
+    box-shadow: 0 0 0 1px var(--brand);
 }
 .ts-choice.is-selected > svg {
     color: var(--ts-blue);
@@ -673,7 +672,7 @@
 }
 .ts-invitation-page {
     min-height: 100vh;
-    background: #eef2ff;
+    background: var(--tint);
     padding: 35px;
 }
 .ts-invitation-page > header {
@@ -683,8 +682,8 @@
     max-width: 465px;
     margin: 70px auto;
     padding: 40px;
-    background: white;
-    border: 1px solid #e0e7ff;
+    background: var(--surface);
+    border: 1px solid var(--tint-2);
     border-radius: 12px;
     box-shadow: 0 8px 30px #6366f106;
     text-align: center;
@@ -698,8 +697,8 @@
     width: 64px;
     height: 64px;
     margin: 0 auto 26px;
-    color: #0891b2;
-    background: #cffafe;
+    color: var(--cyan-ink);
+    background: var(--cyan-tint);
     border-radius: 17px;
 }
 .ts-invitation-details {
@@ -740,7 +739,7 @@
     left: 15px;
     z-index: 30;
     padding: 12px;
-    background: white;
+    background: var(--surface);
     border: 1px solid var(--ts-blue);
 }
 .ts-skip:focus {
@@ -938,15 +937,15 @@
 }
 
 .sa-auth {
-    --ts-blue: #6366f1;
-    --ts-text: #0f172a;
-    --ts-muted: #64748b;
+    --ts-blue: var(--brand);
+    --ts-text: var(--ink);
+    --ts-muted: var(--ink-3);
     --brand-cyan: #06b6d4;
     --brand-orange: #f97316;
-    --brand-purple: #6d28d9;
+    --brand-purple: var(--purple-ink);
     min-height: 100vh;
     padding: 24px 40px;
-    background: #eef2ff;
+    background: var(--tint);
 }
 .sa-auth-header,
 .sa-auth-footer {
@@ -960,7 +959,7 @@
     width: 195px;
 }
 .sa-auth-header > span {
-    color: #64748b;
+    color: var(--ink-3);
     font-size: 12px;
 }
 .sa-auth-panel {
@@ -970,22 +969,22 @@
     min-height: 660px;
     margin: 23px auto 0;
     overflow: hidden;
-    border: 1px solid #dde2f4;
+    border: 1px solid var(--line);
     border-radius: 18px;
-    background: white;
+    background: var(--surface);
     box-shadow: 0 16px 60px #1e1b4b08;
 }
 .sa-auth-intro {
     display: flex;
     flex-direction: column;
     padding: 47px 43px 32px;
-    color: #eef2ff;
-    background: #0f172a;
+    color: var(--tint);
+    background: var(--ink);
 }
 .sa-auth-label {
     display: block;
     font-size: 12px;
-    color: #a5b4fc;
+    color: var(--brand-soft);
     margin-bottom: 22px;
 }
 .sa-auth-intro h2 {
@@ -1027,7 +1026,7 @@
     border-radius: 50%;
 }
 .sa-path-indigo {
-    background: #6366f1;
+    background: var(--brand);
 }
 .sa-path-cyan {
     background: #06b6d4;
@@ -1049,7 +1048,7 @@
     width: 16px;
     height: 3px;
     border-radius: 2px;
-    background: #6d28d9;
+    background: var(--purple-ink);
 }
 .sa-auth-main {
     display: flex;
@@ -1067,7 +1066,7 @@
     letter-spacing: -0.85px;
 }
 .sa-auth .ts-auth-description {
-    color: #64748b;
+    color: var(--ink-3);
     font-size: 13px;
     margin-top: 11px;
 }
@@ -1083,49 +1082,49 @@
 }
 .sa-auth .ts-field input {
     height: 45px;
-    border: 1px solid #dce1ee;
+    border: 1px solid var(--line-strong);
     border-radius: 7px;
     font-size: 13px;
     padding: 11px 13px;
     box-shadow: none;
 }
 .sa-auth .ts-field input::placeholder {
-    color: #8490a4;
+    color: var(--ink-4);
 }
 .sa-auth .ts-field input:focus-visible {
     outline: 3px solid #6366f126;
     outline-offset: 0;
-    border-color: #6366f1;
+    border-color: var(--brand);
 }
 .sa-auth .ts-field input[aria-invalid='true'] {
-    border-color: #ef4444;
+    border-color: var(--danger);
 }
 .sa-auth .ts-error {
-    color: #b91c1c;
+    color: var(--danger-ink);
     margin: 0;
 }
 .sa-auth .ts-primary {
-    background: #6366f1;
-    border-color: #6366f1;
-    color: white;
+    background: var(--brand);
+    border-color: var(--brand);
+    color: var(--on-brand);
     min-height: 45px;
     border-radius: 7px;
     font-size: 14px !important;
     font-weight: 650 !important;
 }
 .sa-auth .ts-primary:hover {
-    background: #4f46e5;
-    border-color: #4f46e5;
+    background: var(--brand-strong);
+    border-color: var(--brand-strong);
 }
 .sa-auth .ts-auth-switch {
     font-size: 12px;
     margin-top: 25px;
 }
 .sa-auth .ts-auth-switch button {
-    color: #4f46e5;
+    color: var(--brand-strong);
 }
 .sa-invitation-notice {
-    background: #eef2ff;
+    background: var(--tint);
     border-left: 3px solid #06b6d4;
     padding: 14px 16px;
     margin-bottom: 25px;
@@ -1135,19 +1134,19 @@
     display: block;
     font-size: 12px;
     font-weight: 600;
-    color: #3730a3;
+    color: var(--brand-ink);
 }
 .sa-invitation-notice p {
     margin-top: 5px;
     font-size: 12px;
-    color: #475569;
+    color: var(--ink-2);
     line-height: 1.65;
     overflow-wrap: anywhere;
 }
 .sa-auth-footer {
     padding: 21px 4px 0;
     font-size: 11px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 @media (min-width: 1500px) {
     .sa-auth {
@@ -1228,7 +1227,7 @@
 }
 
 .teamspace.ts-error-page {
-    background: #eef2ff;
+    background: var(--tint);
 }
 
 .teamspace.ts-toast-region {
@@ -1245,14 +1244,14 @@
     align-items: center;
     gap: 12px;
     padding: 15px 14px 15px 18px;
-    border: 1px solid #c7d2fe;
+    border: 1px solid var(--tint-3);
     border-radius: 10px;
-    background: white;
+    background: var(--surface);
     box-shadow: 0 8px 30px #0f172a1a;
     pointer-events: auto;
 }
 .ts-toast-icon {
-    color: #6366f1;
+    color: var(--brand);
     flex-shrink: 0;
 }
 .ts-toast p {
@@ -1279,19 +1278,19 @@
     width: 100%;
     resize: vertical;
     min-height: 100px;
-    border: 1px solid #c7d2fe;
+    border: 1px solid var(--tint-3);
     border-radius: 6px;
     padding: 10px 12px;
-    background: white;
+    background: var(--surface);
     font: inherit;
     font-size: 13px;
 }
 .ts-project-form textarea:focus-visible {
-    outline: 3px solid #a5b4fc;
+    outline: 3px solid var(--brand-soft);
     outline-offset: 2px;
 }
 .ts-project-form textarea[aria-invalid='true'] {
-    border-color: #ef4444;
+    border-color: var(--danger);
 }
 .ts-project-form-actions {
     display: flex;
@@ -1299,7 +1298,7 @@
 }
 .ts-optional {
     font-weight: 400;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-project-description {
     margin-top: 5px;
@@ -1307,7 +1306,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     font-size: 12px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-project-date {
     white-space: nowrap;
@@ -1343,9 +1342,9 @@
     gap: 9px;
     min-width: 0;
     padding: 6px 10px;
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--tint-2);
     border-radius: 7px;
-    background: white;
+    background: var(--surface);
 }
 .ts-header-switcher .ts-workspace-label {
     min-width: 0;
@@ -1360,7 +1359,7 @@
     border: 0;
     background: transparent;
     padding: 0;
-    color: #0f172a;
+    color: var(--ink);
     font-size: 12px;
     font-weight: 550;
     text-overflow: ellipsis;
@@ -1373,7 +1372,7 @@
     display: flex;
     align-items: center;
     gap: 9px;
-    border-left: 1px solid #e0e7ff;
+    border-left: 1px solid var(--tint-2);
     padding-left: 18px;
 }
 .ts-header-profile > div {
@@ -1389,11 +1388,11 @@
 }
 .ts-header-profile strong {
     font-size: 12px;
-    color: #0f172a;
+    color: var(--ink);
 }
 .ts-header-profile div > span {
     font-size: 11px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 @media (max-width: 1150px) {
     .ts-header-profile > div {
@@ -1448,7 +1447,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        border-top: 1px solid #e0e7ff;
+        border-top: 1px solid var(--tint-2);
         padding-top: 10px;
     }
     .ts-sidebar-bottom .ts-profile {
@@ -1470,13 +1469,13 @@
     gap: 9px;
     width: 100%;
     padding: 12px 6px;
-    border-top: 1px solid #e0e7ff;
+    border-top: 1px solid var(--tint-2);
     text-align: left;
     border-radius: 6px;
 }
 .ts-profile-trigger:hover,
 .ts-profile-trigger[data-popup-open] {
-    background: #e0e7ff;
+    background: var(--tint-2);
 }
 .ts-profile-label {
     flex: 1;
@@ -1495,11 +1494,11 @@
 }
 .ts-profile-label > span {
     font-size: 11px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-profile-trigger > svg {
     flex-shrink: 0;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-profile-positioner {
     z-index: 50;
@@ -1507,11 +1506,11 @@
 .teamspace.ts-profile-popup {
     width: 215px;
     max-width: calc(100vw - 24px);
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--tint-2);
     border-radius: 9px;
     padding: 5px;
     box-shadow: 0 6px 25px #0f172a18;
-    background: white;
+    background: var(--surface);
 }
 .ts-profile-menu-item {
     display: flex;
@@ -1524,36 +1523,36 @@
     outline: none;
 }
 .ts-profile-menu-item[data-highlighted] {
-    background: #eef2ff;
-    color: #4338ca;
+    background: var(--tint);
+    color: var(--brand-ink);
 }
 .ts-profile-menu-separator {
     height: 1px;
     margin: 4px 5px;
-    background: #e0e7ff;
+    background: var(--tint-2);
 }
 .ts-profile-details {
     max-width: 600px;
     padding: 26px;
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--tint-2);
     border-radius: 10px;
 }
 .ts-profile-large-avatar {
     width: 56px;
     height: 56px;
     font-size: 20px;
-    color: #4338ca;
-    background: #eef2ff;
+    color: var(--brand-ink);
+    background: var(--tint);
 }
 .ts-profile-details dl {
     margin-top: 24px;
 }
 .ts-profile-details dl > div {
     padding: 16px 0;
-    border-top: 1px solid #eef2ff;
+    border-top: 1px solid var(--tint);
 }
 .ts-profile-details dt {
-    color: #64748b;
+    color: var(--ink-3);
     font-size: 12px;
 }
 .ts-profile-details dd {
@@ -1581,12 +1580,12 @@
 }
 .ts-header-switcher:hover,
 .ts-header-switcher[data-popup-open] {
-    border-color: #6366f1;
-    background: #eef2ff;
+    border-color: var(--brand);
+    background: var(--tint);
 }
 .ts-header-switcher:focus-visible,
 .ts-profile-trigger:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid var(--brand);
     outline-offset: 3px;
 }
 .teamspace.ts-workspace-popup {
@@ -1602,13 +1601,13 @@
     overflow-wrap: anywhere;
 }
 .ts-workspace-popup [data-checked] {
-    color: #4338ca;
-    background: #eef2ff;
+    color: var(--brand-ink);
+    background: var(--tint);
 }
 .ts-workspace-empty {
     padding: 10px;
     font-size: 12px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-header-switcher > svg {
     flex-shrink: 0;
@@ -1616,7 +1615,7 @@
 
 .ts-project-link {
     font-weight: 600;
-    color: #4338ca;
+    color: var(--brand-ink);
 }
 .ts-project-link:hover,
 .ts-project-back:hover {
@@ -1626,14 +1625,14 @@
     display: inline-block;
     margin-bottom: 18px;
     font-size: 13px;
-    color: #4338ca;
+    color: var(--brand-ink);
 }
 .ts-task-toolbar {
     display: flex;
     align-items: center;
     gap: 18px;
     flex-wrap: wrap;
-    border-bottom: 1px solid #e0e7ff;
+    border-bottom: 1px solid var(--tint-2);
     padding-bottom: 14px;
     margin-bottom: 20px;
 }
@@ -1642,7 +1641,7 @@
     gap: 4px;
     padding: 3px;
     border-radius: 7px;
-    background: #eef2ff;
+    background: var(--tint);
 }
 .ts-task-views button {
     display: flex;
@@ -1654,14 +1653,14 @@
     cursor: pointer;
 }
 .ts-task-views button[aria-pressed='true'] {
-    background: white;
-    color: #4338ca;
+    background: var(--surface);
+    color: var(--brand-ink);
     box-shadow: 0 1px 3px #0f172a15;
 }
 .ts-task-search {
     margin-left: auto;
     padding: 9px 12px;
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--tint-2);
     border-radius: 6px;
     font-size: 13px;
     width: 220px;
@@ -1678,7 +1677,7 @@
 .ts-task-column {
     flex: 0 0 var(--task-column-width);
     min-width: 0;
-    background: #f8faff;
+    background: var(--surface-2);
     border-radius: 8px;
     padding: 10px;
 }
@@ -1705,9 +1704,9 @@
 .ts-task-card {
     margin-bottom: 10px;
     padding: 14px;
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--tint-2);
     border-radius: 7px;
-    background: white;
+    background: var(--surface);
 }
 .ts-task-card h3 {
     font-size: 14px;
@@ -1718,7 +1717,7 @@
 }
 .ts-task-card > p {
     font-size: 12px;
-    color: #64748b;
+    color: var(--ink-3);
     line-height: 1.6;
     margin-bottom: 14px;
     display: -webkit-box;
@@ -1733,7 +1732,7 @@
     gap: 7px;
     padding: 5px 7px;
     border-radius: 5px;
-    background: #f1f5f9;
+    background: var(--surface-2);
     font-size: 12px;
     white-space: nowrap;
     cursor: pointer;
@@ -1743,14 +1742,14 @@
     cursor: wait;
 }
 .ts-task-status:hover {
-    background: #eef2ff;
+    background: var(--tint);
 }
 .ts-task-column-empty {
     text-align: center;
     font-size: 12px;
-    color: #64748b;
+    color: var(--ink-3);
     padding: 24px 0;
-    border: 1px dashed #cbd5e1;
+    border: 1px dashed var(--line-strong);
     border-radius: 5px;
 }
 .ts-task-table-title {
@@ -1767,14 +1766,14 @@
 }
 .ts-task-empty p {
     font-size: 13px;
-    color: #64748b;
+    color: var(--ink-3);
     margin-top: 5px;
 }
 .ts-task-views button:focus-visible,
 .ts-task-status:focus-visible,
 .ts-task-search:focus-visible,
 .ts-task-board:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid var(--brand);
     outline-offset: 3px;
 }
 @media (max-width: 760px) {
@@ -1803,9 +1802,9 @@
     max-height: calc(100dvh - 32px);
     overflow-y: auto;
     padding: 26px;
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--tint-2);
     border-radius: 12px;
-    background: white;
+    background: var(--surface);
     box-shadow: 0 24px 80px #0f172a33;
 }
 .ts-modal-heading {
@@ -1823,7 +1822,7 @@
     letter-spacing: -0.4px;
 }
 .ts-modal-heading p {
-    color: #64748b;
+    color: var(--ink-3);
     font-size: 13px;
     line-height: 1.5;
     margin-top: 6px;
@@ -1834,7 +1833,7 @@
 }
 .ts-form-modal .ts-project-form-actions {
     justify-content: flex-end;
-    border-top: 1px solid #eef2ff;
+    border-top: 1px solid var(--tint);
     padding-top: 18px;
     margin-top: 6px;
 }
@@ -1855,7 +1854,7 @@
     list-style: none;
     margin: 5px 0 0 18px;
     padding: 0 0 0 10px;
-    border-left: 1px solid #c7d2fe;
+    border-left: 1px solid var(--tint-3);
     max-height: 45vh;
     overflow-y: auto;
 }
@@ -1873,16 +1872,16 @@
     width: 6px;
     height: 6px;
     border-radius: 2px;
-    background: #94a3b8;
+    background: var(--ink-4);
     flex-shrink: 0;
 }
 .ts-project-nav-children .is-active .ts-project-nav-dot {
-    background: #6366f1;
+    background: var(--brand);
 }
 .ts-project-nav-empty {
     padding: 8px 10px;
     font-size: 12px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 
 .ts-project-actions {
@@ -1934,15 +1933,15 @@
 .ts-project-nav-create {
     padding: 9px 10px;
     font-size: 12px;
-    color: #4338ca;
+    color: var(--brand-ink);
 }
 .ts-project-nav-toggle:hover,
 .ts-project-nav-create:hover {
-    background: #e0e7ff;
+    background: var(--tint-2);
 }
 .ts-project-nav-toggle:focus-visible,
 .ts-project-nav-create:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
 }
 
@@ -1955,20 +1954,20 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    border: 1.5px dashed #c7d2fe;
+    border: 1.5px dashed var(--tint-3);
     border-radius: 8px;
-    color: #64748b;
+    color: var(--ink-3);
     background: transparent;
     cursor: pointer;
     font-size: 13px;
 }
 .ts-add-category-column:hover {
-    border-color: #6366f1;
-    color: #4338ca;
-    background: #eef2ff;
+    border-color: var(--brand);
+    color: var(--brand-ink);
+    background: var(--tint);
 }
 .ts-add-category-column:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid var(--brand);
     outline-offset: 3px;
 }
 
@@ -2002,7 +2001,7 @@
     pointer-events: none;
 }
 .ts-category-colors input:checked + span {
-    outline: 2px solid #0f172a;
+    outline: 2px solid var(--ink);
     outline-offset: 3px;
 }
 .ts-category-colors input:checked + span::after {
@@ -2010,12 +2009,12 @@
     display: grid;
     place-items: center;
     height: 100%;
-    color: #fff;
+    color: var(--on-brand);
     font-size: 18px;
     text-shadow: 0 1px 2px #0f172a80;
 }
 .ts-category-colors input:focus-visible + span {
-    outline: 3px solid #6366f1;
+    outline: 3px solid var(--brand);
     outline-offset: 4px;
 }
 
@@ -2023,19 +2022,19 @@
     margin-left: 0;
 }
 .ts-delete-option {
-    color: #dc2626;
+    color: var(--danger);
 }
 .ts-delete-option[data-highlighted] {
-    color: #b91c1c;
-    background: #fef2f2;
+    color: var(--danger-ink);
+    background: var(--danger-tint);
 }
 .ts-button.ts-danger {
-    background: #dc2626;
-    border-color: #dc2626;
-    color: white;
+    background: var(--danger);
+    border-color: var(--danger);
+    color: var(--on-brand);
 }
 .ts-button.ts-danger:hover {
-    background: #b91c1c;
+    background: var(--danger-ink);
 }
 
 .ts-task-form-grid {
@@ -2049,7 +2048,7 @@
     align-items: center;
     gap: 8px;
     padding: 10px 12px;
-    border: 1px solid #c7d2fe;
+    border: 1px solid var(--tint-3);
     border-radius: 6px;
     font-size: 13px;
     text-align: left;
@@ -2084,8 +2083,8 @@
     right: -4px;
     top: -4px;
     padding: 3px;
-    background: white;
-    border: 1px solid #c7d2fe;
+    background: var(--surface);
+    border: 1px solid var(--tint-3);
     border-radius: 50%;
 }
 .ts-task-details {
@@ -2096,22 +2095,22 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    color: #64748b;
+    color: var(--ink-3);
     font-size: 11px;
 }
 .ts-priority {
     text-transform: capitalize;
     padding: 2px 6px;
-    background: #f1f5f9;
+    background: var(--surface-2);
     border-radius: 4px;
 }
 .ts-priority-high {
-    color: #92400e;
-    background: #fef3c7;
+    color: var(--warn-ink);
+    background: var(--warn-tint);
 }
 .ts-priority-urgent {
-    color: #b91c1c;
-    background: #fee2e2;
+    color: var(--danger-ink);
+    background: var(--danger-tint);
 }
 .ts-task-images img {
     width: 54px;
@@ -2120,7 +2119,7 @@
     object-fit: cover;
 }
 .ts-task-field-trigger:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
 }
 @media (max-width: 480px) {
@@ -2131,35 +2130,35 @@
 
 /* Category accents inherit from the saved category color. */
 .ts-task-column {
-    background: color-mix(in srgb, var(--category-color) 6%, white);
+    background: color-mix(in srgb, var(--category-color) 6%, var(--surface));
     border-top: 3px solid var(--category-color);
 }
 .ts-task-column-heading h2,
 .ts-task-column-heading > .ts-caption {
-    color: color-mix(in srgb, var(--category-color) 55%, #0f172a);
+    color: color-mix(in srgb, var(--category-color) 55%, var(--ink));
 }
 .ts-task-column-heading > .ts-caption {
-    background: color-mix(in srgb, var(--category-color) 12%, white);
+    background: color-mix(in srgb, var(--category-color) 12%, var(--surface));
     padding: 2px 6px;
     border-radius: 5px;
 }
 .ts-task-column-heading .ts-icon-button:hover {
-    background: color-mix(in srgb, var(--category-color) 16%, white);
-    color: color-mix(in srgb, var(--category-color) 55%, #0f172a);
+    background: color-mix(in srgb, var(--category-color) 16%, var(--surface));
+    color: color-mix(in srgb, var(--category-color) 55%, var(--ink));
 }
 .ts-task-card {
-    border-color: color-mix(in srgb, var(--category-color) 25%, white);
+    border-color: color-mix(in srgb, var(--category-color) 25%, var(--surface));
     border-left: 3px solid var(--category-color);
 }
 .ts-task-column-empty {
-    border-color: color-mix(in srgb, var(--category-color) 35%, white);
-    color: color-mix(in srgb, var(--category-color) 45%, #475569);
+    border-color: color-mix(in srgb, var(--category-color) 35%, var(--surface));
+    color: color-mix(in srgb, var(--category-color) 45%, var(--ink-2));
 }
 .ts-task-status.ts-category-badge,
 .ts-task-category-label {
-    background: color-mix(in srgb, var(--category-color) 12%, white);
-    color: color-mix(in srgb, var(--category-color) 55%, #0f172a);
-    border: 1px solid color-mix(in srgb, var(--category-color) 24%, white);
+    background: color-mix(in srgb, var(--category-color) 12%, var(--surface));
+    color: color-mix(in srgb, var(--category-color) 55%, var(--ink));
+    border: 1px solid color-mix(in srgb, var(--category-color) 24%, var(--surface));
 }
 .ts-task-category-label {
     padding: 7px 10px;
@@ -2170,8 +2169,8 @@
 .ts-profile-menu-item.ts-category-menu-option[data-highlighted],
 .ts-profile-menu-item.ts-category-menu-option[data-checked],
 .ts-category-actions-popup .ts-profile-menu-item:not(.ts-delete-option)[data-highlighted] {
-    background: color-mix(in srgb, var(--category-color) 18%, white);
-    color: color-mix(in srgb, var(--category-color) 55%, #0f172a);
+    background: color-mix(in srgb, var(--category-color) 18%, var(--surface));
+    color: color-mix(in srgb, var(--category-color) 55%, var(--ink));
 }
 .ts-category-badge:focus-visible {
     outline-color: var(--category-color);
@@ -2180,11 +2179,11 @@
     border-left: 3px solid var(--category-color);
 }
 .ts-category-task-form .ts-primary {
-    background: color-mix(in srgb, var(--category-color) 65%, #0f172a);
+    background: color-mix(in srgb, var(--category-color) 65%, var(--ink));
     border-color: transparent;
 }
 .ts-category-task-form .ts-primary:hover {
-    background: color-mix(in srgb, var(--category-color) 50%, #0f172a);
+    background: color-mix(in srgb, var(--category-color) 50%, var(--ink));
 }
 
 .ts-task-card {
@@ -2213,9 +2212,9 @@
     border-radius: 50%;
     font-size: 10px;
     font-weight: 600;
-    color: color-mix(in srgb, var(--category-color, #64748b) 55%, #0f172a);
-    background: color-mix(in srgb, var(--category-color, #64748b) 15%, white);
-    border: 1px solid color-mix(in srgb, var(--category-color, #64748b) 25%, white);
+    color: color-mix(in srgb, var(--category-color, var(--ink-3)) 55%, var(--ink));
+    background: color-mix(in srgb, var(--category-color, var(--ink-3)) 15%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--category-color, var(--ink-3)) 25%, var(--surface));
 }
 .ts-task-assignee img {
     width: 100%;
@@ -2233,10 +2232,10 @@
 }
 .ts-task-list-item {
     padding: 16px 18px;
-    border: 1px solid color-mix(in srgb, var(--category-color) 22%, white);
+    border: 1px solid color-mix(in srgb, var(--category-color) 22%, var(--surface));
     border-left: 3px solid var(--category-color);
     border-radius: 7px;
-    background: white;
+    background: var(--surface);
 }
 .ts-task-list-heading {
     display: flex;
@@ -2279,23 +2278,23 @@
     flex-shrink: 0;
     padding: 4px;
     border-radius: 4px;
-    color: #94a3b8;
+    color: var(--ink-4);
     cursor: grab;
     touch-action: none;
     user-select: none;
 }
 .ts-drag-handle:hover,
 .ts-drag-handle:focus-visible {
-    color: #4338ca;
-    background: #e0e7ff;
+    color: var(--brand-ink);
+    background: var(--tint-2);
 }
 .ts-drag-handle:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
 }
 .ts-drag-handle.is-dragging {
     cursor: grabbing;
-    background: #e0e7ff;
+    background: var(--tint-2);
 }
 .ts-drag-handle:disabled {
     opacity: 0.4;
@@ -2310,12 +2309,12 @@
     align-items: center;
 }
 .ts-drop-target {
-    outline: 2px dashed var(--category-color, #6366f1);
+    outline: 2px dashed var(--category-color, var(--brand));
     outline-offset: -2px;
 }
 .ts-order-status {
     font-size: 12px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-order-status:not(:empty) {
     margin-bottom: 10px;
@@ -2346,8 +2345,8 @@
 }
 .ts-drag-placeholder {
     flex-shrink: 0;
-    border: 2px dashed color-mix(in srgb, var(--category-color, #6366f1) 60%, white);
-    background: color-mix(in srgb, var(--category-color, #6366f1) 10%, white);
+    border: 2px dashed color-mix(in srgb, var(--category-color, var(--brand)) 60%, var(--surface));
+    background: color-mix(in srgb, var(--category-color, var(--brand)) 10%, var(--surface));
     border-radius: 8px;
     margin-bottom: 10px;
     list-style: none;
@@ -2372,7 +2371,7 @@
 .ts-chat-nav-heading h2 {
     font-size: 12px;
     font-weight: 600;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-chat-navigation ul {
     list-style: none;
@@ -2398,13 +2397,13 @@
 }
 .ts-chat-navigation a:hover,
 .ts-chat-navigation a.is-active {
-    background: #e0e7ff;
-    color: #4338ca;
+    background: var(--tint-2);
+    color: var(--brand-ink);
 }
 .ts-chat-start {
     padding: 8px 10px;
     font-size: 12px;
-    color: #64748b;
+    color: var(--ink-3);
     text-align: left;
 }
 .ts-chat-member-picker {
@@ -2430,10 +2429,10 @@
 }
 .ts-chat-member-picker label:hover,
 .ts-chat-member-picker > button:hover {
-    background: #eef2ff;
+    background: var(--tint);
 }
 .ts-chat-member-picker input {
-    accent-color: #6366f1;
+    accent-color: var(--brand);
 }
 .ts-content.ts-chat-content {
     padding: 24px;
@@ -2443,10 +2442,10 @@
     flex-direction: column;
     height: calc(100dvh - 125px);
     min-height: 450px;
-    border: 1px solid #e0e7ff;
+    border: 1px solid var(--tint-2);
     border-radius: 10px;
     overflow: hidden;
-    background: white;
+    background: var(--surface);
 }
 .ts-chat-header {
     display: flex;
@@ -2454,7 +2453,7 @@
     align-items: center;
     gap: 12px;
     padding: 20px 24px;
-    border-bottom: 1px solid #eef2ff;
+    border-bottom: 1px solid var(--tint);
 }
 .ts-chat-header > div {
     display: flex;
@@ -2469,15 +2468,15 @@
 }
 .ts-chat-header p {
     font-size: 12px;
-    color: #64748b;
+    color: var(--ink-3);
     margin-top: 3px;
 }
 .ts-chat-connection {
     font-size: 11px;
-    color: #92400e;
+    color: var(--warn-ink);
 }
 .ts-chat-connection.is-connected {
-    color: #15803d;
+    color: var(--green-ink);
 }
 .ts-message-history {
     flex: 1;
@@ -2515,7 +2514,7 @@
     font-weight: 600;
 }
 .ts-chat-message time {
-    color: #94a3b8;
+    color: var(--ink-4);
     font-size: 10px;
 }
 .ts-chat-message p {
@@ -2527,20 +2526,20 @@
 }
 .ts-message-composer {
     padding: 16px 24px;
-    border-top: 1px solid #eef2ff;
+    border-top: 1px solid var(--tint);
 }
 .ts-message-composer textarea {
     width: 100%;
     resize: vertical;
     max-height: 180px;
     min-height: 70px;
-    border: 1px solid #c7d2fe;
+    border: 1px solid var(--tint-3);
     border-radius: 7px;
     padding: 12px;
     font-size: 13px;
 }
 .ts-message-composer textarea:focus-visible {
-    outline: 2px solid #6366f1;
+    outline: 2px solid var(--brand);
     outline-offset: 2px;
 }
 .ts-message-composer > div {
@@ -2559,21 +2558,21 @@
     font-weight: 600;
 }
 .ts-chat-empty p {
-    color: #64748b;
+    color: var(--ink-3);
     font-size: 13px;
     margin-top: 8px;
 }
 .ts-chat-load {
     display: block;
     margin: 0 auto 16px;
-    color: #4338ca;
+    color: var(--brand-ink);
     font-size: 12px;
     padding: 8px;
 }
 .ts-chat-notice {
     padding: 10px 24px;
-    color: #92400e;
-    background: #fffbeb;
+    color: var(--warn-ink);
+    background: var(--warn-tint);
     font-size: 12px;
 }
 .ts-chat-notice button {
@@ -2613,7 +2612,7 @@
 }
 .ts-chat-navigation a.is-unread {
     font-weight: 700;
-    color: #0f172a;
+    color: var(--ink);
 }
 .ts-chat-navigation a > .ts-chat-unread {
     margin-left: auto;
@@ -2621,8 +2620,8 @@
     min-width: 20px;
     padding: 2px 6px;
     border-radius: 999px;
-    background: #6366f1;
-    color: white;
+    background: var(--brand);
+    color: var(--on-brand);
     text-align: center;
     font-size: 11px;
     font-weight: 700;
@@ -2635,13 +2634,13 @@
     width: 40px;
     height: 40px;
     border-radius: 8px;
-    color: #475569;
+    color: var(--ink-2);
     flex-shrink: 0;
     cursor: pointer;
 }
 .ts-notification-trigger:hover {
-    background: #eef2ff;
-    color: #4338ca;
+    background: var(--tint);
+    color: var(--brand-ink);
 }
 .ts-notification-trigger > span {
     position: absolute;
@@ -2649,9 +2648,9 @@
     top: -3px;
     min-width: 18px;
     padding: 1px 4px;
-    background: #6366f1;
-    color: white;
-    border: 2px solid white;
+    background: var(--brand);
+    color: var(--on-brand);
+    border: 2px solid var(--surface);
     border-radius: 20px;
     font-size: 10px;
     font-weight: 700;
@@ -2661,8 +2660,8 @@
 }
 .ts-notification-popup {
     width: min(410px, calc(100vw - 24px));
-    background: white;
-    border: 1px solid #e0e7ff;
+    background: var(--surface);
+    border: 1px solid var(--tint-2);
     border-radius: 12px;
     box-shadow: 0 16px 48px #0f172a24;
     overflow: hidden;
@@ -2683,14 +2682,14 @@
     align-items: center;
     padding: 0 18px 14px;
     font-size: 12px;
-    color: #64748b;
-    border-bottom: 1px solid #eef2ff;
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--tint);
 }
 .ts-notification-toolbar button {
     display: flex;
     gap: 4px;
     align-items: center;
-    color: #4338ca;
+    color: var(--brand-ink);
 }
 .ts-notification-list {
     max-height: min(520px, 65vh);
@@ -2700,10 +2699,10 @@
     display: flex;
     gap: 10px;
     padding: 16px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--surface-2);
 }
 .ts-notification-list article.is-unread {
-    background: #f5f6ff;
+    background: var(--tint);
 }
 .ts-notification-list article > div {
     flex: 1;
@@ -2717,17 +2716,17 @@
     font-size: 12px;
     line-height: 1.6;
     margin-top: 4px;
-    color: #475569;
+    color: var(--ink-2);
     overflow-wrap: anywhere;
 }
 .ts-notification-list a:hover strong {
-    color: #4338ca;
+    color: var(--brand-ink);
 }
 .ts-notification-list time {
     display: block;
     margin-top: 8px;
     font-size: 11px;
-    color: #64748b;
+    color: var(--ink-3);
 }
 .ts-notification-icon {
     display: grid;
@@ -2736,16 +2735,16 @@
     width: 32px;
     height: 32px;
     border-radius: 8px;
-    background: #e0e7ff;
-    color: #4338ca;
+    background: var(--tint-2);
+    color: var(--brand-ink);
 }
 .ts-notification-icon.is-due {
-    background: #fef3c7;
-    color: #92400e;
+    background: var(--warn-tint);
+    color: var(--warn-ink);
 }
 .ts-notification-icon.is-moved {
-    background: #cffafe;
-    color: #0e7490;
+    background: var(--cyan-tint);
+    color: var(--cyan-ink);
 }
 .ts-notification-empty {
     padding: 26px 20px;
@@ -2753,7 +2752,7 @@
 }
 .ts-notification-error {
     padding: 10px 16px;
-    color: #b91c1c;
+    color: var(--danger-ink);
     font-size: 12px;
 }
 .ts-notification-error button {
@@ -2763,7 +2762,7 @@
     padding: 14px;
     width: 100%;
     font-size: 12px;
-    color: #4338ca;
+    color: var(--brand-ink);
 }
 .ts-notification-popup button:disabled {
     opacity: 0.5;
@@ -2771,6 +2770,6 @@
 }
 
 .ts-task-notification-target {
-    outline: 2px solid #6366f1;
+    outline: 2px solid var(--brand);
     outline-offset: 3px;
 }

@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import Avatar from '@/components/ui/Avatar';
 import FormModal from '@/components/ui/FormModal';
 import type { ChatMember } from './types';
 
@@ -42,6 +43,7 @@ export default function CreateChannelForm({
                                 members.map((member) => (
                                     <label key={member.id}>
                                         <input type="checkbox" name="user_ids[]" value={member.id} />
+                                        <Avatar name={member.name} size="sm" />
                                         <span>{member.name}</span>
                                     </label>
                                 ))

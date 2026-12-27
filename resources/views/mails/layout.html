@@ -1,0 +1,96 @@
+{{if isText}}
+<p>Sahakarya</p>
+<h1>{{template "title" .}}</h1>
+{{template "content" .}}
+{{block "details" .}}{{end}}
+{{block "action" .}}{{end}}
+{{block "subcopy" .}}{{end}}
+<p>Sahakarya · Projects, tasks and conversations in one shared workspace.<br>{{config.App.URL}}</p>
+{{else}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title>{{template "title" .}}</title>
+{{mso `<noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript>`}}
+<style>
+body { margin: 0; padding: 0; background-color: #f1f0ec; }
+.content p { margin: 0 0 16px; }
+.content strong, .content b { color: #121316; font-weight: 600; }
+.content a { color: #121316; text-decoration: underline; }
+.fine-print a { color: #62656d; text-decoration: underline; word-break: break-all; }
+@media only screen and (max-width: 640px) {
+.inner { width: 100% !important; }
+.outer-cell { padding: 16px 10px 28px !important; }
+.hero-cell { padding: 26px 24px 28px !important; }
+.body-cell { padding: 28px 24px 30px !important; }
+.hero-title { font-size: 26px !important; }
+.scope-label, .scope-value { display: block !important; width: 100% !important; text-align: left !important; }
+.scope-label { padding-bottom: 0 !important; }
+.scope-value { padding-top: 3px !important; border-top: 0 !important; }
+}
+</style>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f1f0ec;">
+<div style="display: none; max-height: 0; overflow: hidden; opacity: 0; color: transparent;">{{block "preheader" .}}{{end}}</div>
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#f1f0ec" style="background-color: #f1f0ec;">
+<tr>
+<td class="outer-cell" align="center" style="padding: 36px 16px 44px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+<table class="inner" width="600" cellpadding="0" cellspacing="0" role="presentation" style="width: 600px; max-width: 100%;">
+<tr>
+<td class="hero-cell" bgcolor="#121316" style="padding: 32px 40px 36px; border-radius: 24px 24px 0 0; background-color: #121316; background-image: radial-gradient(120% 140% at 0% 0%, #0f3b4a 0%, rgba(18,19,22,0) 46%), radial-gradient(110% 130% at 100% 100%, #3a2470 0%, rgba(18,19,22,0) 55%); text-align: left;">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<tr>
+<td style="padding-bottom: 34px;">
+<a href="{{config.App.URL}}" style="color: #ffffff; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; text-decoration: none;"><span style="display: inline-block; width: 10px; height: 10px; margin-right: 9px; border-radius: 3px; background-color: #8b5cf6; background-image: linear-gradient(135deg, #22d3ee, #3b82f6 45%, #8b5cf6 70%, #fb923c);">&nbsp;</span>Sahakarya</a>
+</td>
+<td align="right" style="padding-bottom: 34px;">
+<span style="display: inline-block; padding: 6px 12px; border: 1px solid #3a3c44; border-radius: 999px; color: #d6d7dc; font-size: 12px; font-weight: 600; line-height: 1;">{{block "eyebrow" .}}Notification{{end}}</span>
+</td>
+</tr>
+<tr>
+<td colspan="2" class="hero-title" style="color: #ffffff; font-size: 30px; font-weight: 700; line-height: 1.18; letter-spacing: -0.03em;">{{template "title" .}}</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td height="5" bgcolor="#3b82f6" style="height: 5px; font-size: 0; line-height: 0; background-color: #3b82f6; background-image: linear-gradient(90deg, #22d3ee, #3b82f6 35%, #8b5cf6 68%, #fb923c);">&nbsp;</td>
+</tr>
+<tr>
+<td class="body-cell" bgcolor="#ffffff" style="padding: 34px 40px 36px; border-radius: 0 0 24px 24px; background-color: #ffffff; text-align: left;">
+<table width="100%" cellpadding="0" cellspacing="0" role="presentation">
+<tr>
+<td class="content" style="color: #33353b; font-size: 16px; line-height: 1.6;">
+{{template "content" .}}
+</td>
+</tr>
+{{block "details" .}}{{end}}
+<tr>
+<td>{{block "action" .}}{{end}}</td>
+</tr>
+<tr>
+<td class="fine-print" style="padding-top: 22px; border-top: 1px solid #e5e3dd; color: #62656d; font-size: 13px; line-height: 1.6;">
+{{block "subcopy" .}}{{end}}
+</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td align="center" style="padding: 24px 20px 0; color: #94969d; font-size: 12px; line-height: 1.7;">
+<strong style="color: #62656d;">Sahakarya</strong> · सहकार्य, working together<br>
+Projects, tasks and conversations in one shared workspace.<br>
+<a href="{{config.App.URL}}" style="color: #94969d; text-decoration: underline;">Open Sahakarya</a>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</body>
+</html>
+{{end}}

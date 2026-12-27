@@ -1,4 +1,7 @@
-import { Hash, ChatCircle } from '@phosphor-icons/react';
+import { usePage } from '@inertiajs/react';
+import { Hash } from '@phosphor-icons/react';
+import Avatar from '@/components/ui/Avatar';
+import type { TeamPageProps } from '@/types/teams';
 import useReadPosition from './useReadPosition';
 import useConversation from './useConversation';
 import MessageHistory from './MessageHistory';
@@ -7,6 +10,7 @@ import type { ChatProps } from './types';
 export type { ChatProps } from './types';
 
 export default function ChatContent({ team, room, messages, hasOlder }: ChatProps) {
+    const { auth } = usePage<TeamPageProps>().props;
     const base = `/teams/${team.id}/chats/${room.id}`;
     const chat = useConversation(base, room.id, messages, hasOlder);
     useReadPosition(base, chat.messages.at(-1)?.id ?? 0);
@@ -14,10 +18,20 @@ export default function ChatContent({ team, room, messages, hasOlder }: ChatProp
         <section className="ts-chat-panel">
             <header className="ts-chat-header">
                 <div>
-                    {room.kind === 'channel' ? <Hash size={23} /> : <ChatCircle size={23} />}
+                    {room.kind === 'channel' ? (
+                        <span className="sk-channel-glyph">
+                            <Hash size={19} weight="bold" />
+                        </span>
+                    ) : (
+                        <Avatar name={room.name} size="lg" />
+                    )}
                     <div>
                         <h1>{room.name}</h1>
-                        <p>{room.kind === 'channel' ? `${room.memberCount} members` : 'Private conversation'}</p>
+                        <p>
+                            {room.kind === 'channel'
+                                ? `${room.memberCount} ${room.memberCount === 1 ? 'member' : 'members'}`
+                                : 'Private conversation'}
+                        </p>
                     </div>
                 </div>
                 <span
@@ -36,7 +50,9 @@ export default function ChatContent({ team, room, messages, hasOlder }: ChatProp
                 </div>
             )}
             <MessageHistory
+                base={base}
                 messages={chat.messages}
+                userId={auth?.id}
                 hasOlder={chat.hasOlder}
                 loadingOlder={chat.loadingOlder}
                 onOlder={chat.older}

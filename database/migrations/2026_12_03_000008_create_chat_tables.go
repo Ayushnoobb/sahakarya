@@ -2,9 +2,8 @@ package migrations
 
 import (
 	"app/actions"
-	"app/models"
 	"context"
-	"go.laravel.com/model"
+	"go.laravel.com/db"
 	"go.laravel.com/schema"
 )
 
@@ -43,7 +42,9 @@ func createChatTables(ctx context.Context) error {
 	}); err != nil {
 		return err
 	}
-	memberships, err := model.Query[models.TeamMembership]().OrderBy("id").Get(ctx)
+	// Read plain rows: the TeamMembership model has columns that later migrations add.
+	type membership struct{ TeamID, UserID int64 }
+	memberships, err := db.Table("team_memberships").Select("team_id", "user_id").OrderBy("id").Get[membership](ctx)
 	if err != nil {
 		return err
 	}

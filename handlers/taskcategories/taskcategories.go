@@ -37,6 +37,9 @@ func Update(r *web.Request) *web.Response {
 		if err := model.Update(ctx, &locked, db.Values{"category_id": input.CategoryID}); err != nil {
 			return err
 		}
+		if err := actions.RecordTaskMove(ctx, locked, previous, input.CategoryID, *models.CurrentUser(r)); err != nil {
+			return err
+		}
 		return actions.NotifyTaskMoved(ctx, locked, previous, input.CategoryID, *models.CurrentUser(r))
 	}); err != nil {
 		return web.Fail(err)

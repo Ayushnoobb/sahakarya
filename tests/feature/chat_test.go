@@ -71,7 +71,7 @@ func TestPrivateChannelsAndDirectMessages(t *testing.T) {
 		}
 	}
 	base := fmt.Sprintf("/teams/%d", team.ID)
-	client.Post(base+"/channels", url.Values{}).AssertRedirect("/")
+	client.Post(base+"/channels", url.Values{}).AssertRedirect("/login")
 	client.ActingAs(&outsider).Post(base+"/channels", url.Values{"name": {"Private"}}).AssertStatus(404)
 	browser := client.ActingAs(&owner)
 	browser.Post(base+"/channels", url.Values{"name": {"Private"}, "user_ids[]": {fmt.Sprint(outsider.ID)}}).AssertInvalid("user_ids")

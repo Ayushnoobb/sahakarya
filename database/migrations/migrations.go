@@ -17,4 +17,13 @@ var All = []db.Migration{
 	{Name: "2026_12_03_000008_create_chat_tables", Run: createChatTables},
 	{Name: "2026_12_04_000000_add_chat_read_position", Run: addChatReadPosition},
 	{Name: "2026_12_04_000001_create_task_notifications", Run: createTaskNotifications},
+	{Name: "2026_12_26_000000_create_organizations", Run: createOrganizations},
+	{Name: "2026_12_26_000001_create_hr_tables", Run: createHRTables},
+	{Name: "2026_12_26_000002_create_hr_payroll", Run: createHRPayroll},
+	{Name: "2026_12_26_000003_extend_payroll_records", Run: extendPayrollRecords},
+	{Name: "2026_12_27_000000_add_digest_emails", Run: addDigestEmails},
+	{Name: "2026_12_27_000001_extend_attendance", Run: extendAttendance},
+	{Name: "2026_12_27_000002_create_registration_codes", Run: createRegistrationCodes},
+	{Name: "2026_12_28_000000_add_collaboration", Run: addCollaboration},
+	{Name: "2026_12_28_000001_add_workspace_mode", Run: addWorkspaceMode},
 }

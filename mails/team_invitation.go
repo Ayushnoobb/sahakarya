@@ -1,12 +1,27 @@
 package mails
 
-import (
-	"fmt"
-	"go.laravel.com/mail"
-)
+import "go.laravel.com/mail"
 
-type TeamInvitation struct{ TeamName, URL string }
+type TeamInvitation struct {
+	TeamName, InviterName, URL string
+	Scope                      Scope
+}
+
+func (m TeamInvitation) Intro() string {
+	team := m.TeamName
+	if m.Scope.Organization != "" {
+		team += " at " + m.Scope.Organization
+	}
+	if m.InviterName == "" {
+		return "You’ve been invited to work with " + team + " on Sahakarya."
+	}
+	return m.InviterName + " invited you to work with " + team + " on Sahakarya."
+}
 
 func (m TeamInvitation) Build() mail.Message {
-	return mail.Message{Subject: "You're invited to " + m.TeamName, Text: fmt.Sprintf("Join %s using this invitation:\n\n%s\n\nSign in with this email address, or create an account to accept the invitation in the same flow. This invitation expires in seven days.\n\nIf you weren't expecting this invitation, you can ignore it.", m.TeamName, m.URL)}
+	subject := "You're invited to " + m.TeamName
+	if m.Scope.Organization != "" {
+		subject += " · " + m.Scope.Organization
+	}
+	return mail.Message{Subject: subject, View: "mails.team-invitation", Data: m}
 }

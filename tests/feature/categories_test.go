@@ -30,7 +30,7 @@ func TestProjectCategoriesAndTaskMoves(t *testing.T) {
 	}
 	path := fmt.Sprintf("/teams/%d/projects/%d", team.ID, project.ID)
 	otherPath := fmt.Sprintf("/teams/%d/projects/%d", team.ID, other.ID)
-	client.Post(path+"/categories", url.Values{"name": {"Design"}}).AssertRedirect("/")
+	client.Post(path+"/categories", url.Values{"name": {"Design"}}).AssertRedirect("/login")
 	client.ActingAs(&outsider).Post(path+"/categories", url.Values{"name": {"Design"}}).AssertStatus(404)
 	browser := client.ActingAs(&user).From(path)
 	browser.Post(path+"/categories", url.Values{"name": {"Design"}, "color": {"#22C55E"}}).AssertRedirect(path)

@@ -12,7 +12,7 @@ export default function TaskList({ tasks, categories, base, assignees, order }: 
                 <li
                     key={task.id}
                     data-task-id={task.id}
-                    className="ts-task-list-item"
+                    className={`ts-task-list-item${task.status === 'completed' ? ' is-done' : ''}`}
                     style={categoryTheme(categories.find((category) => category.id === task.category_id)?.color)}
                 >
                     <div className="ts-task-list-heading">

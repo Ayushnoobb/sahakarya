@@ -1,0 +1,17 @@
+{{template "mails.layout" .}}
+
+{{define "eyebrow"}}{{.Label}}{{end}}
+{{define "preheader"}}{{.Body}}{{end}}
+{{define "title"}}{{.Title}}{{end}}
+
+{{define "content"}}
+<p>{{.Body}}</p>
+{{end}}
+
+{{define "details"}}{{template "mails.scope" .Scope.Rows}}{{end}}
+
+{{define "action"}}{{template "mails.button" (dict "Label" "View task" "URL" .URL)}}{{end}}
+
+{{define "subcopy"}}
+<p style="margin: 0;">{{if eq .Kind "completed"}}You’re receiving this because you created this task.{{else}}You’re receiving this because the task is assigned to you.{{end}}<br><a href="{{.URL}}">{{.URL}}</a></p>
+{{end}}

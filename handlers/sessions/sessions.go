@@ -1,6 +1,9 @@
 package sessions
 
 import (
+	"app/handlers/teamjoins"
+	"app/internal/identity"
+	"app/models"
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
@@ -31,7 +34,13 @@ func Store(r *web.Request) *web.Response {
 	if token, ok := r.Session().Value[string]("pending_invitation"); ok {
 		return web.RedirectRoute("invitations.show", "token", token)
 	}
-	return web.RedirectRoute("dashboard")
+	if code, ok := r.Session().Value[string](teamjoins.PendingCode); ok {
+		return web.RedirectRoute("team-joins.show", "code", code)
+	}
+	if models.CurrentUser(r).WorkspaceMode == identity.OrganizationWorkspace {
+		return auth.RedirectIntendedRoute("organizations.index")
+	}
+	return auth.RedirectIntendedRoute("dashboard")
 }
 
 func Destroy(r *web.Request) *web.Response {

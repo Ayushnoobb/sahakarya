@@ -1,6 +1,7 @@
 package routes
 
 import (
+	"app/handlers/registrationcodes"
 	"app/handlers/registrations"
 	laravel "go.laravel.com"
 	"go.laravel.com/config"
@@ -12,6 +13,7 @@ import (
 func API(route *routing.Router, cfg *config.Config) {
 	route.Get("/version", version)
 	route.Post("/auth/register", registrations.Store).Middleware(middleware.ThrottlePerMinute(5))
+	route.Post("/auth/register/code", registrationcodes.Store).Middleware(middleware.ThrottlePerMinute(5).WithBucket("registration-code"))
 }
 
 func version(*web.Request) *web.Response {

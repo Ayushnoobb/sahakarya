@@ -50,7 +50,7 @@ export function startDragPreview(source: HTMLElement, kind: OrderMove['kind'], p
         const end =
             kind === 'category'
                 ? parent.querySelector('.ts-add-category-column')
-                : parent.querySelector('.ts-task-column-empty');
+                : parent.querySelector('.ts-task-column-empty, .sk-column-add');
         const anchor = before ?? end;
         if (placeholder.parentElement === parent && placeholder.nextElementSibling === anchor) return;
         animations.forEach((animation) => animation.finish());

@@ -1,6 +1,7 @@
 package projects
 
 import (
+	"app/actions"
 	"app/models"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -23,7 +24,7 @@ func (f *NewProject) Rules() validation.Rules {
 }
 
 func Index(r *web.Request) *web.Response {
-	team, err := memberTeam(r)
+	team, err := MemberTeam(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -31,15 +32,19 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	progress, err := actions.TeamProjectProgress(r, team.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	r.Session().Put("current_team_id", team.ID)
 	return inertia.Render("Projects/Index", inertia.Props{
-		"team": team, "projects": projects.Items(), "total": projects.Total(),
+		"team": team, "projects": projects.Items(), "total": projects.Total(), "progress": progress,
 		"currentPage": projects.CurrentPage(), "nextPageUrl": projects.NextPageURL(), "previousPageUrl": projects.PreviousPageURL(),
 	})
 }
 
 func Store(r *web.Request) *web.Response {
-	team, err := memberTeam(r)
+	team, err := MemberTeam(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -56,7 +61,7 @@ func Store(r *web.Request) *web.Response {
 	return web.RedirectRoute("projects.index", "team", team.ID)
 }
 
-func memberTeam(r *web.Request) (*models.Team, error) {
+func MemberTeam(r *web.Request) (*models.Team, error) {
 	team, err := model.FromRoute[models.Team](r, "team")
 	if err != nil {
 		return nil, err

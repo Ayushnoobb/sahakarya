@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import Avatar from '@/components/ui/Avatar';
 import FormModal from '@/components/ui/FormModal';
 import type { ChatMember } from './types';
 
@@ -37,13 +38,19 @@ export default function NewDirectMessage({
         >
             <label className="ts-field">
                 <span>Find a teammate</span>
-                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
+                <input
+                    type="search"
+                    placeholder="Search by name…"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                />
             </label>
             <div className="ts-chat-member-picker">
                 {members
                     .filter((member) => member.name.toLowerCase().includes(query.toLowerCase()))
                     .map((member) => (
                         <button type="button" key={member.id} disabled={busy} onClick={() => start(member.id)}>
+                            <Avatar name={member.name} size="sm" />
                             {member.name}
                         </button>
                     ))}

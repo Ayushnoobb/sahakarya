@@ -18,6 +18,7 @@ x-app: &app
     MAILTRAP_API_KEY: ${MAILTRAP_API_KEY:-}
     MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:-hello@example.com}
     CADDY_SITE_ADDRESS: http://:10000
+    CADDY_TRUSTED_PROXIES: "${CADDY_TRUSTED_PROXIES:-127.0.0.1/32 ::1/128}"
     XDG_DATA_HOME: /var/lib/caddy
 
 services:

@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { Menu } from '@base-ui/react/menu';
 import { CaretUpDown, SignOut, UserCircle } from '@phosphor-icons/react';
 import { useState } from 'react';
+import Avatar from '@/components/ui/Avatar';
 
 type User = { name: string; email: string };
 export default function ProfileMenu({ user }: { user: User }) {
@@ -13,7 +14,7 @@ export default function ProfileMenu({ user }: { user: User }) {
     return (
         <Menu.Root>
             <Menu.Trigger className="ts-profile-trigger" aria-label="User profile menu" disabled={processing}>
-                <span className="ts-avatar">{user.name.slice(0, 1).toUpperCase()}</span>
+                <Avatar name={user.name} />
                 <span className="ts-profile-label">
                     <strong>{user.name}</strong>
                     <span>{user.email}</span>

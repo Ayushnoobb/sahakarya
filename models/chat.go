@@ -28,6 +28,9 @@ type ChatMessage struct {
 	UserID     int64     `json:"user_id"`
 	Body       string    `json:"body"`
 	ClientID   string    `json:"client_id"`
+	FileName   *string   `json:"file_name"`
+	FilePath   *string   `json:"-"`
+	FileSize   *int64    `json:"file_size"`
 	CreatedAt  time.Time `json:"created_at"`
 	UpdatedAt  time.Time `json:"updated_at"`
 	User       *User     `json:"user,omitzero" model:"belongs_to"`

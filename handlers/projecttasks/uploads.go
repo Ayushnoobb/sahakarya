@@ -29,6 +29,9 @@ func createTask(r *web.Request, projectID int64, input NewTask) error {
 				return err
 			}
 		}
+		if err := actions.RecordTaskActivity(ctx, task.ID, task.CreatedBy, "created", "created this task"); err != nil {
+			return err
+		}
 		return actions.NotifyTaskAssigned(ctx, task, *models.CurrentUser(r))
 	})
 	if err != nil {

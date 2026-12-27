@@ -5,7 +5,9 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
+	"go.laravel.com/urls"
 	"go.laravel.com/web"
+	"strings"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -29,16 +31,22 @@ func Show(r *web.Request) *web.Response {
 	}
 	summaries := make([]map[string]any, 0, len(members))
 	for _, member := range members {
-		summaries = append(summaries, map[string]any{"id": member.UserID, "name": member.User.Name, "email": member.User.Email, "owner": member.UserID == team.OwnerID})
+		summaries = append(summaries, map[string]any{"id": member.UserID, "name": member.User.Name, "email": member.User.Email, "owner": member.UserID == team.OwnerID, "membership_id": member.ID, "role": member.Role})
 	}
-	props := inertia.Props{"team": team, "members": summaries, "canInvite": team.OwnerID == user.ID}
-	if team.OwnerID == user.ID {
+	canInvite := team.OwnerID == user.ID || membership.Role == models.TeamAdmin
+	props := inertia.Props{"team": team, "members": summaries, "canInvite": canInvite, "canManageRoles": team.OwnerID == user.ID}
+	if canInvite {
 		invitations, err := model.Query[models.TeamInvitation]().WhereEq("team_id", team.ID).WhereNull("accepted_at").OrderByDesc("created_at").OrderByDesc("id").Get(r)
 		if err != nil {
 			return web.Fail(err)
 		}
 		props["invitations"] = invitations
 		props["teamCode"] = team.Code
+		link, err := urls.Route(r, "team-joins.show", "code", strings.ToLower(team.Code))
+		if err != nil {
+			return web.Fail(err)
+		}
+		props["joinLink"] = link
 	}
 	return inertia.Render("Dashboard", props)
 }

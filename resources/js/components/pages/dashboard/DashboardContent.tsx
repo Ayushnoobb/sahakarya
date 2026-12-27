@@ -7,12 +7,21 @@ import type { DashboardProps } from './types';
 
 export type { DashboardProps } from './types';
 
-export default function DashboardContent({ team, teamCode, canInvite, members, invitations = [] }: DashboardProps) {
+export default function DashboardContent({
+    team,
+    teamCode,
+    joinLink,
+    canInvite,
+    canManageRoles,
+    members,
+    invitations = [],
+}: DashboardProps) {
     const [inviteOpen, setInviteOpen] = useState(false);
     return (
         <>
             <div className="ts-page-heading">
                 <div>
+                    <p className="sk-eyebrow">{team.name}</p>
                     <h1>People</h1>
                     <p>Manage who’s part of {team.name}.</p>
                 </div>
@@ -34,9 +43,10 @@ export default function DashboardContent({ team, teamCode, canInvite, members, i
                 members={members}
                 invitations={invitations}
                 canInvite={canInvite}
+                canManageRoles={canManageRoles}
                 onInvite={() => setInviteOpen(true)}
             />
-            {canInvite && <TeamCode teamName={team.name} teamCode={teamCode} />}
+            {canInvite && <TeamCode teamName={team.name} teamCode={teamCode} joinLink={joinLink} />}
         </>
     );
 }

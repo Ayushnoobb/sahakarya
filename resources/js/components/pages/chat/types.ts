@@ -5,6 +5,8 @@ export type ChatMessage = {
     user_id: number;
     body: string;
     client_id: string;
+    file_name?: string | null;
+    file_size?: number | null;
     created_at: string;
     user: { id: number; name: string };
 };

@@ -66,7 +66,11 @@ export default function TaskBoard({
                                 )}
                             </div>
                             {items.map((task) => (
-                                <article className="ts-task-card" key={task.id} data-task-id={task.id}>
+                                <article
+                                    className={`ts-task-card${task.status === 'completed' ? ' is-done' : ''}`}
+                                    key={task.id}
+                                    data-task-id={task.id}
+                                >
                                     <div className="ts-task-card-top">
                                         <span className="ts-caption">#{task.id}</span>
                                         <div className="flex items-center gap-1">
@@ -91,6 +95,10 @@ export default function TaskBoard({
                                 </article>
                             ))}
                             {items.length === 0 && <p className="ts-task-column-empty">No tasks</p>}
+                            <button type="button" className="sk-column-add" onClick={() => onCreate(category.id)}>
+                                <Plus size={14} aria-hidden="true" />
+                                Add task
+                            </button>
                         </section>
                         {categories.length > 0 && index === categories.length - 1 && addCategory}
                     </Fragment>

@@ -1,0 +1,18 @@
+{{template "mails.layout" .}}
+
+{{define "eyebrow"}}{{.Label}}{{end}}
+{{define "preheader"}}{{index .Lines 0}}{{end}}
+{{define "title"}}{{.Title}}{{end}}
+
+{{define "content"}}
+{{range .Lines}}<p>{{.}}</p>
+{{end}}
+{{end}}
+
+{{define "details"}}{{template "mails.scope" .Details}}{{end}}
+
+{{define "action"}}{{if .URL}}{{template "mails.button" (dict "Label" .Action "URL" .URL)}}{{end}}{{end}}
+
+{{define "subcopy"}}
+<p style="margin: 0;">{{.Footnote}}{{if .URL}}<br><a href="{{.URL}}">{{.URL}}</a>{{end}}</p>
+{{end}}

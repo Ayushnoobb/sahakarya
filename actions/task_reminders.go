@@ -33,7 +33,7 @@ func SendTaskReminders(ctx context.Context, today date.Date) error {
 				if err != nil || exists {
 					return err
 				}
-				return notifyTask(tx, task, "due", "Your task is due soon", fmt.Sprintf("“%s” is due on %s.", task.Title, task.DueDate.Format("January 2, 2006")), &key, true)
+				return notifyTask(tx, task, *task.AssigneeID, "due", "Your task is due soon", fmt.Sprintf("“%s” is due on %s.", task.Title, task.DueDate.Format("January 2, 2006")), &key, true)
 			}); err != nil {
 				return err
 			}

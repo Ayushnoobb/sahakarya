@@ -2,23 +2,34 @@ package chatmessages
 
 import (
 	"app/handlers/chats"
+	"app/handlers/taskfiles"
 	"app/models"
 	"fmt"
 	"go.laravel.com/broadcast"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/storage"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 )
 
 type NewMessage struct {
-	Body     string `json:"body"`
-	ClientID string `json:"client_id"`
+	Body     string      `json:"body"`
+	ClientID string      `json:"client_id"`
+	File     *web.Upload `json:"file"`
 }
 
 func (f *NewMessage) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Body, rule.Required, rule.Max(4000)), rule.Field(&f.ClientID, rule.Required, rule.UUID))
+	body := []validation.Rule{rule.Max(4000)}
+	if f.File == nil {
+		body = append(body, rule.Required)
+	}
+	return validation.For(f,
+		rule.Field(&f.Body, body...),
+		rule.Field(&f.ClientID, rule.Required, rule.UUID),
+		rule.Field(&f.File, rule.Mimes(taskfiles.Types...), rule.Max(10240)),
+	)
 }
 func Store(r *web.Request) *web.Response {
 	_, room, err := chats.MemberRoom(r)
@@ -30,6 +41,13 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	message := models.ChatMessage{ChatRoomID: room.ID, UserID: models.CurrentUser(r).ID, Body: input.Body, ClientID: input.ClientID}
+	if input.File != nil {
+		path, err := input.File.Store(r, storage.Use("local"), "chat-files")
+		if err != nil {
+			return web.Fail(err)
+		}
+		message.FileName, message.FilePath, message.FileSize = &input.File.Name, &path, &input.File.Size
+	}
 	if err := model.Create(r, &message); err != nil {
 		if !db.IsUniqueViolation(err) {
 			return web.Fail(err)

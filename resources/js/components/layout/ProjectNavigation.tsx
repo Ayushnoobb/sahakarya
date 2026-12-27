@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CaretDown, FolderSimple, Plus } from '@phosphor-icons/react';
+import { CaretDown, FolderSimple, Plus, SquaresFour } from '@phosphor-icons/react';
 import { useState } from 'react';
+import { hueStyle } from '@/lib/people';
 import CreateProjectForm from '@/components/pages/projects/CreateProjectForm';
 import type { Team, TeamPageProps } from '@/types/teams';
 
@@ -33,6 +34,15 @@ export default function ProjectNavigation({ team }: { team: Team }) {
                 aria-label="Projects"
                 hidden={!expanded}
             >
+                <li>
+                    <Link
+                        href={base}
+                        className={path === base ? 'is-active' : ''}
+                        aria-current={path === base ? 'page' : undefined}
+                    >
+                        <SquaresFour size={15} aria-hidden="true" /> <span>All projects</span>
+                    </Link>
+                </li>
                 {projects.map((project) => (
                     <li key={project.id}>
                         <Link
@@ -41,7 +51,8 @@ export default function ProjectNavigation({ team }: { team: Team }) {
                             aria-current={path === `${base}/${project.id}` ? 'page' : undefined}
                             title={project.name}
                         >
-                            <span className="ts-project-nav-dot" aria-hidden="true" /> <span>{project.name}</span>
+                            <span className="ts-project-nav-dot" style={hueStyle(project.name)} aria-hidden="true" />{' '}
+                            <span>{project.name}</span>
                         </Link>
                     </li>
                 ))}

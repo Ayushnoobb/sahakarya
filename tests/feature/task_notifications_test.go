@@ -50,7 +50,7 @@ func TestTaskAssignmentAndCategoryNotifications(t *testing.T) {
 		t.Fatal(err)
 	}
 	emails.AssertQueued(func(m mails.TaskNotification, email mail.QueuedEmail) bool {
-		return email.HasTo(assignee.Email) && strings.Contains(m.Body, actor.Name) && strings.Contains(m.URL, fmt.Sprintf("task=%d", task.ID))
+		return email.HasTo(assignee.Email) && m.Scope == (mails.Scope{Workspace: team.Name, Project: "Project", Task: "Ship website"}) && strings.Contains(m.Body, actor.Name) && strings.Contains(m.URL, fmt.Sprintf("task=%d", task.ID))
 	})
 	client.AssertDatabaseHas("task_notifications", db.Values{"user_id": assignee.ID, "task_id": task.ID, "kind": "assigned"})
 	if len(broadcasts.Named("notifications.updated")) != 1 {
@@ -74,7 +74,7 @@ func TestTaskAssignmentAndCategoryNotifications(t *testing.T) {
 	}
 	browser.Put(fmt.Sprintf("%s/tasks/%d/category", base, task.ID), url.Values{}).AssertRedirect(base)
 	client.AssertDatabaseCount("task_notifications", 3)
-	emails.AssertQueuedTimes[mails.TaskNotification](1)
+	emails.AssertQueuedTimes[mails.TaskNotification](3)
 	// Bulk read uses a snapshot cutoff and cannot touch another user's notifications.
 	client.ActingAs(&outsider).PostJSON("/notification-reads", map[string]any{"through_id": moved.ID + 100}).AssertOK()
 	client.ActingAs(&assignee).GetJSON("/notifications").AssertJSONPath("unread_count", 2)

@@ -6,7 +6,7 @@ export function useLogin() {
     const { invitation } = usePage<TeamPageProps>().props;
     const form = useForm({ email: invitation?.email ?? '', password: '' });
 
-    function updateField(field: 'email' | 'password', value: string) {
+    function updateField(field: keyof typeof form.data, value: string) {
         form.setData(field, value);
         form.clearErrors(field);
     }

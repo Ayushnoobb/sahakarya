@@ -1,15 +1,17 @@
 import { Form } from '@inertiajs/react';
 import { EnvelopeSimple } from '@phosphor-icons/react';
+import { shortDate, useTimeZone } from '@/lib/dates';
 import type { Invitation } from './types';
 
 export default function InvitationsTable({ teamId, invitations }: { teamId: number; invitations: Invitation[] }) {
+    const timeZone = useTimeZone();
     return (
         <div className="ts-table-wrap">
             <table className="ts-table">
                 <thead>
                     <tr>
                         <th>Email address</th>
-                        <th>Valid until (UTC)</th>
+                        <th>Valid until</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -24,7 +26,7 @@ export default function InvitationsTable({ teamId, invitations }: { teamId: numb
                                     <strong>{invitation.email}</strong>
                                 </div>
                             </td>
-                            <td>{invitation.expires_at.slice(0, 10)}</td>
+                            <td suppressHydrationWarning>{shortDate(invitation.expires_at, timeZone)}</td>
                             <td>
                                 <Form action={`/teams/${teamId}/invitations`} method="post">
                                     {({ processing, errors }) => (

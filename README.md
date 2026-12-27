@@ -97,10 +97,18 @@ location / {
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
 }
 ```
+
+For attendance network restrictions, set `CADDY_TRUSTED_PROXIES` in
+`.env.production` to the exact address Caddy sees for the trusted Nginx
+connection. For the loopback Docker publish shown above this is typically
+the Docker network gateway for the web container. Inspect the network and
+verify the client address shown in HR settings before enabling restrictions.
+Enter the office Wi-Fi's public internet egress IP or CIDR in HR.
 
 Run `sudo nginx -t` before reloading Nginx. Back up the PostgreSQL and
 uploads volumes before upgrades.
