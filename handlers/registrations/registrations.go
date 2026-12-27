@@ -69,14 +69,22 @@ func Store(r *web.Request) *web.Response {
 		fields.Add("email", "This email address is already registered.")
 		return web.InvalidErrors(fields)
 	}
-	verified, err := registrationcodes.Consume(r, input.Email, input.VerificationCode)
+	invited, err := invitedByEmail(r, input.Email)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !verified {
-		var fields validation.Errors
-		fields.Add("verification_code", "Enter the valid six-digit code sent to this email, or request a new one.")
-		return web.InvalidErrors(fields)
+	if invited {
+		input.WorkspaceMode = identity.IndividualWorkspace
+	} else {
+		verified, err := registrationcodes.Consume(r, input.Email, input.VerificationCode)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if !verified {
+			var fields validation.Errors
+			fields.Add("verification_code", "Enter the valid six-digit code sent to this email, or request a new one.")
+			return web.InvalidErrors(fields)
+		}
 	}
 	var joinedTeamID int64
 	user, err := db.TransactionValue(r, func(ctx context.Context) (domain.User, error) {
@@ -146,4 +154,18 @@ func Store(r *web.Request) *web.Response {
 		return auth.RedirectIntended("/teams/new")
 	}
 	return web.JSON(UserResponse{ID: user.ID, Name: user.Name, Email: user.Email}).WithStatus(http.StatusCreated)
+}
+
+// The invitation link only ever reaches the invited inbox, so opening it proves the address
+// just as a verification code would.
+func invitedByEmail(r *web.Request, email string) (bool, error) {
+	if !r.HasSession() {
+		return false, nil
+	}
+	token, ok := r.Session().Value[string]("pending_invitation")
+	if !ok {
+		return false, nil
+	}
+	invitation, open, err := actions.OpenInvitation(r, token)
+	return open && strings.EqualFold(invitation.Email, email), err
 }

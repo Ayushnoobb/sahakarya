@@ -92,13 +92,13 @@ export function useRegister() {
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (form.processing || sendingCode) return;
-        const errors = validate(step);
+        const errors = invitation ? { ...validate(0), ...validate(1) } : validate(step);
         form.clearErrors();
         if (Object.keys(errors).length) {
             form.setError(errors);
             return;
         }
-        if (step < 2) {
+        if (!invitation && step < 2) {
             setStep(step + 1);
             if (step === 1 && codeEmail !== email) {
                 form.setData('verification_code', '');
@@ -115,7 +115,7 @@ export function useRegister() {
         form.post('/register', {
             onError: (failed) => {
                 const first = stepFields.findIndex((fields) => fields.some((field) => field in failed));
-                if (first >= 0) setStep(first);
+                if (first >= 0 && !invitation) setStep(first);
             },
         });
     }

@@ -79,6 +79,18 @@ func FindInvitation(ctx context.Context, token string) (models.TeamInvitation, e
 	return model.Query[models.TeamInvitation]().WhereEq("token_hash", invitationHash(token)).With("team").First(ctx)
 }
 
+// OpenInvitation reports whether the token still names an invitation that can be accepted.
+func OpenInvitation(ctx context.Context, token string) (models.TeamInvitation, bool, error) {
+	invitation, err := FindInvitation(ctx, token)
+	if db.IsNotFound(err) {
+		return invitation, false, nil
+	}
+	if err != nil {
+		return invitation, false, err
+	}
+	return invitation, invitation.AcceptedAt == nil && invitation.ExpiresAt.After(date.Now(ctx)), nil
+}
+
 func AcceptInvitation(ctx context.Context, user *models.User, token string) (models.Team, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Team, error) {
 		preview, err := FindInvitation(ctx, token)

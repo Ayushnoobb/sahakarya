@@ -48,37 +48,41 @@ export function RegisterForm({ onLogin }: { onLogin: () => void }) {
         email,
     } = useRegister();
     const [revealed, setRevealed] = useState(false);
-    const last = step === steps.length - 1;
+    const invited = !!invitation;
+    const last = invited || step === steps.length - 1;
+    const fields = invited ? [...stepFields[0], ...stepFields[1]] : (stepFields[step] ?? []);
     return (
         <>
             {!invitation && <h1>Create your account</h1>}
             <p className="ts-auth-description">
                 {invitation
-                    ? 'Create an account and verify the invited email to join.'
+                    ? 'Pick a name and a password. Your email is already confirmed by the invitation.'
                     : 'Three short steps and you’re in.'}
             </p>
-            <ol className="sk-steps" aria-label="Sign-up progress">
-                {steps.map((label, index) => (
-                    <li
-                        key={label}
-                        className={index < step ? 'is-done' : undefined}
-                        aria-current={index === step ? 'step' : undefined}
-                    >
-                        <span aria-hidden>{index < step ? <Check size={12} weight="bold" /> : index + 1}</span>
-                        {label}
-                    </li>
-                ))}
-            </ol>
+            {!invited && (
+                <ol className="sk-steps" aria-label="Sign-up progress">
+                    {steps.map((label, index) => (
+                        <li
+                            key={label}
+                            className={index < step ? 'is-done' : undefined}
+                            aria-current={index === step ? 'step' : undefined}
+                        >
+                            <span aria-hidden>{index < step ? <Check size={12} weight="bold" /> : index + 1}</span>
+                            {label}
+                        </li>
+                    ))}
+                </ol>
+            )}
             <form noValidate onSubmit={handleSubmit} className="ts-auth-fields">
                 <fieldset disabled={processing} key={step} className="sa-auth-fade">
-                    {step === 0 && (
+                    {!invited && step === 0 && (
                         <WorkspaceModeField
                             value={formValue.workspace_mode}
                             error={errors.workspace_mode}
                             onChange={(value) => updateField('workspace_mode', value)}
                         />
                     )}
-                    {(stepFields[step] ?? []).map((field, index) => (
+                    {fields.map((field, index) => (
                         <label key={field.name} className="ts-field">
                             <span>{field.label}</span>
                             <span className="sk-input-wrap">
@@ -86,7 +90,8 @@ export function RegisterForm({ onLogin }: { onLogin: () => void }) {
                                     name={field.name}
                                     type={field.type === 'password' && revealed ? 'text' : field.type}
                                     autoComplete={field.autoComplete}
-                                    autoFocus={step > 0 && index === 0}
+                                    autoFocus={(invited || step > 0) && index === 0}
+                                    readOnly={invited && field.name === 'email'}
                                     required
                                     placeholder={field.placeholder}
                                     value={formValue[field.name]}
@@ -113,7 +118,7 @@ export function RegisterForm({ onLogin }: { onLogin: () => void }) {
                             )}
                         </label>
                     ))}
-                    {last && (
+                    {last && !invited && (
                         <>
                             <p className="sk-code-note" role="status">
                                 {sendingCode ? 'Sending a code to ' : 'We sent a six-digit code to '}
@@ -149,12 +154,12 @@ export function RegisterForm({ onLogin }: { onLogin: () => void }) {
                                     {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
                                 </button>
                             </p>
-                            {errors.invitation && (
-                                <p role="alert" className="ts-error">
-                                    {errors.invitation}
-                                </p>
-                            )}
                         </>
+                    )}
+                    {errors.invitation && (
+                        <p role="alert" className="ts-error">
+                            {errors.invitation}
+                        </p>
                     )}
                     {last && (
                         <p className="sk-legal-note">
@@ -163,7 +168,7 @@ export function RegisterForm({ onLogin }: { onLogin: () => void }) {
                         </p>
                     )}
                     <div className="sk-step-actions">
-                        {step > 0 && (
+                        {!invited && step > 0 && (
                             <button type="button" className="ts-button" onClick={back}>
                                 <ArrowLeft size={15} aria-hidden /> Back
                             </button>

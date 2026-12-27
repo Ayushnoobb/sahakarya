@@ -9,7 +9,9 @@ export function LoginForm({ onRegister }: { onRegister: () => void }) {
     return (
         <>
             {invitation ? (
-                <p className="ts-auth-description">Log in with the invited email, then accept your invitation.</p>
+                <p className="ts-auth-description">
+                    You already have an account with this email. Log in and you’ll join right away.
+                </p>
             ) : (
                 <>
                     <h1>Welcome back</h1>
@@ -74,7 +76,7 @@ export function LoginForm({ onRegister }: { onRegister: () => void }) {
                         Forgot your password?
                     </Link>
                     <button className="ts-button ts-primary ts-full" disabled={processing}>
-                        {processing ? 'Logging in…' : invitation ? 'Log in to accept' : 'Log in'}
+                        {processing ? 'Logging in…' : invitation ? 'Log in and join' : 'Log in'}
                     </button>
                 </fieldset>
             </form>

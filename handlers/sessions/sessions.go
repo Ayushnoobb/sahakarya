@@ -1,9 +1,11 @@
 package sessions
 
 import (
+	"app/actions"
 	"app/handlers/teamjoins"
 	"app/internal/identity"
 	"app/models"
+	"errors"
 	"go.laravel.com/auth"
 	"go.laravel.com/inertia"
 	"go.laravel.com/validation"
@@ -32,7 +34,17 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if token, ok := r.Session().Value[string]("pending_invitation"); ok {
-		return web.RedirectRoute("invitations.show", "token", token)
+		team, err := actions.AcceptInvitation(r, models.CurrentUser(r), token)
+		var refused *web.InputError
+		if errors.As(err, &refused) {
+			return web.RedirectRoute("invitations.show", "token", token)
+		}
+		if err != nil {
+			return web.Fail(err)
+		}
+		r.Session().Forget("pending_invitation")
+		r.Session().Put("current_team_id", team.ID)
+		return web.RedirectRoute("dashboard")
 	}
 	if code, ok := r.Session().Value[string](teamjoins.PendingCode); ok {
 		return web.RedirectRoute("team-joins.show", "code", code)

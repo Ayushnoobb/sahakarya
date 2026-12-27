@@ -21,11 +21,12 @@ const highlights = [
     { icon: UsersThree, title: 'One account, every team', detail: 'Switch workspaces without signing out.' },
 ];
 
-type Props = { invitation?: { email: string; teamName: string }; joining?: { teamName: string } };
+type Props = { invitation?: { email: string; teamName: string; registered: boolean }; joining?: { teamName: string } };
 
 export default function Welcome({ invitation, joining }: Props) {
     const startRegistering = usePage().url.includes('mode=register') || (!!joining && !invitation);
-    const [registering, setRegistering] = useState(startRegistering);
+    const [chosen, setRegistering] = useState(startRegistering);
+    const registering = invitation ? !invitation.registered : chosen;
     return (
         <div className="teamspace sa-auth">
             <Head
@@ -86,18 +87,20 @@ export default function Welcome({ invitation, joining }: Props) {
                             <header>
                                 <h1>Join {invitation.teamName}</h1>
                                 <p className="ts-auth-description">
-                                    This invitation was sent to <strong>{invitation.email}</strong>.
+                                    You were invited as <strong>{invitation.email}</strong>.
                                 </p>
                             </header>
                         )}
-                        <div className="sa-auth-tabs" role="group" aria-label={invitation ? 'How to join' : 'Account'}>
-                            <button type="button" aria-pressed={!registering} onClick={() => setRegistering(false)}>
-                                {invitation ? 'I have an account' : 'Log in'}
-                            </button>
-                            <button type="button" aria-pressed={registering} onClick={() => setRegistering(true)}>
-                                {invitation ? 'I’m new here' : 'Create account'}
-                            </button>
-                        </div>
+                        {!invitation && (
+                            <div className="sa-auth-tabs" role="group" aria-label="Account">
+                                <button type="button" aria-pressed={!registering} onClick={() => setRegistering(false)}>
+                                    Log in
+                                </button>
+                                <button type="button" aria-pressed={registering} onClick={() => setRegistering(true)}>
+                                    Create account
+                                </button>
+                            </div>
+                        )}
                         {joining && !invitation && (
                             <div role="status" className="sa-invitation-notice">
                                 <strong>You’re joining {joining.teamName}</strong>
