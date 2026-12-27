@@ -1,5 +1,17 @@
-import { categoryTheme } from './categoryTheme';
+import { categoryBadge, categoryTheme } from './categoryTheme';
 import FormModal from '@/components/ui/FormModal';
+import {
+    button,
+    buttonPrimary,
+    errorText,
+    field,
+    projectForm,
+    projectFormActions,
+    projectFormActionsInModal,
+    projectFormInModal,
+    statusDot,
+} from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import TaskFieldMenu from './TaskFieldMenu';
@@ -36,12 +48,12 @@ export default function TaskForm({
                 action={action}
                 method={task ? 'put' : 'post'}
                 onSuccess={onClose}
-                className="ts-project-form ts-category-task-form"
+                className={cn(projectForm, projectFormInModal)}
                 style={categoryTheme(category?.color)}
             >
                 {({ processing, errors }) => (
                     <>
-                        <label className="ts-field">
+                        <label className={field}>
                             <span>Task title</span>
                             <input
                                 autoFocus
@@ -55,13 +67,13 @@ export default function TaskForm({
                             />
                         </label>
                         {errors.title && (
-                            <p id="task-title-error" className="ts-error" role="alert">
+                            <p id="task-title-error" className={errorText} role="alert">
                                 {errors.title}
                             </p>
                         )}
-                        <label className="ts-field">
+                        <label className={field}>
                             <span>
-                                Description <span className="ts-optional">(optional)</span>
+                                Description <span className="font-normal text-ink-3">(optional)</span>
                             </span>
                             <textarea
                                 name="description"
@@ -72,16 +84,21 @@ export default function TaskForm({
                             />
                         </label>
                         {errors.description && (
-                            <p className="ts-error" role="alert">
+                            <p className={errorText} role="alert">
                                 {errors.description}
                             </p>
                         )}
                         {!task && <input type="hidden" name="category_id" value={initialCategory ?? ''} />}
-                        <p className="ts-task-category-label">
-                            <span className="ts-status-dot" style={{ background: category?.color ?? '#64748B' }} />
+                        <p
+                            className={cn(
+                                'flex w-fit items-center gap-2 rounded-[6px] border px-[10px] py-[7px] text-[13px] font-[550]',
+                                categoryBadge,
+                            )}
+                        >
+                            <span className={statusDot} style={{ background: category?.color ?? '#64748B' }} />
                             {category?.name ?? 'Uncategorized'}
                         </p>
-                        <div className="ts-task-form-grid">
+                        <div className="grid grid-cols-[1fr_1fr] gap-[14px] max-[480px]:grid-cols-[1fr]">
                             <TaskFieldMenu
                                 label="Assignee"
                                 name="assignee_id"
@@ -106,12 +123,12 @@ export default function TaskForm({
                             />
                         </div>
                         {errors.assignee_id && (
-                            <p className="ts-error" role="alert">
+                            <p className={errorText} role="alert">
                                 {errors.assignee_id}
                             </p>
                         )}
                         {errors.priority && (
-                            <p className="ts-error" role="alert">
+                            <p className={errorText} role="alert">
                                 {errors.priority}
                             </p>
                         )}
@@ -126,13 +143,13 @@ export default function TaskForm({
                             />
                         )}
                         {errors.status && (
-                            <p className="ts-error" role="alert">
+                            <p className={errorText} role="alert">
                                 {errors.status}
                             </p>
                         )}
-                        <label className="ts-field">
+                        <label className={field}>
                             <span>
-                                Due date <span className="ts-optional">(optional)</span>
+                                Due date <span className="font-normal text-ink-3">(optional)</span>
                             </span>
                             <input
                                 type="date"
@@ -143,7 +160,7 @@ export default function TaskForm({
                             />
                         </label>
                         {errors.due_date && (
-                            <p className="ts-error" role="alert">
+                            <p className={errorText} role="alert">
                                 {errors.due_date}
                             </p>
                         )}
@@ -151,20 +168,28 @@ export default function TaskForm({
                         {Object.entries(errors)
                             .filter(([key]) => key.startsWith('pictures'))
                             .map(([key, message]) => (
-                                <p className="ts-error" role="alert" key={key}>
+                                <p className={errorText} role="alert" key={key}>
                                     {message}
                                 </p>
                             ))}
                         {errors.category_id && (
-                            <p className="ts-error" role="alert">
+                            <p className={errorText} role="alert">
                                 {errors.category_id}
                             </p>
                         )}
-                        <div className="ts-project-form-actions">
-                            <button className="ts-button ts-primary" type="submit" disabled={processing}>
+                        <div className={cn(projectFormActions, projectFormActionsInModal)}>
+                            <button
+                                className={cn(
+                                    button,
+                                    buttonPrimary,
+                                    'bg-[color-mix(in_srgb,var(--category-color)_78%,#0b1020)] text-white hover:bg-[color-mix(in_srgb,var(--category-color)_62%,#0b1020)]',
+                                )}
+                                type="submit"
+                                disabled={processing}
+                            >
                                 {processing ? (task ? 'Saving…' : 'Creating…') : task ? 'Save changes' : 'Create task'}
                             </button>
-                            <button className="ts-button" type="button" onClick={onClose} disabled={processing}>
+                            <button className={button} type="button" onClick={onClose} disabled={processing}>
                                 Cancel
                             </button>
                         </div>

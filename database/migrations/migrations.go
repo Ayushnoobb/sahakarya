@@ -26,4 +26,9 @@ var All = []db.Migration{
 	{Name: "2026_12_27_000002_create_registration_codes", Run: createRegistrationCodes},
 	{Name: "2026_12_28_000000_add_collaboration", Run: addCollaboration},
 	{Name: "2026_12_28_000001_add_workspace_mode", Run: addWorkspaceMode},
+	{Name: "2026_12_29_000000_create_hr_salaries", Run: createHRSalaries},
+	{Name: "2026_12_29_000001_enrol_branch_members", Run: enrolBranchMembers},
+	{Name: "2026_12_29_000002_enrol_organization_owners", Run: enrolOrganizationOwners},
+	{Name: "2026_12_29_000003_add_invitation_role", Run: addInvitationRole},
+	{Name: "2026_12_29_000004_add_allowance_items", Run: addAllowanceItems},
 }

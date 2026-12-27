@@ -31,23 +31,26 @@ type payrollSummary struct {
 }
 
 type PayrollInput struct {
-	MemberID          int64        `json:"member_id"`
-	Period            string       `json:"period"`
-	Currency          string       `json:"currency"`
-	BasePay           string       `json:"base_pay"`
-	OvertimePay       string       `json:"overtime_pay"`
-	Allowances        string       `json:"allowances"`
-	Bonuses           string       `json:"bonuses"`
-	BonusItems        []BonusInput `json:"bonus_items"`
-	EmployeeSSF       string       `json:"employee_ssf"`
-	EmployeePF        string       `json:"employee_pf"`
-	EmployerSSF       string       `json:"employer_ssf"`
-	EmployerPF        string       `json:"employer_pf"`
-	LeaveInstallments int          `json:"leave_installments"`
-	DeferExcessLeave  string       `json:"defer_excess_leave"`
-	UnpaidLeave       string       `json:"unpaid_leave"`
-	TaxWithheld       string       `json:"tax_withheld"`
-	OtherDeductions   string       `json:"other_deductions"`
+	MemberID          int64              `json:"member_id"`
+	Period            string             `json:"period"`
+	Currency          string             `json:"currency"`
+	BasePay           string             `json:"base_pay"`
+	OvertimePay       string             `json:"overtime_pay"`
+	Allowances        string             `json:"allowances"`
+	AllowanceItems    []PayrollItemInput `json:"allowance_items"`
+	Bonuses           string             `json:"bonuses"`
+	BonusItems        []PayrollItemInput `json:"bonus_items"`
+	EmployeeSSF       string             `json:"employee_ssf"`
+	EmployeePF        string             `json:"employee_pf"`
+	EmployeeCIT       string             `json:"employee_cit"`
+	EmployerSSF       string             `json:"employer_ssf"`
+	EmployerPF        string             `json:"employer_pf"`
+	LeaveInstallments int                `json:"leave_installments"`
+	DeferExcessLeave  string             `json:"defer_excess_leave"`
+	UnpaidLeave       string             `json:"unpaid_leave"`
+	EstimateTax       string             `json:"estimate_tax"`
+	TaxWithheld       string             `json:"tax_withheld"`
+	OtherDeductions   string             `json:"other_deductions"`
 }
 
 func (f *PayrollInput) Rules() validation.Rules {
@@ -60,17 +63,18 @@ func (f *PayrollInput) Rules() validation.Rules {
 		rule.Field(&f.Currency, rule.Required, rule.In("NPR", "USD", "INR", "EUR", "GBP")),
 		rule.Field(&f.BasePay, rule.Required),
 		rule.Field(&f.BonusItems, rule.Max(20)),
+		rule.Field(&f.AllowanceItems, rule.Max(20)),
 		rule.Field(&f.LeaveInstallments, rule.Between(1, 12)),
 		rule.Field(&f.DeferExcessLeave, rule.In("", "yes")),
 	)
 }
 
-type BonusInput struct {
+type PayrollItemInput struct {
 	Name   string `json:"name"`
 	Amount string `json:"amount"`
 }
 
-func (f *BonusInput) Rules() validation.Rules {
+func (f *PayrollItemInput) Rules() validation.Rules {
 	f.Name = strings.TrimSpace(f.Name)
 	return validation.For(f,
 		rule.Field(&f.Name, rule.Required, rule.Max(80)),
@@ -95,6 +99,7 @@ func (f PayrollInput) amounts() (models.HRPayrollEntry, error) {
 		{"unpaid_leave", f.UnpaidLeave, &pay.UnpaidLeave}, {"tax_withheld", f.TaxWithheld, &pay.TaxWithheld},
 		{"other_deductions", f.OtherDeductions, &pay.OtherDeductions},
 		{"employee_ssf", f.EmployeeSSF, &pay.EmployeeSSF}, {"employee_pf", f.EmployeePF, &pay.EmployeePF},
+		{"employee_cit", f.EmployeeCIT, &pay.EmployeeCIT},
 		{"employer_ssf", f.EmployerSSF, &pay.EmployerSSF}, {"employer_pf", f.EmployerPF, &pay.EmployerPF},
 	} {
 		value := strings.TrimSpace(field.value)
@@ -107,18 +112,39 @@ func (f PayrollInput) amounts() (models.HRPayrollEntry, error) {
 		}
 		*field.target = amount
 	}
-	for index, bonus := range f.BonusItems {
-		amount, err := parsePayrollAmount(fmt.Sprintf("bonus_items.%d.amount", index), bonus.Amount)
-		if err != nil {
-			return pay, err
-		}
-		pay.BonusItems.V = append(pay.BonusItems.V, models.PayrollBonus{Name: bonus.Name, Amount: amount})
-		pay.Bonuses += amount
+	items, total, err := parsePayItems("bonus_items", f.BonusItems)
+	if err != nil {
+		return pay, err
+	}
+	pay.BonusItems.V = items
+	pay.Bonuses += total
+	items, total, err = parsePayItems("allowance_items", f.AllowanceItems)
+	if err != nil {
+		return pay, err
+	}
+	pay.AllowanceItems.V = items
+	pay.Allowances += total
+	if strings.TrimSpace(f.TaxWithheld) == "" && (f.EstimateTax == "yes" || pay.Bonuses > 0) {
+		pay.TaxWithheld = pay.EstimatedTax(pay.Bonuses)
 	}
 	if pay.NetPay() < 0 {
 		return pay, invalid("other_deductions", "Total deductions cannot exceed gross pay.")
 	}
 	return pay, nil
+}
+
+func parsePayItems(field string, input []PayrollItemInput) ([]models.PayrollItem, int64, error) {
+	items := make([]models.PayrollItem, 0, len(input))
+	var total int64
+	for index, item := range input {
+		amount, err := parsePayrollAmount(fmt.Sprintf("%s.%d.amount", field, index), item.Amount)
+		if err != nil {
+			return nil, 0, err
+		}
+		items = append(items, models.PayrollItem{Name: item.Name, Amount: amount})
+		total += amount
+	}
+	return items, total, nil
 }
 
 func parsePayrollAmount(field, value string) (int64, error) {
@@ -178,6 +204,41 @@ func StorePayroll(r *web.Request) *web.Response {
 	})
 }
 
+func RegeneratePayroll(r *web.Request) *web.Response {
+	return authorized(r, func(r *web.Request, a access) *web.Response {
+		if !a.admin {
+			return web.Abort(403)
+		}
+		pay, err := model.FromRoute[models.HRPayrollEntry](r, "payroll")
+		if err != nil {
+			return web.Fail(err)
+		}
+		if pay.OrganizationID != a.organization.ID {
+			return web.Abort(404)
+		}
+		return write(r, a, func(ctx context.Context) error {
+			entry, err := model.Find[models.HRPayrollEntry](ctx, pay.ID)
+			if err != nil {
+				return err
+			}
+			return regeneratePayrollEntry(ctx, entry)
+		})
+	})
+}
+
+func regeneratePayrollEntry(ctx context.Context, entry models.HRPayrollEntry) error {
+	if entry.PublishedAt != nil {
+		return invalid("period", "Published payslips cannot be regenerated.")
+	}
+	if entry.Currency == models.NepalPayroll.Currency {
+		entry.TaxWithheld = entry.EstimatedTax(entry.Bonuses)
+	}
+	if err := calculatePayrollLeave(ctx, &entry); err != nil {
+		return err
+	}
+	return model.Save(ctx, &entry)
+}
+
 func PublishPayroll(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
 		if !a.admin {
@@ -195,28 +256,78 @@ func PublishPayroll(r *web.Request) *web.Response {
 			if err != nil {
 				return err
 			}
-			if entry.PublishedAt != nil {
-				return nil
-			}
-			if _, err := findMember(ctx, a.organization.ID, entry.MemberID); err != nil {
-				return err
-			}
-			recalculated := entry
-			if err := calculatePayrollLeave(ctx, &recalculated); err != nil {
-				return err
-			}
-			if !payrollLeaveUnchanged(entry, recalculated) {
-				return invalid("leave_installments", "Leave deductions changed. Recalculate and review this draft before publishing.")
-			}
-			now := date.Now(ctx).UTC()
-			entry.PublishedAt, entry.PublishedBy = &now, &a.userID
-			if err := model.Save(ctx, &entry); err != nil {
-				return err
-			}
-			notice := mails.PayslipPublished(a.organization.Name, entry.Period, actions.HRLink(ctx, a.organization.ID))
-			return actions.MailOrganizationMember(ctx, entry.MemberID, notice)
+			return publishPayrollEntry(ctx, a, entry)
 		})
 	})
+}
+
+type PayrollSelection struct {
+	IDs []int64 `json:"payroll_ids"`
+}
+
+func (f *PayrollSelection) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.IDs, rule.Required, rule.Min(1), rule.Each(rule.Min(1), rule.Distinct)))
+}
+
+func PublishPayrollSelection(r *web.Request) *web.Response {
+	return updatePayrollSelection(r, publishPayrollEntry)
+}
+
+func RegeneratePayrollSelection(r *web.Request) *web.Response {
+	return updatePayrollSelection(r, func(ctx context.Context, _ access, entry models.HRPayrollEntry) error {
+		return regeneratePayrollEntry(ctx, entry)
+	})
+}
+
+func updatePayrollSelection(r *web.Request, update func(context.Context, access, models.HRPayrollEntry) error) *web.Response {
+	return authorized(r, func(r *web.Request, a access) *web.Response {
+		if !a.admin {
+			return web.Abort(403)
+		}
+		input, err := r.Validate[PayrollSelection]()
+		if err != nil {
+			return web.Fail(err)
+		}
+		return write(r, a, func(ctx context.Context) error {
+			entries, err := model.Query[models.HRPayrollEntry]().WhereEq("organization_id", a.organization.ID).
+				WhereIn("id", input.IDs).OrderBy("period").OrderBy("id").Get(ctx)
+			if err != nil {
+				return err
+			}
+			if len(entries) != len(input.IDs) {
+				return invalid("payroll_ids", "Select payslips from this organization.")
+			}
+			for _, entry := range entries {
+				if err := update(ctx, a, entry); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	})
+}
+
+func publishPayrollEntry(ctx context.Context, a access, entry models.HRPayrollEntry) error {
+	if entry.PublishedAt != nil {
+		return nil
+	}
+	if _, err := findMember(ctx, a.organization.ID, entry.MemberID); err != nil {
+		return err
+	}
+	recalculated := entry
+	if err := calculatePayrollLeave(ctx, &recalculated); err != nil {
+		return err
+	}
+	if !payrollLeaveUnchanged(entry, recalculated) {
+		return invalid("leave_installments", "Leave deductions changed. Recalculate and review this draft before publishing.")
+	}
+	now := date.Now(ctx).UTC()
+	entry.PublishedAt, entry.PublishedBy = &now, &a.userID
+	if err := model.Save(ctx, &entry); err != nil {
+		return err
+	}
+	notice := mails.PayslipPublished(a.organization.Name, entry.Period, actions.HRLink(ctx, a.organization.ID))
+	return actions.MailOrganizationMember(ctx, entry.MemberID, notice)
 }
 
 func DownloadPayroll(r *web.Request) *web.Response {
@@ -270,7 +381,7 @@ func ExportPayroll(r *web.Request) *web.Response {
 			if err := out.Write([]string{
 				"Employee", "Month", "Currency", "Base pay", "Overtime pay", "Allowances", "Bonuses",
 				"Gross pay", "Unpaid leave", "Tax withheld", "Other deductions", "Total deductions", "Net pay",
-				"Employee SSF", "Employee PF", "Employer SSF", "Employer PF",
+				"Employee SSF", "Employee PF", "CIT", "Employer SSF", "Employer PF",
 				"Excess leave installments",
 			}); err != nil {
 				return err
@@ -282,7 +393,7 @@ func ExportPayroll(r *web.Request) *web.Response {
 					decimalAmount(entry.Bonuses), decimalAmount(entry.GrossPay()), decimalAmount(entry.UnpaidLeave),
 					decimalAmount(entry.TaxWithheld), decimalAmount(entry.OtherDeductions),
 					decimalAmount(entry.Deductions()), decimalAmount(entry.NetPay()),
-					decimalAmount(entry.EmployeeSSF), decimalAmount(entry.EmployeePF),
+					decimalAmount(entry.EmployeeSSF), decimalAmount(entry.EmployeePF), decimalAmount(entry.EmployeeCIT),
 					decimalAmount(entry.EmployerSSF), decimalAmount(entry.EmployerPF),
 					decimalAmount(entry.ExcessLeaveDeduction),
 				}); err != nil {

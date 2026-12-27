@@ -2,7 +2,23 @@ import { Head, Link } from '@inertiajs/react';
 import { ArrowRight } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { featureGroups } from '@/components/pages/public/featureGroups';
-import PublicLayout from '@/layouts/PublicLayout';
+import PublicLayout, {
+    actions,
+    buttonLarge,
+    closing,
+    closingTitle,
+    entry,
+    heading,
+    lead,
+    ledger,
+    ledgerDetail,
+    ledgerRow,
+    ledgerTerm,
+    link,
+    pageTitle,
+    shot,
+    shotImage,
+} from '@/layouts/PublicLayout';
 
 export default function Features() {
     const total = featureGroups.reduce((count, group) => count + group.features.length, 0);
@@ -48,25 +64,31 @@ export default function Features() {
     return (
         <PublicLayout>
             <Head title="Features · Sahakarya" />
-            <section className="pb-title">
-                <p className="pb-entry">
+            <section className="mx-auto max-w-[var(--pb-max)] px-[var(--pb-pad)] pt-[clamp(48px,7vw,96px)] pb-[clamp(40px,5vw,64px)]">
+                <p className={entry}>
                     The complete list · {total} features in {featureGroups.length} parts
                 </p>
-                <h1>Everything it does, written down plainly.</h1>
-                <p className="pb-lead">
+                <h1 className={`${pageTitle} max-w-[14ch]`}>Everything it does, written down plainly.</h1>
+                <p className={lead}>
                     No tiers and no “coming soon”. If it is on this page, it is in the product today.
                 </p>
             </section>
 
-            <div className="pb-catalog">
-                <nav aria-label="Feature areas" className="pb-toc">
+            <div className="mx-auto grid max-w-[var(--pb-max)] grid-cols-[250px_minmax(0,1fr)] gap-[clamp(28px,5vw,80px)] border-t border-[color:var(--rule)] px-[var(--pb-pad)] max-[980px]:grid-cols-[1fr]">
+                <nav
+                    aria-label="Feature areas"
+                    className="sticky top-[78px] grid self-start pt-7 max-[980px]:static max-[980px]:grid-cols-[1fr_1fr] max-[980px]:gap-x-6 max-[720px]:grid-cols-[1fr]"
+                >
                     {featureGroups.map((group, index) => (
                         <a
                             key={group.id}
                             href={`#${group.id}`}
                             aria-current={activeSection === group.id ? 'location' : undefined}
+                            className="group flex gap-3 border-b border-[color:var(--hair)] py-2.5 text-[15px] font-semibold hover:text-[color:var(--hot)] aria-[current=location]:bg-[color-mix(in_srgb,var(--hot)_9%,transparent)] aria-[current=location]:font-bold aria-[current=location]:[box-shadow:inset_0_-2px_var(--hot)]"
                         >
-                            <span>{String(index + 1).padStart(2, '0')}</span>
+                            <span className="font-mono text-[12px] text-[color:var(--pen-3)] group-aria-[current=location]:text-[color:var(--hot)]">
+                                {String(index + 1).padStart(2, '0')}
+                            </span>
                             {group.title}
                         </a>
                     ))}
@@ -76,22 +98,31 @@ export default function Features() {
                         <section
                             key={group.id}
                             id={group.id}
-                            className="pb-part"
+                            className="scroll-mt-[70px] border-b border-[color:var(--rule)] py-14 last:border-b-0"
                             aria-labelledby={`${group.id}-heading`}
                         >
-                            <header>
-                                <span>{String(index + 1).padStart(2, '0')}</span>
-                                <h2 id={`${group.id}-heading`}>{group.title}</h2>
-                                <p>{group.summary}</p>
+                            <header className="mb-[30px]">
+                                <span className="font-mono text-[13px] text-[color:var(--hot)]">
+                                    {String(index + 1).padStart(2, '0')}
+                                </span>
+                                <h2
+                                    id={`${group.id}-heading`}
+                                    className={`${heading} mt-1.5 text-[length:clamp(32px,4vw,54px)] leading-none tracking-[-0.04em]`}
+                                >
+                                    {group.title}
+                                </h2>
+                                <p className="mt-3 max-w-[54ch] text-[17px] leading-[1.5] text-[color:var(--pen-2)]">
+                                    {group.summary}
+                                </p>
                             </header>
-                            <figure className="pb-shot" data-reveal>
-                                <img src={group.image} alt={group.alt} loading="lazy" />
+                            <figure className={`${shot} mb-[30px] bg-[var(--paper-2)]`} data-reveal>
+                                <img className={shotImage} src={group.image} alt={group.alt} loading="lazy" />
                             </figure>
-                            <dl className="pb-ledger">
+                            <dl className={ledger}>
                                 {group.features.map((feature) => (
-                                    <div key={feature.title}>
-                                        <dt>{feature.title}</dt>
-                                        <dd>{feature.detail}</dd>
+                                    <div key={feature.title} className={ledgerRow}>
+                                        <dt className={ledgerTerm}>{feature.title}</dt>
+                                        <dd className={ledgerDetail}>{feature.detail}</dd>
                                     </div>
                                 ))}
                             </dl>
@@ -100,17 +131,17 @@ export default function Features() {
                 </div>
             </div>
 
-            <section className="pb-close" data-reveal>
-                <h2>
+            <section className={closing} data-reveal>
+                <h2 className={closingTitle}>
                     Reading about it is slower
                     <br />
                     than trying it.
                 </h2>
-                <div className="pb-actions">
-                    <Link href="/login?mode=register" className="pb-button is-large">
+                <div className={actions}>
+                    <Link href="/login?mode=register" className={buttonLarge}>
                         Start a workspace <ArrowRight size={18} weight="bold" />
                     </Link>
-                    <Link href="/contact" className="pb-link">
+                    <Link href="/contact" className={link}>
                         Ask for a walkthrough
                     </Link>
                 </div>

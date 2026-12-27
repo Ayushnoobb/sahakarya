@@ -163,6 +163,51 @@ func saveMember(ctx context.Context, orgID, userID int64, role, title string) er
 	return model.Save(ctx, &member)
 }
 
+type PersonDetails struct {
+	Role     string `json:"role"`
+	JobTitle string `json:"job_title"`
+}
+
+func (f *PersonDetails) Rules() validation.Rules {
+	f.JobTitle = strings.TrimSpace(f.JobTitle)
+	return validation.For(f,
+		rule.Field(&f.Role, rule.Required, rule.In(models.OrganizationEmployee, models.OrganizationHRAdmin)),
+		rule.Field(&f.JobTitle, rule.Max(100)),
+	)
+}
+
+// UpdatePerson sets the HR role and job title of someone in one of the organization's
+// branches, enrolling them as an employee if they are not one yet.
+func UpdatePerson(r *web.Request) *web.Response {
+	return authorized(r, func(r *web.Request, a access) *web.Response {
+		if !a.owner {
+			return web.Abort(403)
+		}
+		person, err := model.FromRoute[models.User](r, "user")
+		if err != nil {
+			return web.Fail(err)
+		}
+		input, err := r.Validate[PersonDetails]()
+		if err != nil {
+			return web.Fail(err)
+		}
+		return writeThen(r, a, func(ctx context.Context) error {
+			branches, err := model.Query[models.Team]().WhereEq("organization_id", a.organization.ID).Pluck[int64](ctx, "id")
+			if err != nil {
+				return err
+			}
+			inBranch, err := model.Query[models.TeamMembership]().WhereIn("team_id", branches).WhereEq("user_id", person.ID).Exists(ctx)
+			if err != nil {
+				return err
+			}
+			if !inBranch {
+				return invalid("role", "This person is not in any branch of the organization.")
+			}
+			return saveMember(ctx, a.organization.ID, person.ID, input.Role, input.JobTitle)
+		}, backTo(r, a, web.RedirectRoute("dashboard")))
+	})
+}
+
 func findMember(ctx context.Context, orgID, memberID int64) (models.OrganizationMember, error) {
 	member, err := model.Query[models.OrganizationMember]().WhereEq("organization_id", orgID).WhereEq("id", memberID).WhereEq("active", true).First(ctx)
 	if db.IsNotFound(err) {
@@ -183,7 +228,11 @@ func DeactivateMember(r *web.Request) *web.Response {
 		if member.OrganizationID != a.organization.ID {
 			return web.Abort(404)
 		}
-		return write(r, a, func(ctx context.Context) error {
+		done := backTo(r, a, redirect(a.organization.ID))
+		if r.URL.Query().Get("return_to") == "people" {
+			done = web.RedirectRoute("dashboard")
+		}
+		return writeThen(r, a, func(ctx context.Context) error {
 			current, err := model.Find[models.OrganizationMember](ctx, member.ID)
 			if err != nil {
 				return err
@@ -207,6 +256,6 @@ func DeactivateMember(r *web.Request) *web.Response {
 				return err
 			}
 			return actions.MailUser(ctx, user, mails.AccessRemoved(a.organization.Name))
-		})
+		}, done)
 	})
 }

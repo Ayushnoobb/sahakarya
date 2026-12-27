@@ -1,6 +1,6 @@
 export function BrandMark({ size = 30 }: { size?: number }) {
     return (
-        <svg className="sk-brand-mark" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
+        <svg className="shrink-0" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
             <defs>
                 <linearGradient id="sk-mark-a" x1="10" y1="27" x2="36" y2="9" gradientUnits="userSpaceOnUse">
                     <stop stopColor="#06b6d4" />
@@ -21,7 +21,7 @@ export function BrandMark({ size = 30 }: { size?: number }) {
 
 export default function Brand({ size }: { size?: number }) {
     return (
-        <span className="sk-brand">
+        <span className="sk-brand inline-flex items-center gap-[9px] text-ink text-[19px] font-bold tracking-[-0.6px] leading-none">
             <BrandMark size={size} />
             <span>Sahakarya</span>
         </span>

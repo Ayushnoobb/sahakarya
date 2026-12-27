@@ -3,6 +3,8 @@ import useProjectOrder from './useProjectOrder';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, Columns, ListBullets, MagnifyingGlass, Plus, UserFocus } from '@phosphor-icons/react';
 import ProgressBar from '@/components/ui/ProgressBar';
+import { button, buttonPrimary, caption, pageHeading, search, statusDot } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import type { TeamPageProps } from '@/types/teams';
 import CreateCategoryForm from './CreateCategoryForm';
 import TaskForm from './TaskForm';
@@ -10,6 +12,14 @@ import TaskBoard from './TaskBoard';
 import TaskList from './TaskList';
 import { taskStatuses, type ProjectTasksProps, type TaskStatus } from './taskTypes';
 export type { ProjectTasksProps } from './taskTypes';
+
+const viewButton =
+    'flex cursor-pointer items-center gap-[7px] rounded-[8px] px-3 py-[6px] text-[13px] font-[550] text-ink-3 aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-(--shadow-sm)';
+const chip =
+    "group inline-flex h-8 shrink-0 items-center gap-[7px] rounded-full border border-line-strong bg-surface px-[11px] whitespace-nowrap text-ink-2 transition-[background,border-color,color] duration-[120ms] ease-[ease] aria-[pressed=false]:hover:border-ink-4 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white [:root[data-theme='dark']_&]:aria-pressed:border-brand [:root[data-theme='dark']_&]:aria-pressed:bg-tint [:root[data-theme='dark']_&]:aria-pressed:text-brand-ink";
+const chipCount =
+    "font-mono text-[11px] text-ink-4 group-aria-pressed:text-[#ffffffb3] [:root[data-theme='dark']_&]:group-aria-pressed:text-brand-ink";
+const notificationTarget = ['outline-2', 'outline-offset-[3px]', 'outline-brand', 'animate-[sk-ping_1.6s_ease-out_2]'];
 
 export default function ProjectTasksContent({ team, project, tasks, categories, assignees }: ProjectTasksProps) {
     const {
@@ -38,29 +48,32 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
         const element = document.querySelector<HTMLElement>(`[data-task-id="${id}"]`);
         if (!element) return;
         element.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-        element.classList.add('ts-task-notification-target');
-        return () => element.classList.remove('ts-task-notification-target');
+        element.classList.add(...notificationTarget);
+        return () => element.classList.remove(...notificationTarget);
     }, [url, view, tasks]);
     return (
         <>
-            <Link href={`/teams/${team.id}/projects`} className="sk-back">
+            <Link
+                href={`/teams/${team.id}/projects`}
+                className="mb-[14px] inline-flex items-center gap-[6px] text-[13px] font-[550] text-ink-3 hover:text-brand-ink"
+            >
                 <ArrowLeft size={14} aria-hidden="true" />
                 All projects
             </Link>
-            <div className="ts-page-heading sk-project-heading">
+            <div className={pageHeading}>
                 <div>
                     <h1>{project.name}</h1>
                     {project.description && <p>{project.description}</p>}
                 </div>
-                <div className="ts-project-actions">
-                    <div className="sk-project-progress">
+                <div className="flex flex-wrap items-center gap-[18px] max-[860px]:w-full max-[860px]:justify-between">
+                    <div className="flex w-[180px] flex-col gap-[7px] text-[12.5px] text-ink-3 max-[520px]:w-[130px]">
                         <span>
-                            <strong>{completed}</strong> of {order.tasks.length} done
+                            <strong className="font-[650] text-ink">{completed}</strong> of {order.tasks.length} done
                         </span>
                         <ProgressBar value={completed} total={order.tasks.length} label="Project progress" />
                     </div>
                     <button
-                        className="ts-button ts-primary"
+                        className={cn(button, buttonPrimary, 'max-[760px]:text-[11px] [.is-guest_&]:hidden!')}
                         type="button"
                         onClick={() => setCreating(order.categories[0]?.id ?? null)}
                         aria-expanded={creating !== undefined}
@@ -87,28 +100,40 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
             <p id="reorder-help" className="sr-only">
                 Drag a handle to reorder. Use arrow keys on a focused handle to move one position.
             </p>
-            <p role="status" className="ts-order-status">
+            <p role="status" className="text-[12px] text-ink-3 [&:not(:empty)]:mb-[10px]">
                 {order.message}
             </p>
-            <div className="ts-task-toolbar">
-                <div className="ts-task-views" role="group" aria-label="Task view">
-                    <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')}>
+            <div className="mb-3 flex flex-wrap items-center gap-3">
+                <div className="flex gap-[2px] rounded-[11px] bg-surface-3 p-[3px]" role="group" aria-label="Task view">
+                    <button
+                        type="button"
+                        className={viewButton}
+                        aria-pressed={view === 'board'}
+                        onClick={() => setView('board')}
+                    >
                         <Columns size={17} />
                         Board
                     </button>
-                    <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+                    <button
+                        type="button"
+                        className={viewButton}
+                        aria-pressed={view === 'list'}
+                        onClick={() => setView('list')}
+                    >
                         <ListBullets size={17} />
                         List
                     </button>
                 </div>
-                <button type="button" className="sk-chip" aria-pressed={mine} onClick={() => setMine(!mine)}>
+                <button type="button" className={chip} aria-pressed={mine} onClick={() => setMine(!mine)}>
                     <UserFocus size={15} aria-hidden="true" />
                     Assigned to me
                 </button>
-                <span className="ts-caption">
+                <span className={caption}>
                     {visible.length} {visible.length === 1 ? 'task' : 'tasks'}
                 </span>
-                <label className="ts-search ts-task-search">
+                <label
+                    className={cn(search, 'ml-auto w-60 max-w-full text-[13px] max-[860px]:ml-0 max-[860px]:w-full')}
+                >
                     <MagnifyingGlass size={16} aria-hidden="true" />
                     <input
                         type="search"
@@ -119,32 +144,32 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
                     />
                 </label>
             </div>
-            <div className="sk-status-filters" role="group" aria-label="Filter by status">
-                <button
-                    type="button"
-                    className="sk-chip"
-                    aria-pressed={status === null}
-                    onClick={() => setStatus(null)}
-                >
-                    All <span>{matching.length}</span>
+            <div className="mb-[18px] flex gap-[6px] overflow-x-auto pb-1" role="group" aria-label="Filter by status">
+                <button type="button" className={chip} aria-pressed={status === null} onClick={() => setStatus(null)}>
+                    All <span className={chipCount}>{matching.length}</span>
                 </button>
                 {taskStatuses.map((item) => (
                     <button
                         type="button"
                         key={item.value}
-                        className="sk-chip"
+                        className={chip}
                         aria-pressed={status === item.value}
                         onClick={() => setStatus(status === item.value ? null : item.value)}
                     >
-                        <span className="ts-status-dot" style={{ background: item.color }} />
-                        {item.label} <span>{matching.filter((task) => task.status === item.value).length}</span>
+                        <span className={statusDot} style={{ background: item.color }} />
+                        {item.label}{' '}
+                        <span className={chipCount}>
+                            {matching.filter((task) => task.status === item.value).length}
+                        </span>
                     </button>
                 ))}
             </div>
             {visible.length === 0 && (view === 'list' || filtered) && (
-                <div className="ts-task-empty">
-                    <h2>{filtered ? 'No matching tasks' : 'Start with your first task'}</h2>
-                    <p>
+                <div className="py-9 text-center">
+                    <h2 className="text-[16px] font-semibold tracking-[-0.15px]">
+                        {filtered ? 'No matching tasks' : 'Start with your first task'}
+                    </h2>
+                    <p className="mt-[5px] text-[13px] text-ink-3">
                         {filtered
                             ? 'Try a different search or clear the filters.'
                             : 'Add a task, then update its status as work moves forward.'}
@@ -152,7 +177,7 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
                     {filtered && (
                         <button
                             type="button"
-                            className="ts-button"
+                            className={cn(button, 'mt-[14px]')}
                             onClick={() => {
                                 setQuery('');
                                 setStatus(null);

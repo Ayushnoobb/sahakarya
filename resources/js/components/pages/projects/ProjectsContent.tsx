@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Plus } from '@phosphor-icons/react';
+import { button, buttonPrimary, caption, eyebrow, listToolbar, pageHeading } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import CreateProjectForm from './CreateProjectForm';
 import ProjectList from './ProjectList';
 import type { ProjectsProps } from './types';
 export type { ProjectsProps } from './types';
+
+// pageHeading styles every paragraph inside it; the eyebrow keeps its own look.
+const eyebrowInHeading = '[&_p:first-child]:mt-0 [&_p:first-child]:text-[11.5px] [&_p:first-child]:text-brand-ink';
 
 export default function ProjectsContent({
     team,
@@ -18,15 +23,15 @@ export default function ProjectsContent({
     const [creating, setCreating] = useState(false);
     return (
         <>
-            <div className="ts-page-heading">
+            <div className={cn(pageHeading, eyebrowInHeading)}>
                 <div>
-                    <p className="sk-eyebrow">{team.name}</p>
+                    <p className={eyebrow}>{team.name}</p>
                     <h1>Projects</h1>
                     <p>Organize the work your team does together.</p>
                 </div>
                 <button
                     type="button"
-                    className="ts-button ts-primary"
+                    className={cn(button, buttonPrimary, 'max-[760px]:text-[11px] [.is-guest_&]:hidden!')}
                     aria-expanded={creating}
                     aria-controls="create-project"
                     onClick={() => setCreating(!creating)}
@@ -36,8 +41,8 @@ export default function ProjectsContent({
                 </button>
             </div>
             {creating && <CreateProjectForm teamId={team.id} teamName={team.name} onClose={() => setCreating(false)} />}
-            <div className="ts-list-toolbar">
-                <span className="ts-caption">
+            <div className={cn(listToolbar, 'mt-0')}>
+                <span className={cn(caption, 'max-[760px]:text-[11px]')}>
                     {total} {total === 1 ? 'project' : 'projects'} in {team.name}
                 </span>
             </div>
@@ -48,15 +53,15 @@ export default function ProjectsContent({
                 onCreate={() => setCreating(true)}
             />
             {(nextPageUrl || previousPageUrl) && (
-                <nav className="ts-project-pagination" aria-label="Project pages">
+                <nav className="mt-[22px] flex items-center justify-end gap-[14px]" aria-label="Project pages">
                     {previousPageUrl && (
-                        <Link href={previousPageUrl} className="ts-button">
+                        <Link href={previousPageUrl} className={button}>
                             Previous
                         </Link>
                     )}
-                    <span className="ts-caption">Page {currentPage}</span>
+                    <span className={caption}>Page {currentPage}</span>
                     {nextPageUrl && (
-                        <Link href={nextPageUrl} className="ts-button">
+                        <Link href={nextPageUrl} className={button}>
                             Next
                         </Link>
                     )}

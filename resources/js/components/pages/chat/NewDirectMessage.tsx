@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import Avatar from '@/components/ui/Avatar';
 import FormModal from '@/components/ui/FormModal';
+import { caption, errorText, field } from '@/lib/ui';
 import type { ChatMember } from './types';
 
 export default function NewDirectMessage({
@@ -36,7 +37,7 @@ export default function NewDirectMessage({
             description="Choose a member of this workspace."
             onClose={onClose}
         >
-            <label className="ts-field">
+            <label className={field}>
                 <span>Find a teammate</span>
                 <input
                     type="search"
@@ -45,19 +46,25 @@ export default function NewDirectMessage({
                     onChange={(event) => setQuery(event.target.value)}
                 />
             </label>
-            <div className="ts-chat-member-picker">
+            <div className="mx-0 my-[18px] max-h-[260px] overflow-y-auto">
                 {members
                     .filter((member) => member.name.toLowerCase().includes(query.toLowerCase()))
                     .map((member) => (
-                        <button type="button" key={member.id} disabled={busy} onClick={() => start(member.id)}>
+                        <button
+                            type="button"
+                            className="flex w-full items-center gap-2.5 rounded-[10px] p-2.5 text-left text-[13px] font-medium hover:bg-surface-2 cursor-pointer disabled:cursor-wait disabled:opacity-55"
+                            key={member.id}
+                            disabled={busy}
+                            onClick={() => start(member.id)}
+                        >
                             <Avatar name={member.name} size="sm" />
                             {member.name}
                         </button>
                     ))}
-                {members.length === 0 && <p className="ts-caption">No other team members yet.</p>}
+                {members.length === 0 && <p className={caption}>No other team members yet.</p>}
             </div>
             {error && (
-                <p className="ts-error" role="alert">
+                <p className={errorText} role="alert">
                     {error}
                 </p>
             )}

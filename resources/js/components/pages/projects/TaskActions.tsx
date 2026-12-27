@@ -3,6 +3,21 @@ import { Form } from '@inertiajs/react';
 import { DotsThreeVertical, PencilSimple, Trash } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
 import FormModal from '@/components/ui/FormModal';
+import {
+    button,
+    buttonDanger,
+    deleteOption,
+    errorText,
+    iconButton,
+    profileMenuItem,
+    profilePopup,
+    profilePositioner,
+    projectForm,
+    projectFormActions,
+    projectFormActionsInModal,
+    projectFormInModal,
+} from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import TaskForm from './TaskForm';
 import type { Category, ProjectTasksProps, Task } from './taskTypes';
 
@@ -27,18 +42,22 @@ export default function TaskActions({
     return (
         <>
             <Menu.Root>
-                <Menu.Trigger ref={trigger} className="ts-icon-button" aria-label={`Options for task ${task.title}`}>
+                <Menu.Trigger
+                    ref={trigger}
+                    className={cn(iconButton, '[.is-guest_&]:hidden!')}
+                    aria-label={`Options for task ${task.title}`}
+                >
                     <DotsThreeVertical size={18} />
                 </Menu.Trigger>
                 <Menu.Portal>
-                    <Menu.Positioner align="end" sideOffset={6} className="ts-profile-positioner">
-                        <Menu.Popup className="teamspace ts-profile-popup">
-                            <Menu.Item className="ts-profile-menu-item" onClick={() => setAction('edit')}>
+                    <Menu.Positioner align="end" sideOffset={6} className={profilePositioner}>
+                        <Menu.Popup className={cn('teamspace', profilePopup)}>
+                            <Menu.Item className={profileMenuItem} onClick={() => setAction('edit')}>
                                 <PencilSimple size={17} />
                                 Edit task
                             </Menu.Item>
                             <Menu.Item
-                                className="ts-profile-menu-item ts-delete-option"
+                                className={cn(profileMenuItem, deleteOption)}
                                 onClick={() => setAction('delete')}
                             >
                                 <Trash size={17} />
@@ -65,19 +84,24 @@ export default function TaskActions({
                     description={`Permanently delete “${task.title}” and its attachments?`}
                     onClose={close}
                 >
-                    <Form action={path} method="delete" onSuccess={close} className="ts-project-form">
+                    <Form
+                        action={path}
+                        method="delete"
+                        onSuccess={close}
+                        className={cn(projectForm, projectFormInModal)}
+                    >
                         {({ processing, errors }) => (
                             <>
                                 {Object.entries(errors).map(([field, error]) => (
-                                    <p key={field} className="ts-error" role="alert">
+                                    <p key={field} className={errorText} role="alert">
                                         {error}
                                     </p>
                                 ))}
-                                <div className="ts-project-form-actions">
-                                    <button type="button" className="ts-button" onClick={close} disabled={processing}>
+                                <div className={cn(projectFormActions, projectFormActionsInModal)}>
+                                    <button type="button" className={button} onClick={close} disabled={processing}>
                                         Cancel
                                     </button>
-                                    <button type="submit" className="ts-button ts-danger" disabled={processing}>
+                                    <button type="submit" className={cn(button, buttonDanger)} disabled={processing}>
                                         {processing ? 'Deleting…' : 'Delete task'}
                                     </button>
                                 </div>

@@ -3,6 +3,7 @@ package hr
 import (
 	"context"
 	"fmt"
+	"regexp"
 
 	"app/models"
 	"go.laravel.com/db"
@@ -39,7 +40,18 @@ func authorized(r *web.Request, handler func(*web.Request, access) *web.Response
 }
 
 func write(r *web.Request, a access, change func(context.Context) error) *web.Response {
-	return writeThen(r, a, change, redirect(a.organization.ID))
+	return writeThen(r, a, change, backTo(r, a, redirect(a.organization.ID)))
+}
+
+var employeePath = regexp.MustCompile(`^/organizations/(\d+)/hr/employees/\d+(#[a-z]+)?$`)
+
+// backTo returns people who saved from an employee profile to that profile.
+func backTo(r *web.Request, a access, fallback *web.Response) *web.Response {
+	to := r.URL.Query().Get("return_to")
+	if match := employeePath.FindStringSubmatch(to); match != nil && match[1] == fmt.Sprint(a.organization.ID) {
+		return web.Redirect(to)
+	}
+	return fallback
 }
 
 func writeThen(r *web.Request, a access, change func(context.Context) error, done *web.Response) *web.Response {
@@ -193,6 +205,10 @@ func loadWorkspace(r *web.Request, a access, props inertia.Props) error {
 		})
 	}
 	props["payroll"] = summaries
+	if props["salaries"], err = salarySummaries(r, a); err != nil {
+		return err
+	}
+	props["payrollRules"] = models.NepalPayroll
 	props["payments"], err = payments.OrderByDesc("paid_on").OrderByDesc("id").Get(r)
 	return err
 }
@@ -219,7 +235,15 @@ func UpdateSettings(r *web.Request) *web.Response {
 				return err
 			}
 			organization.HREnabled = input.Enabled == "on"
-			return model.Save(ctx, &organization)
+			if err := model.Save(ctx, &organization); err != nil || !organization.HREnabled {
+				return err
+			}
+			// The owner is staff too: without a record they could not punch in or be paid.
+			enrolled, err := model.Query[models.OrganizationMember]().WhereEq("organization_id", organization.ID).WhereEq("user_id", a.userID).Exists(ctx)
+			if err != nil || enrolled {
+				return err
+			}
+			return saveMember(ctx, organization.ID, a.userID, models.OrganizationHRAdmin, "")
 		})
 		if err != nil {
 			return web.Fail(err)

@@ -23,7 +23,7 @@ export default function DragHandle({
     return (
         <button
             type="button"
-            className="ts-drag-handle"
+            className="inline-flex shrink-0 touch-none items-center justify-center rounded-[6px] p-1 text-ink-4 select-none hover:bg-[color-mix(in_srgb,var(--ink)_8%,transparent)] hover:text-ink focus-visible:bg-[color-mix(in_srgb,var(--ink)_8%,transparent)] focus-visible:text-ink [.is-guest_&]:hidden!"
             disabled={order.busy}
             aria-label={`Reorder ${label}`}
             title="Drag to reorder, or use arrow keys"
@@ -45,7 +45,7 @@ export default function DragHandle({
                 function tick() {
                     if (!preview) return;
                     preview.follow(point);
-                    const board = source!.closest('.ts-task-board');
+                    const board = source!.closest('[data-task-board]');
                     if (board) {
                         const bounds = board.getBoundingClientRect();
                         if (point.x > bounds.right - 48) board.scrollLeft += 12;

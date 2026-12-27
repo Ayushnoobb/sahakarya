@@ -10,6 +10,7 @@ import (
 	"app/actions"
 	"app/mails"
 	"app/models"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/storage"
 	"go.laravel.com/validation"
@@ -85,6 +86,10 @@ func PublishDocument(r *web.Request) *web.Response {
 			return web.Abort(404)
 		}
 		return write(r, a, func(ctx context.Context) error {
+			doc, err := model.Find[models.HRDocument](ctx, doc.ID)
+			if err != nil {
+				return err
+			}
 			wasPublished := doc.Published
 			doc.Published = true
 			if err := model.Save(ctx, &doc); err != nil || wasPublished {
@@ -93,6 +98,67 @@ func PublishDocument(r *web.Request) *web.Response {
 			notice := mails.DocumentPublished(a.organization.Name, doc.Title, doc.Kind, actions.HRLink(ctx, a.organization.ID))
 			return actions.MailOrganizationMember(ctx, doc.MemberID, notice)
 		})
+	})
+}
+
+type ContractEdit struct {
+	Title string      `json:"title"`
+	File  *web.Upload `json:"file"`
+}
+
+func (f *ContractEdit) Rules() validation.Rules {
+	f.Title = strings.TrimSpace(f.Title)
+	return validation.For(f,
+		rule.Field(&f.Title, rule.Required, rule.Max(150)),
+		rule.Field(&f.File, rule.Mimes("pdf"), rule.Max(10240)),
+	)
+}
+
+func UpdateContract(r *web.Request) *web.Response {
+	return authorized(r, func(r *web.Request, a access) *web.Response {
+		if !a.admin {
+			return web.Abort(403)
+		}
+		doc, err := model.FromRoute[models.HRDocument](r, "document")
+		if err != nil {
+			return web.Fail(err)
+		}
+		if doc.OrganizationID != a.organization.ID || doc.Kind != "contract" {
+			return web.Abort(404)
+		}
+		input, err := r.Validate[ContractEdit]()
+		if err != nil {
+			return web.Fail(err)
+		}
+
+		var replacement string
+		response := write(r, a, func(ctx context.Context) error {
+			current, err := model.Find[models.HRDocument](ctx, doc.ID)
+			if err != nil {
+				return err
+			}
+			current.Title = input.Title
+			if input.File == nil {
+				return model.Save(ctx, &current)
+			}
+
+			replacement, err = input.File.Store(ctx, storage.Use("local"), fmt.Sprintf("hr/%d", a.organization.ID))
+			if err != nil {
+				return err
+			}
+			oldPath := current.Path
+			current.Path, current.Published = replacement, false
+			if err := model.Save(ctx, &current); err != nil {
+				return err
+			}
+			return db.AfterCommit(ctx, func(ctx context.Context) error {
+				return storage.Use("local").Delete(ctx, oldPath)
+			})
+		})
+		if response.Status != http.StatusFound && replacement != "" {
+			_ = storage.Use("local").Delete(r, replacement)
+		}
+		return response
 	})
 }
 

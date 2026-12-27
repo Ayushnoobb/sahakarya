@@ -31,7 +31,7 @@ func CreateOrganizationBranch(ctx context.Context, organization models.Organizat
 	if err != nil || creatorID == organization.OwnerID {
 		return err
 	}
-	return addTeamMember(ctx, team.ID, creatorID)
+	return addTeamMember(ctx, team.ID, creatorID, models.TeamMember)
 }
 
 func createTeam(ctx context.Context, userID int64, name string, organizationID *int64) (models.Team, error) {
@@ -71,7 +71,7 @@ func JoinTeam(ctx context.Context, userID int64, code string) (models.Team, erro
 		if err != nil {
 			return team, err
 		}
-		return team, addTeamMember(ctx, team.ID, userID)
+		return team, addTeamMember(ctx, team.ID, userID, models.TeamMember)
 	})
 }
 
@@ -127,7 +127,7 @@ func AcceptInvitation(ctx context.Context, user *models.User, token string) (mod
 		if !invitation.ExpiresAt.After(date.Now(ctx)) {
 			return team, invalidTeamField("invitation", "This invitation has expired. Ask the team owner for a new invitation.")
 		}
-		if err := addTeamMember(ctx, team.ID, user.ID); err != nil {
+		if err := addTeamMember(ctx, team.ID, user.ID, invitation.Role); err != nil {
 			return team, err
 		}
 		now := date.Now(ctx)
@@ -136,20 +136,45 @@ func AcceptInvitation(ctx context.Context, user *models.User, token string) (mod
 	})
 }
 
-func addTeamMember(ctx context.Context, teamID, userID int64) error {
+func addTeamMember(ctx context.Context, teamID, userID int64, role string) error {
 	exists, err := model.Query[models.TeamMembership]().WhereEq("team_id", teamID).WhereEq("user_id", userID).Exists(ctx)
 	if err != nil {
 		return err
 	}
 	if !exists {
-		if err := model.Create(ctx, &models.TeamMembership{TeamID: teamID, UserID: userID}); err != nil {
+		if err := model.Create(ctx, &models.TeamMembership{TeamID: teamID, UserID: userID, Role: role}); err != nil {
 			return err
 		}
 		if err := notifyOwnerOfNewMember(ctx, teamID, userID); err != nil {
 			return err
 		}
+		if role != models.TeamGuest {
+			if err := enrolBranchEmployee(ctx, teamID, userID); err != nil {
+				return err
+			}
+		}
 	}
 	return JoinGeneralChannel(ctx, teamID, userID)
+}
+
+// enrolBranchEmployee makes someone who joins a branch an employee of its organization,
+// so the branch's people and the HR roster stay one list.
+func enrolBranchEmployee(ctx context.Context, teamID, userID int64) error {
+	team, err := model.Find[models.Team](ctx, teamID)
+	if err != nil || team.OrganizationID == nil {
+		return err
+	}
+	member, err := model.Query[models.OrganizationMember]().WhereEq("organization_id", *team.OrganizationID).WhereEq("user_id", userID).First(ctx)
+	if db.IsNotFound(err) {
+		return model.Create(ctx, &models.OrganizationMember{
+			OrganizationID: *team.OrganizationID, UserID: userID, Role: models.OrganizationEmployee, Active: true,
+		})
+	}
+	if err != nil || member.Active {
+		return err
+	}
+	member.Active = true
+	return model.Save(ctx, &member)
 }
 
 func notifyOwnerOfNewMember(ctx context.Context, teamID, userID int64) error {

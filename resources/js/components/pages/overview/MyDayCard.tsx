@@ -1,6 +1,24 @@
 import { Link, router } from '@inertiajs/react';
 import { ArrowRight, CalendarBlank, Clock, Coffee, SignIn, SignOut, UsersThree } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
+import { button, buttonPrimary, caption } from '@/lib/ui';
+import { cn } from '@/lib/utils';
+
+const heroButton =
+    'inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white px-[13px] py-1.5 text-[12.5px] font-[650] whitespace-nowrap text-[#101117] [transition:transform_0.15s] hover:enabled:[transform:translateY(-1px)] disabled:cursor-wait disabled:opacity-60';
+const dot = {
+    on: 'bg-[#22c55e] shadow-[0_0_0_4px_#22c55e33]',
+    break: 'bg-[#f59e0b] shadow-[0_0_0_4px_#f59e0b33]',
+};
+const cell = 'flex min-w-0 flex-col gap-1.5 rounded-[18px] bg-surface-2 px-[18px] py-4';
+const cellLabel = 'inline-flex items-center gap-1.5 text-[12px] font-semibold text-ink-3';
+const cellValue = 'mt-1 flex items-center gap-2 text-[21px] leading-[1.2] font-[650] tracking-[-0.4px] text-ink';
+const cellQuiet = 'text-[16px] leading-[1.2] font-semibold text-ink-3';
+const cellNote = 'text-[12.5px] leading-[1.4] text-ink-3';
+const rows = 'mx-0 mt-1.5 mb-0 grid list-none gap-2 p-0';
+const row = 'flex items-baseline justify-between gap-3 text-[13.5px]';
+const rowName = 'overflow-hidden text-ellipsis whitespace-nowrap text-ink-2';
+const rowValue = 'shrink-0 font-[650]';
 
 export type MyDay = {
     organization_id: number;
@@ -50,9 +68,12 @@ export function HeroPunch({ day, returnTo }: { day: MyDay; returnTo: string }) {
     if (!day.employee) return null;
     const punchedIn = !!day.clocked_in_at;
     return (
-        <div className="sk-hero-punch">
-            <span className={punchedIn ? (day.on_break ? 'is-break' : 'is-on') : ''} role="status">
-                <i aria-hidden="true" />
+        <div className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-[#ffffff26] bg-[#ffffff14] py-1 pr-1 pl-3.5 text-[12.5px] font-[550] [backdrop-filter:blur(8px)] max-[640px]:order-3 max-[640px]:ml-0 max-[640px]:w-full max-[640px]:justify-between">
+            <span className="mr-1.5 inline-flex items-center gap-2 whitespace-nowrap" role="status">
+                <i
+                    aria-hidden="true"
+                    className={cn('size-2 rounded-full bg-[#8b90a3]', punchedIn && (day.on_break ? dot.break : dot.on))}
+                />
                 <span suppressHydrationWarning>
                     {error ||
                         (day.on_break
@@ -63,22 +84,26 @@ export function HeroPunch({ day, returnTo }: { day: MyDay; returnTo: string }) {
                 </span>
             </span>
             {!day.can_punch ? (
-                <small>Office network only</small>
+                <small className="pr-2.5 text-[#ffffffb3]">Office network only</small>
             ) : day.on_break ? (
-                <button disabled={busy} onClick={() => punch('patch', '/attendance/break')}>
+                <button className={heroButton} disabled={busy} onClick={() => punch('patch', '/attendance/break')}>
                     <Coffee size={15} /> End break
                 </button>
             ) : punchedIn ? (
                 <>
-                    <button className="is-quiet" disabled={busy} onClick={() => punch('post', '/attendance/break')}>
+                    <button
+                        className={cn(heroButton, 'bg-[#ffffff1f] text-white')}
+                        disabled={busy}
+                        onClick={() => punch('post', '/attendance/break')}
+                    >
                         <Coffee size={15} /> Break
                     </button>
-                    <button disabled={busy} onClick={() => punch('patch', '/attendance')}>
+                    <button className={heroButton} disabled={busy} onClick={() => punch('patch', '/attendance')}>
                         <SignOut size={15} /> Punch out
                     </button>
                 </>
             ) : (
-                <button disabled={busy} onClick={() => punch('post', '/attendance')}>
+                <button className={heroButton} disabled={busy} onClick={() => punch('post', '/attendance')}>
                     <SignIn size={15} /> Punch in
                 </button>
             )}
@@ -94,37 +119,51 @@ export default function MyDayCard({ day, returnTo }: { day: MyDay; returnTo: str
     const pendingDays = leave.reduce((sum, item) => sum + item.pending, 0);
 
     return (
-        <section className="sk-day" aria-labelledby="my-day-heading">
-            <header className="sk-day-heading">
+        <section
+            className="min-w-0 rounded-[24px] border border-line bg-surface px-6 py-[22px] shadow-(--shadow-sm) [grid-area:day] max-[1100px]:[grid-area:auto/span_12]"
+            aria-labelledby="my-day-heading"
+        >
+            <header className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                    <h2 id="my-day-heading">My day</h2>
-                    <span className="ts-caption">
+                    <h2 id="my-day-heading" className="m-0 text-[17px] font-[650] tracking-[-0.2px]">
+                        My day
+                    </h2>
+                    <span className={caption}>
                         {day.organization_name}
                         {day.job_title ? ` · ${day.job_title}` : ''}
                     </span>
                 </div>
-                <Link href={hr} className="sk-panel-link">
+                <Link
+                    href={hr}
+                    className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-ink hover:underline hover:underline-offset-[3px]"
+                >
                     Open HR <ArrowRight size={13} />
                 </Link>
             </header>
-            <div className="sk-day-cells">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(210px,1fr))] gap-3">
                 {day.employee && (
-                    <div className="sk-day-cell">
-                        <span className="sk-day-label">
+                    <div className={cell}>
+                        <span className={cellLabel}>
                             <Clock size={15} /> Attendance
                         </span>
-                        <strong className={clockedIn ? (day.on_break ? 'is-break' : 'is-on') : ''}>
-                            <i aria-hidden="true" />
+                        <strong className={cellValue}>
+                            <i
+                                aria-hidden="true"
+                                className={cn(
+                                    'size-[9px] shrink-0 rounded-full bg-ink-4',
+                                    clockedIn && (day.on_break ? dot.break : dot.on),
+                                )}
+                            />
                             {day.on_break ? 'On break' : clockedIn ? 'Punched in' : 'Not punched in'}
                         </strong>
-                        <small suppressHydrationWarning>
+                        <small className={cellNote} suppressHydrationWarning>
                             {clockedIn ? (since ? `Since ${since}` : 'Today') : 'Start your day when you’re ready'}
                         </small>
                         {day.can_punch ? (
-                            <div className="sk-day-actions">
+                            <div className="mt-auto flex flex-wrap gap-2 pt-2.5">
                                 {day.on_break ? (
                                     <button
-                                        className="ts-button ts-primary"
+                                        className={cn(button, buttonPrimary, 'px-[13px]')}
                                         disabled={busy}
                                         onClick={() => punch('patch', '/attendance/break')}
                                     >
@@ -133,14 +172,14 @@ export default function MyDayCard({ day, returnTo }: { day: MyDay; returnTo: str
                                 ) : clockedIn ? (
                                     <>
                                         <button
-                                            className="ts-button ts-primary"
+                                            className={cn(button, buttonPrimary, 'px-[13px]')}
                                             disabled={busy}
                                             onClick={() => punch('patch', '/attendance')}
                                         >
                                             <SignOut size={16} /> Punch out
                                         </button>
                                         <button
-                                            className="ts-button"
+                                            className={cn(button, 'px-[13px]')}
                                             disabled={busy}
                                             onClick={() => punch('post', '/attendance/break')}
                                         >
@@ -149,7 +188,7 @@ export default function MyDayCard({ day, returnTo }: { day: MyDay; returnTo: str
                                     </>
                                 ) : (
                                     <button
-                                        className="ts-button ts-primary"
+                                        className={cn(button, buttonPrimary, 'px-[13px]')}
                                         disabled={busy}
                                         onClick={() => punch('post', '/attendance')}
                                     >
@@ -158,81 +197,83 @@ export default function MyDayCard({ day, returnTo }: { day: MyDay; returnTo: str
                                 )}
                             </div>
                         ) : (
-                            <small>Connect to an approved office network to punch in or out.</small>
+                            <small className={cellNote}>
+                                Connect to an approved office network to punch in or out.
+                            </small>
                         )}
                         {error && (
-                            <small className="ts-error" role="alert">
+                            <small className={cn(cellNote, 'my-2')} role="alert">
                                 {error}
                             </small>
                         )}
                     </div>
                 )}
                 {day.employee && (
-                    <div className="sk-day-cell">
-                        <span className="sk-day-label">
+                    <div className={cell}>
+                        <span className={cellLabel}>
                             <CalendarBlank size={15} /> {day.shift && !day.shift.today ? 'Next shift' : 'Today’s shift'}
                         </span>
                         {day.shift ? (
                             <>
-                                <strong>
+                                <strong className={cellValue}>
                                     {day.shift.starts_at} – {day.shift.ends_at}
                                 </strong>
-                                <small>
+                                <small className={cellNote}>
                                     {day.shift.name}
                                     {day.shift.today ? '' : ` · ${formatDay(day.shift.work_date)}`}
                                 </small>
                             </>
                         ) : (
                             <>
-                                <strong className="is-quiet">No shift scheduled</strong>
-                                <small>Published shifts show up here.</small>
+                                <strong className={cn(cellValue, cellQuiet)}>No shift scheduled</strong>
+                                <small className={cellNote}>Published shifts show up here.</small>
                             </>
                         )}
                     </div>
                 )}
                 {day.employee && (
-                    <div className="sk-day-cell">
-                        <span className="sk-day-label">
+                    <div className={cell}>
+                        <span className={cellLabel}>
                             <CalendarBlank size={15} /> Leave
                         </span>
                         {leave.length ? (
-                            <ul className="sk-day-leave">
+                            <ul className={rows}>
                                 {leave.slice(0, 3).map((item) => (
-                                    <li key={item.policy}>
-                                        <span>{item.policy}</span>
-                                        <b>
+                                    <li key={item.policy} className={row}>
+                                        <span className={rowName}>{item.policy}</span>
+                                        <b className={rowValue}>
                                             {item.remaining} {item.remaining === 1 ? 'day' : 'days'} left
                                         </b>
                                     </li>
                                 ))}
                             </ul>
                         ) : (
-                            <strong className="is-quiet">No leave policy yet</strong>
+                            <strong className={cn(cellValue, cellQuiet)}>No leave policy yet</strong>
                         )}
                         {pendingDays > 0 && (
-                            <small>
+                            <small className={cellNote}>
                                 {pendingDays} {pendingDays === 1 ? 'day' : 'days'} waiting for approval
                             </small>
                         )}
                     </div>
                 )}
                 {day.team && (
-                    <div className="sk-day-cell">
-                        <span className="sk-day-label">
+                    <div className={cell}>
+                        <span className={cellLabel}>
                             <UsersThree size={15} /> Team today
                         </span>
-                        <ul className="sk-day-leave">
-                            <li>
-                                <span>Clocked in now</span>
-                                <b>{day.team.clocked_in}</b>
+                        <ul className={rows}>
+                            <li className={row}>
+                                <span className={rowName}>Clocked in now</span>
+                                <b className={rowValue}>{day.team.clocked_in}</b>
                             </li>
-                            <li>
-                                <span>Leave requests to review</span>
-                                <b>{day.team.leave_requests}</b>
+                            <li className={row}>
+                                <span className={rowName}>Leave requests to review</span>
+                                <b className={rowValue}>{day.team.leave_requests}</b>
                             </li>
-                            <li>
-                                <span>Attendance requests to review</span>
-                                <b>{day.team.attendance_requests}</b>
+                            <li className={row}>
+                                <span className={rowName}>Attendance requests to review</span>
+                                <b className={rowValue}>{day.team.attendance_requests}</b>
                             </li>
                         </ul>
                     </div>

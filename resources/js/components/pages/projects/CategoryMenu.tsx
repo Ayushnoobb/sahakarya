@@ -1,4 +1,7 @@
-import { categoryTheme } from './categoryTheme';
+import { profileMenuItem, profilePopup, profilePositioner, statusDot, workspaceName } from '@/lib/ui';
+import { cn } from '@/lib/utils';
+import { categoryBadge, categoryChecked, categoryHighlight, categoryTheme } from './categoryTheme';
+import { statusCaret, statusTrigger } from './TaskStatusMenu';
 import { Menu } from '@base-ui/react/menu';
 import { CaretDown, Check } from '@phosphor-icons/react';
 import type { Category } from './taskTypes';
@@ -19,32 +22,36 @@ export default function CategoryMenu({
     return (
         <Menu.Root>
             <Menu.Trigger
-                className="ts-task-status ts-category-badge"
+                className={cn(
+                    statusTrigger,
+                    categoryBadge,
+                    'hover:bg-[color-mix(in_srgb,var(--category-color)_18%,var(--surface))]',
+                )}
                 style={categoryTheme(categories.find((item) => item.id === value)?.color)}
                 disabled={disabled}
                 aria-label={label}
             >
                 <span
-                    className="ts-status-dot"
+                    className={statusDot}
                     style={{ background: categories.find((item) => item.id === value)?.color ?? '#64748B' }}
                 />
                 {categories.find((item) => item.id === value)?.name ?? 'Uncategorized'}
-                <CaretDown size={12} />
+                <CaretDown size={12} className={statusCaret} />
             </Menu.Trigger>
             <Menu.Portal>
-                <Menu.Positioner sideOffset={6} className="ts-profile-positioner">
-                    <Menu.Popup className="teamspace ts-profile-popup ts-category-popup">
+                <Menu.Positioner sideOffset={6} className={profilePositioner}>
+                    <Menu.Popup className={cn('teamspace', profilePopup, 'max-h-[320px] overflow-y-auto')}>
                         <Menu.RadioGroup value={value ?? 0} onValueChange={(id: number) => onChange(id || null)}>
                             {[{ id: 0, name: 'Uncategorized', color: '#64748B' }, ...categories].map((item) => (
                                 <Menu.RadioItem
                                     key={item.id}
                                     value={item.id}
                                     closeOnClick
-                                    className="ts-profile-menu-item ts-category-menu-option"
+                                    className={cn(profileMenuItem, categoryHighlight, categoryChecked)}
                                     style={categoryTheme(item.color)}
                                 >
-                                    <span className="ts-status-dot" style={{ background: item.color }} />
-                                    <span className="ts-workspace-name">{item.name}</span>
+                                    <span className={statusDot} style={{ background: item.color }} />
+                                    <span className={workspaceName}>{item.name}</span>
                                     <Menu.RadioItemIndicator>
                                         <Check size={15} />
                                     </Menu.RadioItemIndicator>

@@ -88,7 +88,7 @@ func TestOwnerQueuesInvitationAndExistingUserAccepts(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := fmt.Sprintf("/teams/%d/invitations", team.ID)
-	client.ActingAs(&owner).Post(path, url.Values{"email": {strings.ToUpper(recipient.Email)}}).AssertRedirect("/dashboard")
+	client.ActingAs(&owner).Post(path, url.Values{"email": {strings.ToUpper(recipient.Email)}, "role": {"guest"}}).AssertRedirect("/dashboard")
 	var invitationURL string
 	emails.AssertQueued(func(m mails.TeamInvitation, email mail.QueuedEmail) bool {
 		invitationURL = m.URL
@@ -113,6 +113,7 @@ func TestOwnerQueuesInvitationAndExistingUserAccepts(t *testing.T) {
 	browser.Get("/dashboard").AssertProp("team.name", "Product")
 	browser.Post(parsed.Path+"/accept", nil).AssertRedirect("/dashboard")
 	client.AssertDatabaseCount("team_memberships", 2)
+	client.AssertDatabaseHas("team_memberships", db.Values{"team_id": team.ID, "user_id": recipient.ID, "role": "guest"})
 	updated, err := actions.FindInvitation(client.Context(), token)
 	if err != nil || updated.AcceptedAt == nil {
 		t.Fatalf("invitation not accepted: %v", err)
@@ -183,11 +184,12 @@ func TestResendingInvitationInvalidatesOldLink(t *testing.T) {
 	browser := client.ActingAs(&owner)
 	browser.Post(path, url.Values{"email": {"bad"}}).AssertInvalid("email")
 	browser.Post(path, url.Values{"email": {owner.Email}}).AssertInvalid("email")
-	browser.Post(path, url.Values{"email": {"invitee@example.com"}}).AssertRedirect("/dashboard")
+	browser.Post(path, url.Values{"email": {"invitee@example.com"}, "role": {"guest"}}).AssertRedirect("/dashboard")
 	var oldURL string
 	emails.AssertQueued(func(m mails.TeamInvitation, _ mail.QueuedEmail) bool { oldURL = m.URL; return true })
 	browser.Post(path, url.Values{"email": {"invitee@example.com"}}).AssertRedirect("/dashboard")
 	client.AssertDatabaseCount("team_invitations", 1)
+	client.AssertDatabaseHas("team_invitations", db.Values{"team_id": team.ID, "email": "invitee@example.com", "role": "guest"})
 	parsed, err := url.Parse(oldURL)
 	if err != nil {
 		t.Fatal(err)

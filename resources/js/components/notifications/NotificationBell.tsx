@@ -2,7 +2,16 @@ import { Link } from '@inertiajs/react';
 import { Popover } from '@base-ui/react/popover';
 import { Bell, Check, Clock, ArrowsLeftRight, UserPlus, X } from '@phosphor-icons/react';
 import { useState } from 'react';
+import { iconAction, iconButton } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import useNotifications from './useNotifications';
+
+const kindIcon: Record<string, string> = {
+    due: "bg-[#ffe9a8] text-[#15161a] [:root[data-theme='dark']_&]:bg-warn-tint [:root[data-theme='dark']_&]:text-warn-ink",
+    moved: "bg-[#cdeefb] text-[#15161a] [:root[data-theme='dark']_&]:bg-cyan-tint [:root[data-theme='dark']_&]:text-cyan-ink",
+};
+const defaultIcon =
+    "bg-ink text-white [:root[data-theme='dark']_&]:bg-tint-2 [:root[data-theme='dark']_&]:text-brand-ink";
 
 export default function NotificationBell({ userId }: { userId: number }) {
     const [open, setOpen] = useState(false);
@@ -16,26 +25,37 @@ export default function NotificationBell({ userId }: { userId: number }) {
             }}
         >
             <Popover.Trigger
-                className="ts-notification-trigger"
+                className={cn(
+                    iconAction,
+                    'relative cursor-pointer data-[popup-open]:bg-[color-mix(in_srgb,var(--ink)_7%,transparent)] data-[popup-open]:text-ink',
+                )}
                 aria-label={`Notifications, ${inbox.unread_count} unread`}
             >
                 <Bell size={21} />
-                {inbox.unread_count > 0 && <span>{inbox.unread_count > 99 ? '99+' : inbox.unread_count}</span>}
+                {inbox.unread_count > 0 && (
+                    <span className="absolute top-px right-px min-w-[18px] py-px px-1 border-2 border-bg rounded-[20px] bg-danger text-white text-[10px] font-bold">
+                        {inbox.unread_count > 99 ? '99+' : inbox.unread_count}
+                    </span>
+                )}
             </Popover.Trigger>
             <Popover.Portal>
-                <Popover.Positioner side="bottom" align="end" sideOffset={12} className="ts-notification-positioner">
-                    <Popover.Popup className="teamspace ts-notification-popup">
-                        <header>
-                            <Popover.Title>Notifications</Popover.Title>
-                            <Popover.Close className="ts-icon-button" aria-label="Close notifications">
+                <Popover.Positioner side="bottom" align="end" sideOffset={12} className="z-[100]">
+                    <Popover.Popup className="teamspace w-[min(410px,calc(100vw-24px))] overflow-hidden border border-line rounded-[14px] bg-surface text-ink shadow-(--shadow-lg) animate-[sk-pop-in_0.16s_var(--ease-out)]">
+                        <header className="flex items-center justify-between pt-[18px] px-[18px] pb-3">
+                            <Popover.Title className="text-[16px] font-[650]">Notifications</Popover.Title>
+                            <Popover.Close
+                                className={cn(iconButton, 'disabled:opacity-50')}
+                                aria-label="Close notifications"
+                            >
                                 <X size={18} />
                             </Popover.Close>
                         </header>
-                        <div className="ts-notification-toolbar">
+                        <div className="flex items-center justify-between pt-0 px-[18px] pb-[14px] border-b border-line text-ink-3 text-[12px]">
                             <span>{inbox.unread_count ? `${inbox.unread_count} unread` : 'All caught up'}</span>
                             {inbox.unread_count > 0 && (
                                 <button
                                     type="button"
+                                    className="flex items-center gap-1 text-brand-ink font-semibold disabled:opacity-50"
                                     disabled={inbox.saving || !inbox.items.length}
                                     onClick={() => void inbox.read()}
                                 >
@@ -44,13 +64,16 @@ export default function NotificationBell({ userId }: { userId: number }) {
                             )}
                         </div>
                         {inbox.error && (
-                            <div className="ts-notification-error" role="alert">
-                                {inbox.error} <button onClick={() => void inbox.refresh()}>Retry</button>
+                            <div className="py-[10px] px-4 text-danger-ink text-[12px]" role="alert">
+                                {inbox.error}{' '}
+                                <button className="underline disabled:opacity-50" onClick={() => void inbox.refresh()}>
+                                    Retry
+                                </button>
                             </div>
                         )}
-                        <div className="ts-notification-list">
+                        <div className="max-h-[min(520px,65vh)] overflow-y-auto">
                             {!inbox.items.length && (
-                                <p className="ts-notification-empty">
+                                <p className="mt-1 py-[26px] px-5 text-ink-2 text-center text-[12px] leading-[1.6] [overflow-wrap:anywhere]">
                                     {inbox.loading
                                         ? 'Loading notifications…'
                                         : 'Task assignments, category changes, and due-date reminders will appear here.'}
@@ -60,22 +83,42 @@ export default function NotificationBell({ userId }: { userId: number }) {
                                 const Icon =
                                     item.kind === 'due' ? Clock : item.kind === 'moved' ? ArrowsLeftRight : UserPlus;
                                 return (
-                                    <article key={item.id} className={item.read_at ? '' : 'is-unread'}>
-                                        <span className={`ts-notification-icon is-${item.kind}`}>
+                                    <article
+                                        key={item.id}
+                                        className={cn(
+                                            'flex gap-[10px] p-4 border-b border-line',
+                                            !item.read_at &&
+                                                "bg-surface-2 shadow-[inset_3px_0_0_var(--ink)] [:root[data-theme='dark']_&]:bg-tint [:root[data-theme='dark']_&]:shadow-none",
+                                        )}
+                                    >
+                                        <span
+                                            className={cn(
+                                                'grid place-items-center shrink-0 w-8 h-8 rounded-[10px]',
+                                                kindIcon[item.kind] ?? defaultIcon,
+                                            )}
+                                        >
                                             <Icon size={18} />
                                         </span>
-                                        <div>
+                                        <div className="flex-1 min-w-0">
                                             <Link
+                                                className="group"
                                                 href={item.url}
                                                 onClick={() => {
                                                     void inbox.read(item);
                                                     setOpen(false);
                                                 }}
                                             >
-                                                <strong>{item.title}</strong>
-                                                <p>{item.body}</p>
+                                                <strong className="text-[13px] font-semibold group-hover:text-brand-ink">
+                                                    {item.title}
+                                                </strong>
+                                                <p className="mt-1 text-ink-2 text-[12px] leading-[1.6] [overflow-wrap:anywhere]">
+                                                    {item.body}
+                                                </p>
                                             </Link>
-                                            <time dateTime={item.created_at}>
+                                            <time
+                                                className="block mt-2 text-ink-3 text-[11px]"
+                                                dateTime={item.created_at}
+                                            >
                                                 {new Date(item.created_at).toLocaleString(undefined, {
                                                     month: 'short',
                                                     day: 'numeric',
@@ -86,7 +129,7 @@ export default function NotificationBell({ userId }: { userId: number }) {
                                         </div>
                                         {!item.read_at && (
                                             <button
-                                                className="ts-icon-button"
+                                                className={cn(iconButton, 'disabled:opacity-50')}
                                                 disabled={inbox.saving}
                                                 onClick={() => void inbox.read(item)}
                                                 aria-label={`Mark notification for task ${item.task_id} as read`}
@@ -99,7 +142,7 @@ export default function NotificationBell({ userId }: { userId: number }) {
                             })}
                             {inbox.has_more && (
                                 <button
-                                    className="ts-notification-more"
+                                    className="w-full p-[14px] text-brand-ink disabled:opacity-50"
                                     disabled={inbox.loading}
                                     onClick={() => void inbox.more()}
                                 >

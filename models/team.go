@@ -43,6 +43,7 @@ type TeamInvitation struct {
 	ID         int64      `json:"id"`
 	TeamID     int64      `json:"team_id"`
 	Email      string     `json:"email"`
+	Role       string     `json:"role" db:",default"`
 	TokenHash  string     `json:"-"`
 	ExpiresAt  time.Time  `json:"expires_at"`
 	AcceptedAt *time.Time `json:"accepted_at"`

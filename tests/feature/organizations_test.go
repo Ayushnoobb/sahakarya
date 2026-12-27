@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"testing"
 
+	"app/actions"
 	"app/database/factories"
 	"app/models"
 	"app/tests"
@@ -96,4 +97,33 @@ func TestSidebarOffersHROnlyToOrganizationPeople(t *testing.T) {
 	browser.Post("/organizations", url.Values{"name": {"Acme"}}).AssertRedirect("/organizations")
 	browser.Get("/organizations").AssertProp("hrDesk.name", "Acme").AssertProp("hrDesk.admin", true).AssertProp("hrDesk.enabled", false)
 	client.NewBrowser().ActingAs(&individual).Get("/organizations").AssertPropMissing("hrDesk")
+}
+
+func TestBranchMembersBecomeEmployeesManagedFromPeople(t *testing.T) {
+	client := tests.New(t)
+	owner, hrPath := createHRWorkspace(t, client)
+	joiner := client.Create(factories.User)
+	outsider := client.Create(factories.User)
+	organization := findHRRecord[models.Organization](t, client, "owner_id", owner.ID)
+	admin := client.NewBrowser().ActingAs(&owner)
+	admin.Post(fmt.Sprintf("/organizations/%d/branches", organization.ID), url.Values{"name": {"Head office"}})
+	branch := findHRRecord[models.Team](t, client, "organization_id", organization.ID)
+	if _, err := actions.JoinTeam(client.Context(), joiner.ID, branch.Code); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseHas("organization_members", db.Values{
+		"organization_id": organization.ID, "user_id": joiner.ID, "role": models.OrganizationEmployee, "active": true,
+	})
+	admin.WithSession(map[string]any{"current_team_id": branch.ID}).Get("/dashboard").
+		AssertProp("staffing.manage", true).AssertProp("members.0.employee.role", models.OrganizationHRAdmin).
+		AssertProp("members.1.employee.role", models.OrganizationEmployee)
+
+	person := fmt.Sprintf("%s/people/%d", hrPath, joiner.ID)
+	details := url.Values{"role": {models.OrganizationHRAdmin}, "job_title": {"People lead"}}
+	client.NewBrowser().ActingAs(&joiner).Put(person, details).AssertStatus(403)
+	admin.Put(person, details).AssertRedirect("/dashboard")
+	client.AssertDatabaseHas("organization_members", db.Values{"user_id": joiner.ID, "role": models.OrganizationHRAdmin, "job_title": "People lead"})
+	admin.Put(fmt.Sprintf("%s/people/%d", hrPath, owner.ID), url.Values{"role": {models.OrganizationEmployee}}).AssertRedirect("/dashboard")
+	client.AssertDatabaseHas("organization_members", db.Values{"user_id": owner.ID, "active": true})
+	admin.From("/dashboard").Put(fmt.Sprintf("%s/people/%d", hrPath, outsider.ID), details).AssertInvalid("role")
 }

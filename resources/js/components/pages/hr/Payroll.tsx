@@ -1,18 +1,46 @@
+import { PayItemFields, unitemized, type PayItem } from './PayItemFields';
 import { useState } from 'react';
-import { Plus } from '@phosphor-icons/react';
-import { EmployeeField, Field, FormDialog, HRForm, SectionHead, type Member } from './HRForm';
+import { CalendarPlus, DownloadSimple, Eye, PaperPlaneTilt, PencilSimple, Plus, ArrowsClockwise } from '@phosphor-icons/react';
+import {
+    actions,
+    badge,
+    card,
+    cardEmptyNote,
+    EmployeeField,
+    Field,
+    fieldsetPair,
+    FormDialog,
+    HRForm,
+    prefillNote,
+    rowLink,
+    SectionHead,
+    type Member,
+} from './HRForm';
+import { button, table, tableWrap } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import { formatMonth } from './format';
+import { salaryFor, type Salary } from './Salaries';
+
+const periodField = 'flex flex-col gap-2 [&>span]:text-[12.5px] [&>span]:font-semibold [&>span]:text-ink-2';
+const periodSelect = 'h-[42px] rounded-[11px] border border-line bg-surface px-3 text-[13.5px] text-ink';
+const months = Array.from({ length: 12 }, (_, index) => ({
+    value: String(index + 1).padStart(2, '0'),
+    label: new Date(Date.UTC(2000, index, 1)).toLocaleDateString('en', { month: 'long', timeZone: 'UTC' }),
+}));
+
+const payrollIconButton = cn(rowLink, 'size-9 min-w-0 min-h-0 shrink-0 p-0');
 
 const amountFields = [
     ['base_pay', 'Base pay'],
     ['overtime_pay', 'Overtime pay'],
-    ['allowances', 'Allowances'],
+    ['allowances', 'Other allowances'],
     ['bonuses', 'Other bonus amount'],
     ['unpaid_leave', 'Manual unpaid leave deduction'],
     ['tax_withheld', 'Tax withheld'],
     ['other_deductions', 'Other deductions'],
     ['employee_ssf', 'Employee SSF'],
     ['employee_pf', 'Employee PF'],
+    ['employee_cit', 'CIT'],
     ['employer_ssf', 'Employer SSF'],
     ['employer_pf', 'Employer PF'],
 ] as const;
@@ -31,7 +59,8 @@ export type PayrollEntry = Record<AmountField, number> & {
     deductions: number;
     net_pay: number;
     published_at: string | null;
-    bonus_items: { name: string; amount: number }[] | null;
+    bonus_items: PayItem[] | null;
+    allowance_items: PayItem[] | null;
     new_leave_dates: { date: string }[] | null;
     new_leave_total: number;
     excess_leave_deduction: number;
@@ -42,29 +71,64 @@ export type PayrollEntry = Record<AmountField, number> & {
 export default function Payroll({
     base,
     entries,
+    salaries = [],
     members,
     admin,
 }: {
     base: string;
     entries: PayrollEntry[];
+    salaries?: Salary[];
     members: Member[];
     admin: boolean;
 }) {
-    const [exportPeriod, setExportPeriod] = useState('');
+    const [filterPeriod, setFilterPeriod] = useState(() => entries[0]?.period ?? thisMonth());
+    const [selected, setSelected] = useState<number[]>([]);
+    const [year, month] = filterPeriod.split('-');
+    const years = [...new Set([year, thisMonth().slice(0, 4), ...entries.map((entry) => entry.period.slice(0, 4))])]
+        .sort()
+        .reverse();
+    const visibleEntries = entries.filter((entry) => entry.period === filterPeriod);
+    const drafts = admin ? visibleEntries.filter((entry) => !entry.published_at) : [];
+    const selectedDrafts = drafts.filter((entry) => selected.includes(entry.id));
+    const allSelected = drafts.length > 0 && selectedDrafts.length === drafts.length;
     const payroll = base + '/payroll';
-    const periods = Array.from(new Set(entries.filter((entry) => entry.published_at).map((entry) => entry.period)));
-    const month = periods.includes(exportPeriod) ? exportPeriod : periods[0];
+
+    function changePeriod(period: string) {
+        setFilterPeriod(period);
+        setSelected([]);
+    }
 
     return (
-        <section className="ts-onboarding-form">
+        <section className={card}>
             <SectionHead
-                title={admin ? 'Payroll' : 'Payslips'}
+                title="Payslips"
                 hint={
                     admin
-                        ? 'Calculate a draft for each employee, check it, then publish the payslip.'
+                        ? 'Prepare monthly drafts from saved salaries, review the amounts, then publish the payslips.'
                         : 'Payslips your organization has published for you.'
                 }
             >
+                {admin && (entries.length > 0 || salaries.length > 0) && (
+                    <FormDialog
+                        trigger={
+                            <>
+                                <CalendarPlus size={15} /> Prepare a month
+                            </>
+                        }
+                        title="Prepare monthly payroll"
+                        description="Choose who to include and optionally add a bonus. Employees with payroll for this month are skipped."
+                        action={base + '/payroll-runs'}
+                        label="Create drafts"
+                        onSuccess={() => {
+                            window.location.hash = 'payroll';
+                        }}
+                    >
+                        <PayrollRunFields
+                            members={members.filter((member) => member.active)}
+                            defaultPeriod={filterPeriod}
+                        />
+                    </FormDialog>
+                )}
                 {admin && members.some((member) => member.active) && (
                     <FormDialog
                         wide
@@ -79,98 +143,369 @@ export default function Payroll({
                         action={payroll}
                         label="Calculate and save draft"
                     >
-                        <PayrollFields members={members} />
+                        <PayrollFields
+                            members={members}
+                            entries={entries}
+                            salaries={salaries}
+                            defaultPeriod={filterPeriod}
+                        />
                     </FormDialog>
                 )}
             </SectionHead>
-            {admin && month && (
-                <div className="sk-hr-toolbar">
-                    <Field label="Export published month">
-                        <select value={month} onChange={(event) => setExportPeriod(event.currentTarget.value)}>
-                            {periods.map((period) => (
-                                <option key={period} value={period}>
-                                    {formatMonth(period)}
-                                </option>
-                            ))}
-                        </select>
-                    </Field>
-                    <a className="ts-button" href={base + '/payroll-export?period=' + encodeURIComponent(month)}>
+            <div className="mb-4 flex flex-wrap items-end gap-3">
+                <Field label="Year" className={periodField}>
+                    <select
+                        className={periodSelect}
+                        value={year}
+                        onChange={(event) => changePeriod(event.currentTarget.value + '-' + month)}
+                    >
+                        {years.map((option) => (
+                            <option key={option}>{option}</option>
+                        ))}
+                    </select>
+                </Field>
+                <Field label="Month" className={periodField}>
+                    <select
+                        className={periodSelect}
+                        value={month}
+                        onChange={(event) => changePeriod(year + '-' + event.currentTarget.value)}
+                    >
+                        {months.map(({ value, label }) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+                {admin && visibleEntries.some((entry) => entry.published_at) && (
+                    <a
+                        className={cn(button, 'm-0 min-h-[41px]')}
+                        href={base + '/payroll-export?period=' + encodeURIComponent(filterPeriod)}
+                    >
                         Download CSV
                     </a>
+                )}
+            </div>
+            {visibleEntries.length === 0 && (
+                <p className={cardEmptyNote}>
+                    No {admin ? 'payslips' : 'published payslips'} for {formatMonth(filterPeriod)}.
+                </p>
+            )}
+            {selectedDrafts.length > 0 && (
+                <div className={cn(actions, 'mb-3 items-center')}>
+                    <span>{selectedDrafts.length} selected</span>
+                    <FormDialog
+                        trigger="Regenerate selected"
+                        title="Regenerate selected payslips"
+                        description="Recalculate leave deductions and estimate NPR withholding, including bonuses. This replaces any manual NPR withholding on the selected drafts."
+                        action={base + '/payroll-regenerations'}
+                        label="Regenerate drafts"
+                    >
+                        {selectedDrafts.map(({ id }) => (
+                            <input key={id} type="hidden" name="payroll_ids[]" value={id} />
+                        ))}
+                    </FormDialog>
+                    <HRForm
+                        action={base + '/payroll-publications'}
+                        label="Publish selected"
+                        onSuccess={() => {
+                            setSelected([]);
+                            window.location.hash = 'payroll';
+                        }}
+                    >
+                        {selectedDrafts.map(({ id }) => (
+                            <input key={id} type="hidden" name="payroll_ids[]" value={id} />
+                        ))}
+                    </HRForm>
                 </div>
             )}
-            {entries.length === 0 && (
-                <p className="sk-hr-empty">{admin ? 'No payroll drafts yet.' : 'No published payslips yet.'}</p>
+            {visibleEntries.length > 0 && (
+                <div className={tableWrap}>
+                    <table
+                        className={cn(
+                            table,
+                            '[&_th:first-child]:w-auto [&_:is(td,th)]:align-middle [&_:is(td,th)]:px-3',
+                        )}
+                    >
+                        <thead>
+                            <tr>
+                                {drafts.length > 0 && (
+                                    <th scope="col" className="w-px">
+                                        <input
+                                            type="checkbox"
+                                            aria-label="Select all draft payslips"
+                                            checked={allSelected}
+                                            onChange={(event) =>
+                                                setSelected(
+                                                    event.currentTarget.checked ? drafts.map(({ id }) => id) : [],
+                                                )
+                                            }
+                                        />
+                                    </th>
+                                )}
+                                <th scope="col">Employee</th>
+                                <th scope="col" className="text-right">
+                                    Gross pay
+                                </th>
+                                <th scope="col" className="text-right">
+                                    Deductions
+                                </th>
+                                <th scope="col" className="text-right">
+                                    Net pay
+                                </th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {visibleEntries.map((entry) => (
+                                <tr key={entry.id}>
+                                    {drafts.length > 0 && (
+                                        <td>
+                                            {!entry.published_at && (
+                                                <input
+                                                    type="checkbox"
+                                                    checked={selected.includes(entry.id)}
+                                                    aria-label={`Select ${entry.employee_name}, ${formatMonth(entry.period)}`}
+                                                    onChange={(event) => {
+                                                        const checked = event.currentTarget.checked;
+                                                        setSelected((ids) =>
+                                                            checked
+                                                                ? [...ids, entry.id]
+                                                                : ids.filter((id) => id !== entry.id),
+                                                        );
+                                                    }}
+                                                />
+                                            )}
+                                        </td>
+                                    )}
+                                    <td className="min-w-[9rem]">
+                                        <strong className="break-words">{entry.employee_name}</strong>
+                                    </td>
+                                    <td className="whitespace-nowrap text-right tabular-nums">
+                                        {formatAmount(entry.gross_pay, entry.currency)}
+                                    </td>
+                                    <td className="text-right tabular-nums">
+                                        <span className="whitespace-nowrap">
+                                            {formatAmount(entry.deductions, entry.currency)}
+                                        </span>
+                                        {entry.excess_leave_deduction > 0 && (
+                                            <small className="block text-ink-3">
+                                                Excess leave:{' '}
+                                                {formatAmount(entry.excess_leave_deduction, entry.currency)}
+                                            </small>
+                                        )}
+                                        {!!entry.new_leave_dates?.length && (
+                                            <small className="block text-ink-3">
+                                                {entry.new_leave_dates.length} excess leave days ·{' '}
+                                                {formatAmount(entry.new_leave_total, entry.currency)} over{' '}
+                                                {entry.leave_installments} month(s)
+                                            </small>
+                                        )}
+                                    </td>
+                                    <td className="whitespace-nowrap text-right font-semibold tabular-nums">
+                                        {formatAmount(entry.net_pay, entry.currency)}
+                                    </td>
+                                    <td>
+                                        <span className={badge(entry.published_at ? 'good' : 'draft')}>
+                                            {entry.published_at ? 'Published' : 'Draft'}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div className={cn(actions, 'flex-nowrap items-center whitespace-nowrap')}>
+                                            <a
+                                                href={payroll + '/' + entry.id}
+                                                className={payrollIconButton}
+                                                aria-label={entry.published_at ? 'Download PDF' : 'Preview PDF'}
+                                                title={entry.published_at ? 'Download PDF' : 'Preview PDF'}
+                                            >
+                                                {entry.published_at ? (
+                                                    <DownloadSimple size={17} aria-hidden />
+                                                ) : (
+                                                    <Eye size={17} aria-hidden />
+                                                )}
+                                            </a>
+                                            {admin && !entry.published_at && (
+                                                <>
+                                                    <FormDialog
+                                                        wide
+                                                        triggerClassName={payrollIconButton}
+                                                        trigger={<PencilSimple size={17} aria-hidden />}
+                                                        triggerLabel="Edit draft"
+                                                        title="Edit payroll draft"
+                                                        description={
+                                                            entry.employee_name + ' · ' + formatMonth(entry.period)
+                                                        }
+                                                        action={payroll}
+                                                        label="Recalculate and save"
+                                                    >
+                                                        <PayrollFields members={members} editing={entry} />
+                                                    </FormDialog>
+                                                    <FormDialog
+                                                        triggerClassName={payrollIconButton}
+                                                        trigger={<ArrowsClockwise size={17} aria-hidden />}
+                                                        triggerLabel="Regenerate payslip"
+                                                        title="Regenerate draft payslip"
+                                                        description="Recalculate leave deductions and replace any manually entered NPR withholding with a new estimate, including bonuses."
+                                                        action={payroll + '/' + entry.id + '/regenerate'}
+                                                        label="Regenerate draft"
+                                                    />
+                                                    <HRForm
+                                                        action={payroll + '/' + entry.id}
+                                                        method="patch"
+                                                        label="Publish payslip"
+                                                        buttonClassName={payrollIconButton}
+                                                        buttonIcon={<PaperPlaneTilt size={17} aria-hidden />}
+                                                    />
+                                                </>
+                                            )}
+                                        </div>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             )}
-            <div className="sk-hr-records">
-                {entries.map((entry) => (
-                    <article className="sk-hr-record" key={entry.id}>
-                        <header>
-                            <span className="sk-roster-who">
-                                <strong>{entry.employee_name}</strong>
-                                <small>{formatMonth(entry.period)}</small>
-                            </span>
-                            <span className={`sk-hr-badge${entry.published_at ? ' is-good' : ' is-draft'}`}>
-                                {entry.published_at ? 'Published' : 'Draft'}
-                            </span>
-                        </header>
-                        <dl className="sk-hr-amounts">
-                            <div>
-                                <dt>Gross pay</dt>
-                                <dd>{formatAmount(entry.gross_pay, entry.currency)}</dd>
-                            </div>
-                            <div>
-                                <dt>Deductions</dt>
-                                <dd>{formatAmount(entry.deductions, entry.currency)}</dd>
-                            </div>
-                            <div className="is-net">
-                                <dt>Net pay</dt>
-                                <dd>{formatAmount(entry.net_pay, entry.currency)}</dd>
-                            </div>
-                        </dl>
-                        {entry.excess_leave_deduction > 0 && (
-                            <p>
-                                Excess leave deduction this month:{' '}
-                                {formatAmount(entry.excess_leave_deduction, entry.currency)}
-                            </p>
-                        )}
-                        {!!entry.new_leave_dates?.length && (
-                            <p>
-                                {entry.new_leave_dates.length} newly scheduled excess leave days ·{' '}
-                                {formatAmount(entry.new_leave_total, entry.currency)} over {entry.leave_installments}{' '}
-                                month(s)
-                            </p>
-                        )}
-                        <div className="sk-hr-actions">
-                            <a href={payroll + '/' + entry.id} className="ts-button">
-                                {entry.published_at ? 'Download PDF' : 'Preview PDF'}
-                            </a>
-                            {admin && !entry.published_at && (
-                                <>
-                                    <FormDialog
-                                        wide
-                                        trigger="Edit draft"
-                                        title="Edit payroll draft"
-                                        description={`${entry.employee_name} · ${formatMonth(entry.period)}`}
-                                        action={payroll}
-                                        label="Recalculate and save"
-                                    >
-                                        <PayrollFields members={members} editing={entry} />
-                                    </FormDialog>
-                                    <HRForm action={payroll + '/' + entry.id} method="patch" label="Publish payslip" />
-                                </>
-                            )}
-                        </div>
-                    </article>
-                ))}
-            </div>
         </section>
     );
 }
 
-function PayrollFields({ members, editing }: { members: Member[]; editing?: PayrollEntry }) {
+function PayrollRunFields({ members, defaultPeriod }: { members: Member[]; defaultPeriod: string }) {
+    const [selected, setSelected] = useState<number[]>([]);
+    const [basis, setBasis] = useState('');
+    const allSelected = members.length > 0 && selected.length === members.length;
     return (
         <>
+            <input type="hidden" name="selection" value="selected" />
+            <Field label="Pay month">
+                <input name="period" type="month" defaultValue={defaultPeriod} required />
+            </Field>
+            <fieldset>
+                <legend>Employees · {selected.length} selected</legend>
+                <div className="col-span-full flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        className={button}
+                        onClick={() => setSelected(members.map((member) => member.id))}
+                        disabled={allSelected}
+                    >
+                        Select all
+                    </button>
+                    <button
+                        type="button"
+                        className={button}
+                        onClick={() => setSelected([])}
+                        disabled={!selected.length}
+                    >
+                        Clear selection
+                    </button>
+                </div>
+                <div className="col-span-full grid max-h-48 gap-2 overflow-y-auto">
+                    {members.map((member) => (
+                        <label key={member.id} className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                name="member_ids[]"
+                                value={member.id}
+                                checked={selected.includes(member.id)}
+                                onChange={(event) => {
+                                    const checked = event.currentTarget.checked;
+                                    setSelected((ids) =>
+                                        checked ? [...ids, member.id] : ids.filter((id) => id !== member.id),
+                                    );
+                                }}
+                            />
+                            {member.name}
+                        </label>
+                    ))}
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>Optional bonus</legend>
+                <Field label="Bonus basis">
+                    <select name="bonus_basis" value={basis} onChange={(event) => setBasis(event.currentTarget.value)}>
+                        <option value="">No bonus</option>
+                        <option value="basic">Percentage of basic pay</option>
+                        <option value="gross">Percentage of gross pay before bonus</option>
+                        <option value="ctc">Percentage of CTC before bonus</option>
+                        <option value="custom">Custom amount per employee</option>
+                    </select>
+                </Field>
+                {basis && (
+                    <>
+                        <Field label="Bonus name">
+                            <input name="bonus_name" placeholder="e.g. Performance bonus" maxLength={80} required />
+                        </Field>
+                        <Field
+                            label={
+                                basis === 'custom' ? 'Amount in each employee’s payroll currency' : 'Bonus percentage'
+                            }
+                        >
+                            <input
+                                key={basis}
+                                name="bonus_value"
+                                type="number"
+                                min="0.01"
+                                max="999999999.99"
+                                step="0.01"
+                                required
+                            />
+                        </Field>
+                    </>
+                )}
+            </fieldset>
+        </>
+    );
+}
+
+const recurring: AmountField[] = [
+    'base_pay',
+    'allowances',
+    'other_deductions',
+    'employee_ssf',
+    'employee_pf',
+    'employee_cit',
+    'employer_ssf',
+    'employer_pf',
+];
+
+function PayrollFields({
+    members,
+    entries = [],
+    salaries = [],
+    editing,
+    defaultPeriod,
+}: {
+    members: Member[];
+    entries?: PayrollEntry[];
+    salaries?: Salary[];
+    editing?: PayrollEntry;
+    defaultPeriod?: string;
+}) {
+    const [memberId, setMemberId] = useState(0);
+    const [period, setPeriod] = useState(() => defaultPeriod ?? thisMonth());
+    const salary = editing ? undefined : salaryFor(salaries, memberId, period);
+    const fromSalary: Partial<Record<AmountField, number>> | undefined = salary && {
+        base_pay: salary.breakdown.base,
+        allowances: unitemized(salary.breakdown.allowances, salary.allowance_items),
+        employee_ssf: salary.breakdown.employee_ssf,
+        employee_pf: salary.breakdown.employee_pf,
+        employee_cit: salary.breakdown.cit,
+        employer_ssf: salary.breakdown.employer_ssf,
+        employer_pf: salary.breakdown.employer_pf,
+    };
+    // Entries arrive newest month first, so the first match is the employee's latest payroll.
+    const last = editing || salary ? undefined : entries.find((entry) => entry.member_id === memberId);
+    const amount = (name: AmountField) => {
+        if (editing) return (editableAmount(editing, name) / 100).toFixed(2);
+        if (fromSalary) return fromSalary[name] ? (fromSalary[name] / 100).toFixed(2) : undefined;
+        if (last && recurring.includes(name)) return (editableAmount(last, name) / 100).toFixed(2);
+        return undefined;
+    };
+    return (
+        <>
+            <input type="hidden" name="estimate_tax" value="yes" />
             {editing ? (
                 <>
                     <input type="hidden" name="member_id" value={editing.member_id} />
@@ -178,21 +513,42 @@ function PayrollFields({ members, editing }: { members: Member[]; editing?: Payr
                 </>
             ) : (
                 <>
-                    <EmployeeField members={members} />
+                    <EmployeeField members={members} onChange={setMemberId} />
                     <Field label="Pay month">
-                        <input name="period" type="month" required />
+                        <input
+                            name="period"
+                            type="month"
+                            value={period}
+                            onChange={(event) => setPeriod(event.currentTarget.value)}
+                            required
+                        />
                     </Field>
                 </>
             )}
             <Field label="Currency">
-                <select name="currency" defaultValue={editing?.currency ?? 'NPR'}>
+                <select
+                    name="currency"
+                    key={`${memberId}-${salary?.id}`}
+                    defaultValue={editing?.currency ?? salary?.currency ?? last?.currency ?? 'NPR'}
+                >
                     {currencies.map((currency) => (
                         <option key={currency}>{currency}</option>
                     ))}
                 </select>
             </Field>
+            {salary && (
+                <p className={prefillNote} role="status">
+                    Filled in from the salary effective {formatMonth(salary.effective_from)}. Add overtime, bonuses or
+                    deductions for this month.
+                </p>
+            )}
+            {last && (
+                <p className={prefillNote} role="status">
+                    Filled in from {formatMonth(last.period)}. Change only what is different this month.
+                </p>
+            )}
             {groups.map((group) => (
-                <fieldset key={group.title} className="sk-hr-group">
+                <fieldset key={`${group.title}-${memberId}-${salary?.id}`}>
                     <legend>{group.title}</legend>
                     {amountFields
                         .filter(([name]) => group.fields.includes(name))
@@ -206,17 +562,26 @@ function PayrollFields({ members, editing }: { members: Member[]; editing?: Payr
                                     max={999999999.99}
                                     step="0.01"
                                     required={name === 'base_pay'}
-                                    defaultValue={
-                                        editing ? (editableAmount(editing, name) / 100).toFixed(2) : undefined
-                                    }
-                                    placeholder="0.00"
+                                    defaultValue={name === 'tax_withheld' ? undefined : amount(name)}
+                                    placeholder={name === 'tax_withheld' ? 'Automatic for NPR' : '0.00'}
                                 />
+                                {name === 'tax_withheld' && (
+                                    <small>
+                                        Leave blank to estimate NPR withholding with bonuses, or enter a manual amount.
+                                        {editing && ` Current withholding: ${formatAmount(editing.tax_withheld, editing.currency)}.`}
+                                    </small>
+                                )}
                             </Field>
                         ))}
                 </fieldset>
             ))}
-            <BonusFields initial={editing?.bonus_items ?? []} />
-            <fieldset className="sk-hr-group">
+            <PayItemFields
+                key={`allowances-${editing?.id ?? memberId}-${salary?.id ?? last?.id ?? ''}`}
+                kind="allowance"
+                initial={editing?.allowance_items ?? salary?.allowance_items ?? last?.allowance_items ?? []}
+            />
+            <PayItemFields kind="bonus" initial={editing?.bonus_items ?? []} />
+            <fieldset className={fieldsetPair}>
                 <legend>Excess leave</legend>
                 <Field label="New excess leave deduction">
                     <select name="defer_excess_leave" defaultValue={editing?.defer_excess_leave ? 'yes' : ''}>
@@ -244,67 +609,20 @@ const groups: { title: string; fields: AmountField[] }[] = [
     { title: 'Earnings', fields: ['base_pay', 'overtime_pay', 'allowances', 'bonuses'] },
     {
         title: 'Deductions',
-        fields: ['unpaid_leave', 'tax_withheld', 'other_deductions', 'employee_ssf', 'employee_pf'],
+        fields: ['unpaid_leave', 'tax_withheld', 'other_deductions', 'employee_ssf', 'employee_pf', 'employee_cit'],
     },
     { title: 'Employer contributions', fields: ['employer_ssf', 'employer_pf'] },
 ];
 
 function editableAmount(entry: PayrollEntry, name: AmountField) {
-    if (name !== 'bonuses') return entry[name];
-    return entry.bonuses - (entry.bonus_items ?? []).reduce((sum, item) => sum + item.amount, 0);
+    if (name === 'allowances') return unitemized(entry.allowances, entry.allowance_items);
+    if (name === 'bonuses') return unitemized(entry.bonuses, entry.bonus_items);
+    return entry[name];
 }
 
-function BonusFields({ initial }: { initial: NonNullable<PayrollEntry['bonus_items']> }) {
-    const [rows, setRows] = useState(() => initial.map((item, id) => ({ ...item, id })));
-    const [nextId, setNextId] = useState(initial.length);
-    return (
-        <fieldset>
-            <legend>Itemized bonuses</legend>
-            {rows.map((row, index) => (
-                <div key={row.id} className="sk-hr-break-row">
-                    <Field label="Bonus name">
-                        <input
-                            name={`bonus_items[${index}][name]`}
-                            defaultValue={row.name}
-                            maxLength={80}
-                            placeholder="e.g. Festival bonus"
-                            required
-                        />
-                    </Field>
-                    <Field label="Bonus amount">
-                        <input
-                            name={`bonus_items[${index}][amount]`}
-                            type="number"
-                            step="0.01"
-                            min={0}
-                            max={999999999.99}
-                            defaultValue={row.amount === 0 ? undefined : (row.amount / 100).toFixed(2)}
-                            required
-                        />
-                    </Field>
-                    <button
-                        type="button"
-                        className="ts-button"
-                        onClick={() => setRows(rows.filter((item) => item.id !== row.id))}
-                    >
-                        Remove
-                    </button>
-                </div>
-            ))}
-            {rows.length < 20 && (
-                <button
-                    type="button"
-                    className="ts-button"
-                    onClick={() => {
-                        setRows([...rows, { id: nextId, name: '', amount: 0 }]);
-                        setNextId(nextId + 1);
-                    }}
-                >
-                    Add bonus
-                </button>
-            )}
-        </fieldset>
-    );
+export function thisMonth() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 }
 
 export function formatAmount(cents: number, currency: string) {

@@ -29,12 +29,37 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	employees := map[int64]models.OrganizationMember{}
+	var organization models.Organization
+	if team.OrganizationID != nil {
+		if organization, err = model.Find[models.Organization](r, *team.OrganizationID); err != nil {
+			return web.Fail(err)
+		}
+		records, err := model.Query[models.OrganizationMember]().WhereEq("organization_id", organization.ID).WhereEq("active", true).Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		for _, record := range records {
+			employees[record.UserID] = record
+		}
+	}
 	summaries := make([]map[string]any, 0, len(members))
 	for _, member := range members {
-		summaries = append(summaries, map[string]any{"id": member.UserID, "name": member.User.Name, "email": member.User.Email, "owner": member.UserID == team.OwnerID, "membership_id": member.ID, "role": member.Role})
+		summary := map[string]any{"id": member.UserID, "name": member.User.Name, "email": member.User.Email, "owner": member.UserID == team.OwnerID, "membership_id": member.ID, "role": member.Role}
+		if employee, ok := employees[member.UserID]; ok {
+			summary["employee"] = map[string]any{"id": employee.ID, "role": employee.Role, "job_title": employee.JobTitle}
+		}
+		summaries = append(summaries, summary)
 	}
 	canInvite := team.OwnerID == user.ID || membership.Role == models.TeamAdmin
 	props := inertia.Props{"team": team, "members": summaries, "canInvite": canInvite, "canManageRoles": team.OwnerID == user.ID}
+	if organization.ID != 0 && organization.HREnabled {
+		viewer := employees[user.ID]
+		props["staffing"] = map[string]any{
+			"organization_id": organization.ID, "manage": organization.OwnerID == user.ID,
+			"profiles": organization.OwnerID == user.ID || viewer.Role == models.OrganizationHRAdmin,
+		}
+	}
 	if canInvite {
 		invitations, err := model.Query[models.TeamInvitation]().WhereEq("team_id", team.ID).WhereNull("accepted_at").OrderByDesc("created_at").OrderByDesc("id").Get(r)
 		if err != nil {

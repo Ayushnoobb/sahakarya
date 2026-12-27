@@ -1,7 +1,12 @@
 import axios from 'axios';
 import { Paperclip, PaperPlaneTilt, X } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
+import { button, buttonPrimary, caption, errorText, file as fileChip, iconButton } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import type { ChatMessage } from './types';
+
+const key =
+    'inline-grid min-w-5 place-items-center rounded-[5px] border border-b-2 border-line-strong bg-surface px-[5px] py-px font-mono text-[10.5px] leading-[1.5] text-ink-3';
 
 export default function MessageComposer({ base, onSent }: { base: string; onSent: (message: ChatMessage) => void }) {
     const [body, setBody] = useState('');
@@ -36,12 +41,13 @@ export default function MessageComposer({ base, onSent }: { base: string; onSent
         }
     }
     return (
-        <div className="ts-message-composer">
+        <div className="mx-4 mt-0 mb-4 rounded-[16px] border border-line-strong bg-surface py-1.5 pr-1.5 pl-3.5 shadow-(--shadow-sm) [transition:border-color_0.15s,box-shadow_0.15s] focus-within:border-brand focus-within:[box-shadow:0_0_0_4px_color-mix(in_srgb,var(--brand)_18%,transparent)]">
             <label className="sr-only" htmlFor="message-body">
                 Message
             </label>
             <textarea
                 id="message-body"
+                className="block max-h-[200px] min-h-[44px] w-full resize-none rounded-[7px] border-0 bg-transparent px-0 pt-2.5 pb-1 text-[14.5px] leading-[1.5] text-ink [field-sizing:content] placeholder:text-ink-4 focus-visible:outline-0"
                 value={body}
                 maxLength={4000}
                 rows={1}
@@ -59,7 +65,7 @@ export default function MessageComposer({ base, onSent }: { base: string; onSent
                 }}
             />
             {file && (
-                <span className="sk-file">
+                <span className={cn(fileChip, 'mb-2')}>
                     <span>
                         <Paperclip size={15} aria-hidden="true" />
                         <b>{file.name}</b>
@@ -69,10 +75,10 @@ export default function MessageComposer({ base, onSent }: { base: string; onSent
                     </button>
                 </span>
             )}
-            <div>
+            <div className="mt-0.5 flex items-center justify-between gap-2.5 max-[860px]:justify-end">
                 <button
                     type="button"
-                    className="ts-icon-button"
+                    className={iconButton}
                     aria-label="Attach a file"
                     disabled={busy}
                     onClick={() => picker.current?.click()}
@@ -91,13 +97,14 @@ export default function MessageComposer({ base, onSent }: { base: string; onSent
                         event.target.value = '';
                     }}
                 />
-                <span className="ts-caption">
-                    <kbd>Enter</kbd> to send · <kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line
+                <span className={cn(caption, 'mr-auto text-[11.5px] max-[860px]:hidden')}>
+                    <kbd className={key}>Enter</kbd> to send · <kbd className={key}>Shift</kbd> +{' '}
+                    <kbd className={key}>Enter</kbd> for a new line
                     {body.length > 3500 && <strong> · {4000 - body.length} characters left</strong>}
                 </span>
                 <button
                     type="button"
-                    className="ts-button ts-primary"
+                    className={cn(button, buttonPrimary)}
                     disabled={busy || (!body.trim() && !file)}
                     onClick={() => void send()}
                 >
@@ -106,7 +113,7 @@ export default function MessageComposer({ base, onSent }: { base: string; onSent
                 </button>
             </div>
             {error && (
-                <p className="ts-error" role="alert">
+                <p className={cn(errorText, 'mt-1 mb-1.5')} role="alert">
                     {error}
                 </p>
             )}

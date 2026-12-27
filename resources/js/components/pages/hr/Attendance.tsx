@@ -1,5 +1,30 @@
 import { useState } from 'react';
-import { Field, FormDialog, HRForm, SectionHead } from './HRForm';
+import {
+    actions,
+    badge,
+    card,
+    cardEmptyNote,
+    chip,
+    chipName,
+    chips,
+    Field,
+    fieldRow,
+    fieldsetButton,
+    figure,
+    figureUnit,
+    FormDialog,
+    HRForm,
+    record,
+    recordHead,
+    recordNote,
+    records,
+    rowButton,
+    rowTrigger,
+    SectionHead,
+    who,
+    whoDetail,
+} from './HRForm';
+import { cn } from '@/lib/utils';
 import { clock, formatSpan } from './format';
 
 export type AttendanceEntry = { id: number; member_id: number; clocked_in_at: string; clocked_out_at: string | null };
@@ -56,14 +81,28 @@ export default function Attendance({
         (a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'),
     );
     const status = onBreak ? 'On break' : clockedIn ? 'Punched in' : 'Punched out';
+    const punchButton = cn(
+        rowButton,
+        'min-h-11 border-transparent bg-ink px-[22px] py-[10px] text-surface shadow-none',
+    );
+    const punchPrimary = cn(punchButton, 'hover:border-transparent hover:bg-ink');
+    const punchSecondary = cn(punchButton, 'border-line bg-surface text-ink hover:border-line hover:bg-surface');
     return (
         <>
             {memberId !== 0 && (
-                <section className="ts-onboarding-form sk-hr-punch">
-                    <div>
-                        <h2>Attendance</h2>
-                        <strong className={`sk-hr-status${onBreak ? ' is-break' : clockedIn ? ' is-on' : ''}`}>
-                            <i aria-hidden="true" />
+                <section className={cn(card, 'flex flex-wrap items-center gap-x-7 gap-y-4')}>
+                    <div className="min-w-[220px] flex-1">
+                        <h2 className="m-0 text-[17px] font-semibold tracking-[-0.15px]">Attendance</h2>
+                        <strong className="flex items-center gap-[10px] text-[30px] font-[650] tracking-[-0.03em]">
+                            <i
+                                aria-hidden="true"
+                                className={cn(
+                                    'h-[11px] w-[11px] rounded-full bg-ink-4',
+                                    onBreak
+                                        ? 'bg-[#f59e0b] shadow-[0_0_0_5px_#f59e0b33]'
+                                        : clockedIn && 'bg-[#22c55e] shadow-[0_0_0_5px_#22c55e33]',
+                                )}
+                            />
                             {status}
                         </strong>
                         {!canPunch && (
@@ -74,71 +113,87 @@ export default function Attendance({
                         )}
                     </div>
                     {canPunch && (
-                        <div className="sk-hr-actions is-primary">
+                        <div className={actions}>
                             {onBreak ? (
-                                <HRForm action={punch + '/break'} method="patch" label="End break" />
+                                <HRForm
+                                    action={punch + '/break'}
+                                    method="patch"
+                                    label="End break"
+                                    buttonClassName={punchPrimary}
+                                />
                             ) : (
                                 <>
                                     <HRForm
                                         action={punch}
                                         method={clockedIn ? 'patch' : 'post'}
                                         label={clockedIn ? 'Punch out' : 'Punch in'}
+                                        buttonClassName={punchPrimary}
                                     />
-                                    {clockedIn && <HRForm action={punch + '/break'} label="Start break" />}
+                                    {clockedIn && (
+                                        <HRForm
+                                            action={punch + '/break'}
+                                            label="Start break"
+                                            buttonClassName={punchSecondary}
+                                        />
+                                    )}
                                 </>
                             )}
                         </div>
                     )}
-                    <div className="sk-hr-punch-foot">
+                    <div className="flex basis-full flex-wrap items-center justify-between gap-[10px] border-t border-line pt-[14px] text-[13px] text-ink-3">
                         <span>Forgot to punch? Send the times to HR for approval.</span>
                         <AdjustmentDialog action={requests} />
                     </div>
                 </section>
             )}
-            <section className="ts-onboarding-form">
+            <section className={card}>
                 <SectionHead
                     title="Punch history"
                     hint={
                         admin ? 'Every punch in the organization. Times are in UTC.' : 'Your punches. Times are in UTC.'
                     }
                 />
-                {entries.length === 0 && <p className="sk-hr-empty">No attendance entries yet.</p>}
-                <div className="sk-hr-records">
+                {entries.length === 0 && <p className={cardEmptyNote}>No attendance entries yet.</p>}
+                <div className={records}>
                     {entries.map((entry) => {
                         const pauses = breaksByEntry.get(entry.id) ?? [];
                         const worked = workMinutes(entry, pauses);
                         return (
-                            <article key={entry.id} className="sk-hr-record">
-                                <header>
-                                    <span className="sk-roster-who">
+                            <article key={entry.id} className={record}>
+                                <header className={recordHead}>
+                                    <span className={who}>
                                         <strong>{employeeName(entry.member_id)}</strong>
-                                        <small>{formatSpan(entry.clocked_in_at, entry.clocked_out_at)}</small>
+                                        <small className={whoDetail}>
+                                            {formatSpan(entry.clocked_in_at, entry.clocked_out_at)}
+                                        </small>
                                     </span>
                                     {worked !== null ? (
-                                        <span className="sk-hr-figure">
-                                            {Math.floor(worked / 60)}h {worked % 60}m<small>worked</small>
+                                        <span className={figure}>
+                                            {Math.floor(worked / 60)}h {worked % 60}m
+                                            <small className={figureUnit}>worked</small>
                                         </span>
                                     ) : (
-                                        <span className="sk-hr-badge is-good">Open</span>
+                                        <span className={badge('good')}>Open</span>
                                     )}
                                 </header>
                                 {pauses.length > 0 && (
-                                    <div className="sk-shift-chips">
+                                    <div className={chips}>
                                         {pauses.map((item) => (
-                                            <span key={item.id}>
-                                                <b>Break</b>
+                                            <span key={item.id} className={cn(chip, 'bg-surface')}>
+                                                <b className={chipName}>Break</b>
                                                 {clock(item.started_at)}–{item.ended_at ? clock(item.ended_at) : 'open'}
                                             </span>
                                         ))}
                                     </div>
                                 )}
                                 {((memberId !== 0 && entry.member_id === memberId) || admin) && (
-                                    <div className="sk-hr-actions">
+                                    <div className={actions}>
                                         {memberId !== 0 && entry.member_id === memberId && (
                                             <AdjustmentDialog action={requests} entry={entry} breaks={pauses} />
                                         )}
                                         {admin && (
                                             <FormDialog
+                                                triggerClassName={rowTrigger}
                                                 trigger="Correct times"
                                                 title="Correct punch times"
                                                 description={`${employeeName(entry.member_id)} · the change is recorded in the audit trail.`}
@@ -157,7 +212,7 @@ export default function Attendance({
                 </div>
             </section>
             {sortedRequests.length > 0 && (
-                <section className="ts-onboarding-form">
+                <section className={card}>
                     <SectionHead
                         title="Adjustment requests"
                         hint={
@@ -166,32 +221,34 @@ export default function Attendance({
                                 : 'Corrections you asked HR to make.'
                         }
                     />
-                    <div className="sk-hr-records">
+                    <div className={records}>
                         {sortedRequests.map((request) => (
-                            <article key={request.id} className="sk-hr-record">
-                                <header>
-                                    <span className="sk-roster-who">
+                            <article key={request.id} className={record}>
+                                <header className={recordHead}>
+                                    <span className={who}>
                                         <strong>{employeeName(request.member_id)}</strong>
-                                        <small>{formatSpan(request.proposed_in, request.proposed_out)}</small>
+                                        <small className={whoDetail}>
+                                            {formatSpan(request.proposed_in, request.proposed_out)}
+                                        </small>
                                     </span>
-                                    <span className={`sk-hr-badge is-${request.status}`}>{request.status}</span>
+                                    <span className={badge(request.status)}>{request.status}</span>
                                 </header>
-                                <p>{request.reason}</p>
+                                <p className={recordNote}>{request.reason}</p>
                                 {request.replace_breaks &&
                                     ((request.proposed_breaks?.length ?? 0) > 0 ? (
-                                        <div className="sk-shift-chips">
+                                        <div className={chips}>
                                             {request.proposed_breaks?.map((item) => (
-                                                <span key={item.started_at}>
-                                                    <b>Proposed break</b>
+                                                <span key={item.started_at} className={cn(chip, 'bg-surface')}>
+                                                    <b className={chipName}>Proposed break</b>
                                                     {clock(item.started_at)}–{clock(item.ended_at)}
                                                 </span>
                                             ))}
                                         </div>
                                     ) : (
-                                        <p>No breaks proposed.</p>
+                                        <p className={recordNote}>No breaks proposed.</p>
                                     ))}
                                 {request.status === 'pending' && (
-                                    <div className="sk-hr-actions">
+                                    <div className={actions}>
                                         {request.member_id === memberId && (
                                             <Review
                                                 action={requests + '/' + request.id}
@@ -221,34 +278,73 @@ export default function Attendance({
                 </section>
             )}
             {admin && (
-                <section className="ts-onboarding-form">
+                <section className={card}>
                     <SectionHead
                         title="Office network"
-                        hint={
-                            <>
-                                Limit punches to your office Wi-Fi by listing its public IP address or CIDR range.
-                                {clientIP && ` You are connected from ${clientIP}.`}
-                            </>
-                        }
+                        hint={<>Limit punches to your office Wi-Fi by listing its public IP address or CIDR range.</>}
                     >
-                        <span className={`sk-hr-badge${restricted ? ' is-good' : ''}`}>
+                        <FormDialog
+                            trigger="Change"
+                            title="Office network"
+                            description={
+                                clientIP
+                                    ? `You are connected from ${clientIP}. Add it to the list if this is the office.`
+                                    : 'List the public IP addresses or CIDR ranges of your offices.'
+                            }
+                            action={punch + '/network'}
+                            method="patch"
+                            label="Save"
+                        >
+                            <NetworkFields restricted={restricted} networks={networks} />
+                        </FormDialog>
+                    </SectionHead>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className={badge(restricted ? 'good' : undefined)}>
                             {restricted ? 'Office only' : 'Any network'}
                         </span>
-                    </SectionHead>
-                    <HRForm action={punch + '/network'} method="patch" label="Save network settings">
-                        <Field label="Punches and breaks">
-                            <select name="restricted" defaultValue={restricted ? 'on' : 'off'}>
-                                <option value="off">Allow any network</option>
-                                <option value="on">Allow listed office networks only</option>
-                            </select>
-                        </Field>
-                        <Field label="Office addresses, one per line">
-                            <textarea name="networks" maxLength={4000} rows={3} defaultValue={networks.join('\n')} />
-                        </Field>
-                    </HRForm>
+                        {restricted ? (
+                            <div className={chips}>
+                                {networks.map((network) => (
+                                    <span key={network} className={chip}>
+                                        {network}
+                                    </span>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="m-0 text-[13.5px] text-ink-2">Employees can punch in from anywhere.</p>
+                        )}
+                    </div>
                 </section>
             )}
         </>
+    );
+}
+
+function NetworkFields({ restricted, networks }: { restricted: boolean; networks: string[] }) {
+    const [limited, setLimited] = useState(restricted);
+    return (
+        <div className="col-span-full grid gap-[14px]">
+            <Field label="Punches and breaks">
+                <select
+                    name="restricted"
+                    value={limited ? 'on' : 'off'}
+                    onChange={(event) => setLimited(event.currentTarget.value === 'on')}
+                >
+                    <option value="off">Allow any network</option>
+                    <option value="on">Allow listed office networks only</option>
+                </select>
+            </Field>
+            <Field label="Office addresses, one per line">
+                <textarea
+                    name="networks"
+                    maxLength={4000}
+                    rows={4}
+                    placeholder={'203.0.113.10\n198.51.100.0/24'}
+                    defaultValue={networks.join('\n')}
+                    required={limited}
+                />
+            </Field>
+        </div>
     );
 }
 
@@ -264,6 +360,7 @@ function AdjustmentDialog({
     return (
         <FormDialog
             wide
+            triggerClassName={entry ? rowTrigger : undefined}
             trigger={entry ? 'Request adjustment' : 'Report a missed shift'}
             title={entry ? 'Request an adjustment' : 'Report a missed shift'}
             description="Enter the correct times in UTC. An HR admin reviews the request."
@@ -284,8 +381,9 @@ function AdjustmentFields({ entry, breaks }: { entry?: AttendanceEntry; breaks: 
             {entry && <input name="entry_id" type="hidden" value={entry.id} />}
             <PunchFields entry={entry} />
             {entry && (
-                <label className="sk-hr-check">
+                <label className="col-span-full flex cursor-pointer items-center gap-[9px] text-[13.5px] font-[550] text-ink-2">
                     <input
+                        className="h-[17px] w-[17px] accent-brand"
                         name="replace_breaks"
                         type="checkbox"
                         value="yes"
@@ -299,7 +397,7 @@ function AdjustmentFields({ entry, breaks }: { entry?: AttendanceEntry; breaks: 
                 <fieldset>
                     <legend>Breaks (UTC)</legend>
                     {rows.map((row, index) => (
-                        <div key={row.id} className="sk-hr-break-row">
+                        <div key={row.id} className={fieldRow}>
                             <Field label="Break start">
                                 <input
                                     name={`breaks[${index}][start]`}
@@ -318,7 +416,7 @@ function AdjustmentFields({ entry, breaks }: { entry?: AttendanceEntry; breaks: 
                             </Field>
                             <button
                                 type="button"
-                                className="ts-button"
+                                className={fieldsetButton}
                                 onClick={() => setRows(rows.filter((item) => item.id !== row.id))}
                             >
                                 Remove
@@ -328,7 +426,7 @@ function AdjustmentFields({ entry, breaks }: { entry?: AttendanceEntry; breaks: 
                     {rows.length < 12 && (
                         <button
                             type="button"
-                            className="ts-button"
+                            className={fieldsetButton}
                             onClick={() => {
                                 setRows([
                                     ...rows,

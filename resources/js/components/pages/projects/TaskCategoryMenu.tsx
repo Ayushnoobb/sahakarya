@@ -1,5 +1,6 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { errorText } from '@/lib/ui';
 import CategoryMenu from './CategoryMenu';
 import type { Category, Task } from './taskTypes';
 
@@ -38,7 +39,7 @@ export default function TaskCategoryMenu({
                 label={`Category for ${task.title}`}
             />
             {error && (
-                <p className="ts-error" role="alert">
+                <p className={errorText} role="alert">
                     {error}
                 </p>
             )}

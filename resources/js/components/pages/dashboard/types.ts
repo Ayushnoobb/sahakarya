@@ -7,8 +7,10 @@ export type Member = {
     name: string;
     email: string;
     owner: boolean;
+    employee?: { id: number; role: 'employee' | 'hr_admin'; job_title: string };
 };
-export type Invitation = { id: number; email: string; expires_at: string };
+export type Staffing = { organization_id: number; manage: boolean; profiles: boolean };
+export type Invitation = { id: number; email: string; expires_at: string; role: 'member' | 'admin' | 'guest' };
 export type PeopleTab = 'members' | 'invitations';
 export type DashboardProps = {
     team: Team;
@@ -16,6 +18,7 @@ export type DashboardProps = {
     joinLink?: string;
     canInvite: boolean;
     canManageRoles?: boolean;
+    staffing?: Staffing;
     members: Member[];
     invitations?: Invitation[];
 };

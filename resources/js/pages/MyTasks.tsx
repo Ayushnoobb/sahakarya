@@ -3,6 +3,19 @@ import { CheckCircle } from '@phosphor-icons/react';
 import DueBadge from '@/components/pages/projects/DueBadge';
 import { taskStatuses, type TaskStatus } from '@/components/pages/projects/taskTypes';
 import TeamLayout from '@/layouts/TeamLayout';
+import {
+    caption,
+    pageHeading,
+    panel,
+    panelEmpty,
+    panelHeading,
+    priority,
+    priorityLevel,
+    statusDot,
+    taskRowTitle,
+    taskRows,
+} from '@/lib/ui';
+import { cn } from '@/lib/utils';
 
 type MyTask = {
     id: number;
@@ -38,7 +51,7 @@ export default function MyTasks({ tasks, teamId, today }: { tasks: MyTask[] | nu
     return (
         <TeamLayout teamId={teamId || undefined}>
             <Head title="My tasks" />
-            <header className="ts-page-heading">
+            <header className={pageHeading}>
                 <div>
                     <h1>My tasks</h1>
                     <p>
@@ -49,47 +62,62 @@ export default function MyTasks({ tasks, teamId, today }: { tasks: MyTask[] | nu
                 </div>
             </header>
             {!all.length && (
-                <div className="sk-panel sk-panel-empty">
+                <div className={cn(panelEmpty, panel)}>
                     <CheckCircle size={28} />
                     <h3>You’re all clear</h3>
                     <p>Tasks assigned to you in any workspace will line up here.</p>
                 </div>
             )}
-            <div className="sk-mytasks">
+            <div className="grid gap-4">
                 {sections.map((section) => {
                     const items = all.filter((task) => sectionOf(task) === section.id);
                     if (!items.length) return null;
                     return (
-                        <section key={section.id} className={`sk-panel is-${section.id}`} aria-label={section.title}>
-                            <header className="sk-panel-heading">
+                        <section key={section.id} className={panel} aria-label={section.title}>
+                            <header className={cn(panelHeading, section.id === 'overdue' && '[&_h2]:text-danger-ink')}>
                                 <h2>{section.title}</h2>
-                                <span className="ts-caption">{items.length}</span>
+                                <span className={caption}>{items.length}</span>
                             </header>
-                            <ul className="sk-task-rows">
+                            <ul className={taskRows}>
                                 {items.map((task) => {
                                     const status = taskStatuses.find((item) => item.value === task.status);
+                                    const flagged = task.priority === 'high' || task.priority === 'urgent';
                                     return (
                                         <li key={task.id}>
                                             <Link
                                                 href={`/teams/${task.team_id}/projects/${task.project_id}?task=${task.id}`}
                                             >
                                                 <span
-                                                    className="ts-status-dot"
+                                                    className={statusDot}
                                                     style={{ background: status?.color }}
                                                     title={status?.label}
                                                 />
-                                                <span className="sk-task-row-title">
+                                                <span
+                                                    className={cn(taskRowTitle, 'max-[640px]:basis-[calc(100%-24px)]')}
+                                                >
                                                     <strong>{task.title}</strong>
                                                     <small>
                                                         {task.team} · {task.project} · {status?.label}
                                                     </small>
                                                 </span>
-                                                {(task.priority === 'high' || task.priority === 'urgent') && (
-                                                    <span className={`ts-priority ts-priority-${task.priority}`}>
+                                                {flagged && (
+                                                    <span
+                                                        className={cn(
+                                                            priority,
+                                                            priorityLevel,
+                                                            priorityLevel[task.priority],
+                                                            'max-[640px]:ml-5',
+                                                        )}
+                                                    >
                                                         {task.priority}
                                                     </span>
                                                 )}
-                                                {task.due_date && <DueBadge date={task.due_date} />}
+                                                {task.due_date && (
+                                                    <DueBadge
+                                                        date={task.due_date}
+                                                        className={flagged ? undefined : 'max-[640px]:ml-5'}
+                                                    />
+                                                )}
                                             </Link>
                                         </li>
                                     );

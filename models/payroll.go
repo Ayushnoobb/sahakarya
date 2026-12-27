@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/db"
 )
 
-type PayrollBonus struct {
+type PayrollItem struct {
 	Name   string `json:"name"`
 	Amount int64  `json:"amount"`
 }
@@ -28,8 +28,9 @@ type HRPayrollEntry struct {
 	BasePay              int64                      `json:"base_pay"`
 	OvertimePay          int64                      `json:"overtime_pay"`
 	Allowances           int64                      `json:"allowances"`
+	AllowanceItems       db.JSON[[]PayrollItem]     `json:"allowance_items"`
 	Bonuses              int64                      `json:"bonuses"`
-	BonusItems           db.JSON[[]PayrollBonus]    `json:"bonus_items"`
+	BonusItems           db.JSON[[]PayrollItem]     `json:"bonus_items"`
 	NewLeaveDates        db.JSON[[]PayrollLeaveDay] `json:"new_leave_dates"`
 	NewLeaveTotal        int64                      `json:"new_leave_total"`
 	ExcessLeaveDeduction int64                      `json:"excess_leave_deduction"`
@@ -37,6 +38,7 @@ type HRPayrollEntry struct {
 	DeferExcessLeave     bool                       `json:"defer_excess_leave"`
 	EmployeeSSF          int64                      `json:"employee_ssf"`
 	EmployeePF           int64                      `json:"employee_pf"`
+	EmployeeCIT          int64                      `json:"employee_cit"`
 	EmployerSSF          int64                      `json:"employer_ssf"`
 	EmployerPF           int64                      `json:"employer_pf"`
 	UnpaidLeave          int64                      `json:"unpaid_leave"`
@@ -48,12 +50,21 @@ type HRPayrollEntry struct {
 	UpdatedAt            time.Time                  `json:"-"`
 }
 
+func (p HRPayrollEntry) EstimatedTax(bonus int64) int64 {
+	if p.Currency != NepalPayroll.Currency {
+		return 0
+	}
+	assessable := p.BasePay + p.Allowances + p.EmployerSSF + p.EmployerPF
+	retirement := p.EmployeeSSF + p.EmployerSSF + p.EmployeePF + p.EmployerPF + p.EmployeeCIT
+	return NepalPayroll.monthlyTaxWithBonus(assessable, retirement, p.EmployeeSSF > 0, bonus)
+}
+
 func (p HRPayrollEntry) GrossPay() int64 {
 	return p.BasePay + p.OvertimePay + p.Allowances + p.Bonuses
 }
 
 func (p HRPayrollEntry) Deductions() int64 {
-	return p.UnpaidLeave + p.ExcessLeaveDeduction + p.TaxWithheld + p.OtherDeductions + p.EmployeeSSF + p.EmployeePF
+	return p.UnpaidLeave + p.ExcessLeaveDeduction + p.TaxWithheld + p.OtherDeductions + p.EmployeeSSF + p.EmployeePF + p.EmployeeCIT
 }
 
 func (p HRPayrollEntry) NetPay() int64 {

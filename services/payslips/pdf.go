@@ -50,7 +50,14 @@ func Render(w io.Writer, pay models.HRPayrollEntry) error {
 
 	earnings := []lineItem{
 		{"Base pay", pay.BasePay}, {"Overtime pay", pay.OvertimePay},
-		{"Allowances", pay.Allowances},
+	}
+	otherAllowances := pay.Allowances
+	for _, item := range pay.AllowanceItems.V {
+		earnings = append(earnings, lineItem{item.Name, item.Amount})
+		otherAllowances -= item.Amount
+	}
+	if otherAllowances > 0 {
+		earnings = append(earnings, lineItem{"Other allowances", otherAllowances})
 	}
 	unitemized := pay.Bonuses
 	for _, bonus := range pay.BonusItems.V {
@@ -65,7 +72,7 @@ func Render(w io.Writer, pay models.HRPayrollEntry) error {
 	payTable(pdf, "Deductions", []lineItem{
 		{"Unpaid leave", pay.UnpaidLeave}, {"Tax withheld", pay.TaxWithheld},
 		{"Excess leave installments", pay.ExcessLeaveDeduction},
-		{"Employee SSF", pay.EmployeeSSF}, {"Employee PF", pay.EmployeePF},
+		{"Employee SSF", pay.EmployeeSSF}, {"Employee PF", pay.EmployeePF}, {"CIT", pay.EmployeeCIT},
 		{"Other deductions", pay.OtherDeductions},
 	}, "Total deductions", pay.Deductions())
 	pdf.Ln(6)

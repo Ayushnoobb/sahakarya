@@ -131,6 +131,22 @@ func TestOrganizationDocumentsArePrivateUntilPublishedAndScopedToEmployee(t *tes
 		admin.Patch(download, nil).AssertRedirect(path)
 		staff.Get(download).AssertDownload(kind + ".pdf")
 		client.NewBrowser().ActingAs(&coworker).Get(download).AssertStatus(404)
+		rename := url.Values{"title": {"Updated contract"}}
+		if kind == "payslip" {
+			admin.Put(download, rename).AssertStatus(404)
+			continue
+		}
+		staff.Put(download, rename).AssertStatus(403)
+		admin.Put(download, rename).AssertRedirect(path)
+		staff.Get(download).AssertDownload("contract.pdf")
+		replacement := "%PDF-1.4\n% replacement\n%%EOF\n"
+		admin.Upload(download, url.Values{"_method": {"PUT"}, "title": {"Updated contract"}},
+			webtest.File{Field: "file", Name: "replacement.pdf", Content: []byte(replacement)}).AssertRedirect(path)
+		staff.Get(download).AssertStatus(404)
+		admin.Patch(download, nil).AssertRedirect(path)
+		if body := staff.Get(download).AssertDownload("contract.pdf").Body; body != replacement {
+			t.Fatal("expected the replacement PDF after resharing the contract")
+		}
 	}
 	staff.Get(path).AssertPropMissing("documents.0.path")
 	admin.Patch(path+"/settings", url.Values{"enabled": {"off"}}).AssertRedirect(path)
@@ -185,4 +201,51 @@ func findHRRecord[T any](t *testing.T, client *laraveltest.Client, column string
 		t.Fatal(err)
 	}
 	return record
+}
+
+func TestEmployeeProfileShowsPunctualityAndIsPrivate(t *testing.T) {
+	client := tests.New(t)
+	now := time.Date(2027, 2, 12, 12, 0, 0, 0, time.UTC)
+	client.TravelTo(now)
+	owner, path := createHRWorkspace(t, client)
+	employee, member := inviteHREmployee(t, client, owner, path)
+	coworker, _ := inviteHREmployee(t, client, owner, path)
+	ctx := client.Context()
+	shift := models.HRShift{OrganizationID: member.OrganizationID, Name: "Morning", StartsAt: "09:00", EndsAt: "17:00"}
+	if err := model.Create(ctx, &shift); err != nil {
+		t.Fatal(err)
+	}
+	for offset, punch := range map[int]string{1: "09:03", 2: "09:40"} {
+		day := now.AddDate(0, 0, -offset)
+		if err := model.Create(ctx, &models.HRRosterEntry{
+			OrganizationID: member.OrganizationID, MemberID: member.ID, ShiftID: shift.ID, WorkDate: day.Format(time.DateOnly), Published: true,
+		}); err != nil {
+			t.Fatal(err)
+		}
+		in, _ := time.Parse(time.DateOnly+" 15:04", day.Format(time.DateOnly)+" "+punch)
+		out := in.Add(8 * time.Hour)
+		if err := model.Create(ctx, &models.HRAttendanceEntry{OrganizationID: member.OrganizationID, MemberID: member.ID, ClockedInAt: in, ClockedOutAt: &out}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := model.Create(ctx, &models.HRRosterEntry{
+		OrganizationID: member.OrganizationID, MemberID: member.ID, ShiftID: shift.ID, WorkDate: now.AddDate(0, 0, -3).Format(time.DateOnly), Published: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	profile := fmt.Sprintf("%s/employees/%d", path, member.ID)
+	client.NewBrowser().ActingAs(&owner).Get(profile).AssertInertia("Organizations/Employee").
+		AssertProp("employee.name", employee.Name).
+		AssertProp("punctuality.scheduled", 3).AssertProp("punctuality.on_time", 1).
+		AssertProp("punctuality.late", 1).AssertProp("punctuality.average_late", 40).
+		AssertProp("punctuality.absent", 1).AssertProp("punctuality.recent.1.status", "late").
+		AssertProp("punctuality.hours.11.week", "2027-02-08").AssertProp("punctuality.hours.11.value", 16).
+		AssertProp("performance.completed", 0).AssertProp("performance.weekly.11.value", 0)
+	client.NewBrowser().ActingAs(&employee).Get(profile).AssertInertia("Organizations/Employee").AssertProp("admin", false)
+	client.NewBrowser().ActingAs(&coworker).Get(profile).AssertStatus(404)
+
+	salary := url.Values{"member_id": {fmt.Sprint(member.ID)}, "effective_from": {"2026-08"}, "currency": {"NPR"}, "base_salary": {"50000"}}
+	client.NewBrowser().ActingAs(&owner).Post(path+"/salaries?return_to="+url.QueryEscape(profile), salary).AssertRedirect(profile)
+	client.NewBrowser().ActingAs(&owner).Post(path+"/salaries?return_to="+url.QueryEscape("https://example.com/"), salary).AssertRedirect(path)
 }

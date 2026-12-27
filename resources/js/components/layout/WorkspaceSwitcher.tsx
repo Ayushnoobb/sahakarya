@@ -3,6 +3,8 @@ import { Menu } from '@base-ui/react/menu';
 import { CaretDown, Check, Key, Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { hueStyle } from '@/lib/people';
+import { caption, profileMenuItem, profilePopup, profilePositioner, teamInitial, workspaceName } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import type { Team, TeamPageProps } from '@/types/teams';
 
 export default function WorkspaceSwitcher({
@@ -38,13 +40,23 @@ export default function WorkspaceSwitcher({
 
     return (
         <Menu.Root>
-            <Menu.Trigger className="ts-header-switcher" aria-label="Workspace" disabled={switching}>
-                <span className="ts-team-initial" style={hueStyle(team?.name ?? '')} aria-hidden="true">
+            <Menu.Trigger
+                className="flex items-center gap-[9px] min-w-0 ml-0 py-[5px] pr-[10px] pl-[5px] border border-line rounded-full bg-surface text-left shadow-(--shadow-sm) cursor-pointer hover:border-tint-3 data-[popup-open]:border-tint-3 max-[860px]:flex-none max-[860px]:p-1 [&>svg]:shrink-0 [&>svg]:text-ink-4 max-[860px]:[&>svg]:hidden"
+                aria-label="Workspace"
+                disabled={switching}
+            >
+                <span
+                    className={cn(teamInitial, 'w-7 h-7 rounded-[50%] text-[13px]')}
+                    style={hueStyle(team?.name ?? '')}
+                    aria-hidden="true"
+                >
                     {team?.name.slice(0, 1).toUpperCase() ?? '+'}
                 </span>
-                <span className="ts-workspace-label">
-                    <span className="ts-caption">{noun === 'branch' ? 'Branch' : 'Team'}</span>
-                    <strong>
+                <span className="min-w-0 w-[132px] max-[860px]:hidden max-[760px]:flex-1">
+                    <span className={cn(caption, 'hidden overflow-hidden text-[10px] text-ellipsis whitespace-nowrap')}>
+                        {noun === 'branch' ? 'Branch' : 'Team'}
+                    </span>
+                    <strong className="block w-full p-0 overflow-hidden border-0 bg-transparent text-ink text-[13px] font-semibold text-ellipsis whitespace-nowrap appearance-none">
                         {switching
                             ? 'Switching…'
                             : (team?.name ?? (teams.length ? `Select a ${noun}` : 'No workspace yet'))}
@@ -53,8 +65,8 @@ export default function WorkspaceSwitcher({
                 <CaretDown size={14} aria-hidden="true" />
             </Menu.Trigger>
             <Menu.Portal>
-                <Menu.Positioner side="bottom" align="end" sideOffset={8} className="ts-profile-positioner">
-                    <Menu.Popup className="teamspace ts-profile-popup ts-workspace-popup">
+                <Menu.Positioner side="bottom" align="end" sideOffset={8} className={profilePositioner}>
+                    <Menu.Popup className={cn('teamspace', profilePopup, 'w-[280px]')}>
                         {teams.length > 0 ? (
                             groups.map((group) => (
                                 <Menu.RadioGroup
@@ -63,26 +75,33 @@ export default function WorkspaceSwitcher({
                                     onValueChange={selectWorkspace}
                                     disabled={switching}
                                     aria-label={group.label || 'Your teams'}
-                                    className="ts-workspace-options"
+                                    className="max-h-[min(320px,50vh)] overflow-y-auto"
                                 >
-                                    {group.label && <div className="sk-switcher-label">{group.label}</div>}
+                                    {group.label && (
+                                        <div className="pt-2 px-3 pb-1 text-ink-3 text-[11px] font-[650] tracking-[0.06em] uppercase">
+                                            {group.label}
+                                        </div>
+                                    )}
                                     {group.items.map((item) => (
                                         <Menu.RadioItem
                                             key={item.id}
                                             value={item.id}
                                             label={item.name}
                                             closeOnClick
-                                            className="ts-profile-menu-item"
+                                            className={cn(
+                                                profileMenuItem,
+                                                'data-[checked]:bg-tint data-[checked]:text-brand-ink data-[checked]:data-[highlighted]:bg-tint data-[checked]:data-[highlighted]:text-brand-ink',
+                                            )}
                                         >
                                             <span
-                                                className="ts-team-initial"
+                                                className={teamInitial}
                                                 style={hueStyle(item.name)}
                                                 aria-hidden="true"
                                             >
                                                 {item.name.slice(0, 1).toUpperCase()}
                                             </span>
-                                            <span className="ts-workspace-name">{item.name}</span>
-                                            <Menu.RadioItemIndicator>
+                                            <span className={workspaceName}>{item.name}</span>
+                                            <Menu.RadioItemIndicator className="data-[checked]:bg-tint data-[checked]:text-brand-ink">
                                                 <Check size={16} aria-hidden="true" />
                                             </Menu.RadioItemIndicator>
                                         </Menu.RadioItem>
@@ -90,29 +109,26 @@ export default function WorkspaceSwitcher({
                                 </Menu.RadioGroup>
                             ))
                         ) : (
-                            <p className="ts-workspace-empty">
+                            <p className="p-[10px] text-ink-3 text-[12px]">
                                 {inOrganization ? 'No branches yet.' : 'Create a team or join your teammates.'}
                             </p>
                         )}
-                        <Menu.Separator className="ts-profile-menu-separator" />
+                        <Menu.Separator className="h-px my-1 mx-[5px] bg-line" />
                         {inOrganization ? (
                             <>
                                 {(organization?.admin || !organization) && (
-                                    <Menu.LinkItem
-                                        render={<Link href="/organizations" />}
-                                        className="ts-profile-menu-item"
-                                    >
+                                    <Menu.LinkItem render={<Link href="/organizations" />} className={profileMenuItem}>
                                         <Plus size={18} aria-hidden="true" />
                                         {organization ? 'Add a branch' : 'Create your organization'}
                                     </Menu.LinkItem>
                                 )}
-                                <Menu.LinkItem render={<Link href="/teams/new" />} className="ts-profile-menu-item">
+                                <Menu.LinkItem render={<Link href="/teams/new" />} className={profileMenuItem}>
                                     <Key size={18} aria-hidden="true" />
                                     Join a branch with a code
                                 </Menu.LinkItem>
                             </>
                         ) : (
-                            <Menu.LinkItem render={<Link href="/teams/new" />} className="ts-profile-menu-item">
+                            <Menu.LinkItem render={<Link href="/teams/new" />} className={profileMenuItem}>
                                 <Plus size={18} aria-hidden="true" />
                                 Create or join a team
                             </Menu.LinkItem>

@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"app/actions"
@@ -102,6 +103,10 @@ func TestOverviewShowsMyDayToOrganizationEmployees(t *testing.T) {
 		if _, err := actions.JoinTeam(client.Context(), user.ID, team.Code); err != nil {
 			t.Fatal(err)
 		}
+	}
+	// Joining a branch enrols people as employees; someone whose HR access was revoked has no day card.
+	if _, err := model.Query[models.OrganizationMember]().WhereEq("user_id", guest.ID).Update(client.Context(), db.Values{"active": false}); err != nil {
+		t.Fatal(err)
 	}
 	path := fmt.Sprintf("/teams/%d/overview", team.ID)
 	staff := client.NewBrowser().ActingAs(&employee)

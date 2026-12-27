@@ -4,6 +4,8 @@ import AssigneeAvatar from './AssigneeAvatar';
 import DueBadge from './DueBadge';
 import TaskDiscussion from './TaskDiscussion';
 import TaskStatusControl from './TaskStatusControl';
+import { priority as priorityBadge, priorityLevel } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import type { Task } from './taskTypes';
 
 export default function TaskDetails({ task, base }: { task: Task; base: string }) {
@@ -14,11 +16,12 @@ export default function TaskDetails({ task, base }: { task: Task; base: string }
         if (new URLSearchParams(window.location.search).get('task') === String(task.id)) setDiscussing(true);
     }, [task.id]);
     return (
-        <div className="ts-task-details">
+        <div className="mt-[10px]">
             {!!task.images?.length && (
-                <div className="ts-task-images">
+                <div className="mb-3 flex flex-wrap gap-2">
                     {task.images.map((image, index) => (
                         <a
+                            className="group/picture"
                             key={image.id}
                             href={`${base}/tasks/${task.id}/images/${image.id}`}
                             target="_blank"
@@ -26,6 +29,7 @@ export default function TaskDetails({ task, base }: { task: Task; base: string }
                             aria-label={`Open picture ${index + 1} for ${task.title}`}
                         >
                             <img
+                                className="h-[46px] w-[60px] rounded-[8px] border border-line object-cover transition-[transform] duration-150 ease-[ease] group-hover/picture:[transform:scale(1.05)]"
                                 loading="lazy"
                                 src={`${base}/tasks/${task.id}/images/${image.id}`}
                                 alt={`Attachment ${index + 1} for ${task.title}`}
@@ -34,9 +38,9 @@ export default function TaskDetails({ task, base }: { task: Task; base: string }
                     ))}
                 </div>
             )}
-            <div className="ts-task-meta">
+            <div className="flex min-h-[26px] flex-wrap items-center gap-[6px] text-[11px] text-ink-3">
                 <TaskStatusControl task={task} base={base} />
-                <span className={`ts-priority ts-priority-${priority}`}>
+                <span className={cn(priorityBadge, priorityLevel[priority])}>
                     <Flag size={12} weight="fill" aria-hidden="true" />
                     {priority}
                 </span>
@@ -44,7 +48,7 @@ export default function TaskDetails({ task, base }: { task: Task; base: string }
                 {task.assignee && <AssigneeAvatar name={task.assignee.name} photoUrl={task.assignee.avatar_url} />}
                 <button
                     type="button"
-                    className="sk-discuss"
+                    className="inline-flex items-center gap-[5px] rounded-full bg-surface-2 px-[9px] py-[3px] text-ink-2 transition-[background,color] duration-150 ease-[ease] hover:bg-ink hover:text-surface"
                     aria-label={`Open discussion for ${task.title}`}
                     onClick={() => setDiscussing(true)}
                 >

@@ -5,6 +5,18 @@ import { ClockCounterClockwise, DownloadSimple, Paperclip, PaperPlaneTilt, Trash
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '@/components/ui/Avatar';
 import { timeAgo } from '@/lib/dates';
+import {
+    button,
+    buttonPrimary,
+    caption,
+    errorText,
+    file as fileChip,
+    fileAdd,
+    iconButton,
+    modalBackdrop,
+    modalHeading,
+} from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import type { TeamPageProps } from '@/types/teams';
 import type { Task } from './taskTypes';
 
@@ -12,6 +24,11 @@ type Person = { id: number; name: string };
 type Comment = { id: number; user_id: number; body: string; created_at: string; user?: Person };
 type Activity = { id: number; kind: string; detail: string; created_at: string; user?: Person };
 type TaskFile = { id: number; name: string; size: number; created_at: string };
+const stamp = 'text-[11.5px] text-ink-4';
+const note = 'm-auto text-center text-[13.5px] text-ink-3';
+const key =
+    'inline-grid min-w-5 place-items-center rounded-[5px] border border-b-2 border-line-strong bg-surface px-[5px] py-px font-mono text-[10.5px] leading-[1.5] text-ink-3';
+
 type Entry =
     | { type: 'comment'; at: string; key: string; comment: Comment }
     | { type: 'activity'; at: string; key: string; activity: Activity };
@@ -136,21 +153,29 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
             }}
         >
             <Dialog.Portal>
-                <Dialog.Backdrop className="ts-modal-backdrop" />
-                <Dialog.Popup className="teamspace sk-discussion" initialFocus={input}>
-                    <header className="ts-modal-heading">
+                <Dialog.Backdrop className={modalBackdrop} />
+                <Dialog.Popup
+                    className="teamspace fixed top-0 right-0 z-[45] flex h-dvh w-[min(520px,100vw)] animate-[sk-drawer_0.26s_var(--ease-out)] flex-col border-l border-line bg-surface shadow-(--shadow-lg) max-[760px]:border-l-0"
+                    initialFocus={input}
+                >
+                    <header
+                        className={cn(
+                            modalHeading,
+                            'border-b border-line px-6 pt-[22px] pb-4 [&_h2]:text-[18px] [&_h2]:leading-[1.25]',
+                        )}
+                    >
                         <div>
                             <Dialog.Title>{task.title}</Dialog.Title>
                             <Dialog.Description>Comments, files and history for this task.</Dialog.Description>
                         </div>
-                        <Dialog.Close className="ts-icon-button" aria-label="Close discussion">
+                        <Dialog.Close className={iconButton} aria-label="Close discussion">
                             <X size={20} />
                         </Dialog.Close>
                     </header>
 
-                    <section className="sk-discussion-files" aria-label="Files">
+                    <section className="flex flex-wrap gap-2 border-b border-line px-6 py-[14px]" aria-label="Files">
                         {files.map((file) => (
-                            <span key={file.id} className="sk-file">
+                            <span key={file.id} className={fileChip}>
                                 <a href={`${root}/files/${file.id}`} download>
                                     <DownloadSimple size={15} aria-hidden="true" />
                                     <b>{file.name}</b>
@@ -167,11 +192,11 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
                                 )}
                             </span>
                         ))}
-                        {readOnly && !files.length && <span className="ts-caption">No files attached.</span>}
+                        {readOnly && !files.length && <span className={caption}>No files attached.</span>}
                         <button
                             type="button"
                             hidden={readOnly}
-                            className="sk-file is-add"
+                            className={cn(fileChip, fileAdd)}
                             disabled={busy}
                             onClick={() => picker.current?.click()}
                         >
@@ -187,24 +212,29 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
                         />
                     </section>
 
-                    <ol className="sk-timeline" aria-label="Discussion" aria-busy={loading}>
-                        {loading && <li className="sk-timeline-note">Loading…</li>}
+                    <ol
+                        className="m-0 flex min-h-0 flex-1 list-none flex-col gap-4 overflow-y-auto px-6 py-5"
+                        aria-label="Discussion"
+                        aria-busy={loading}
+                    >
+                        {loading && <li className={note}>Loading…</li>}
                         {!loading && !entries.length && (
-                            <li className="sk-timeline-note">No comments yet. Start the discussion below.</li>
+                            <li className={note}>No comments yet. Start the discussion below.</li>
                         )}
                         {entries.map((entry) =>
                             entry.type === 'comment' ? (
-                                <li key={entry.key} className="sk-comment">
+                                <li key={entry.key} className="flex gap-[11px]">
                                     <Avatar name={entry.comment.user?.name ?? 'Someone'} size="sm" />
-                                    <div>
-                                        <header>
+                                    <div className="min-w-0 flex-1 rounded-[4px_16px_16px] bg-surface-2 px-[14px] pt-[10px] pb-3">
+                                        <header className="flex items-baseline gap-2 text-[13px]">
                                             <strong>{entry.comment.user?.name ?? 'Someone'}</strong>
-                                            <time dateTime={entry.at} suppressHydrationWarning>
+                                            <time className={stamp} dateTime={entry.at} suppressHydrationWarning>
                                                 {timeAgo(entry.at)}
                                             </time>
                                             {entry.comment.user_id === auth?.id && (
                                                 <button
                                                     type="button"
+                                                    className="ml-auto text-ink-4 hover:text-danger-ink"
                                                     aria-label="Delete comment"
                                                     onClick={() => removeComment(entry.comment)}
                                                 >
@@ -212,16 +242,25 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
                                                 </button>
                                             )}
                                         </header>
-                                        <p>{withMentions(entry.comment.body, people)}</p>
+                                        <p className="mt-1 text-[14px] leading-[1.5] [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">
+                                            {withMentions(entry.comment.body, people)}
+                                        </p>
                                     </div>
                                 </li>
                             ) : (
-                                <li key={entry.key} className="sk-activity">
-                                    <ClockCounterClockwise size={14} aria-hidden="true" />
-                                    <span>
-                                        <b>{entry.activity.user?.name ?? 'Someone'}</b> {entry.activity.detail}
+                                <li key={entry.key} className="flex items-baseline gap-2 pl-2 text-[12.5px] text-ink-3">
+                                    <ClockCounterClockwise
+                                        size={14}
+                                        className="shrink-0 self-center"
+                                        aria-hidden="true"
+                                    />
+                                    <span className="min-w-0 flex-1">
+                                        <b className="font-semibold text-ink-2">
+                                            {entry.activity.user?.name ?? 'Someone'}
+                                        </b>{' '}
+                                        {entry.activity.detail}
                                     </span>
-                                    <time dateTime={entry.at} suppressHydrationWarning>
+                                    <time className={stamp} dateTime={entry.at} suppressHydrationWarning>
                                         {timeAgo(entry.at)}
                                     </time>
                                 </li>
@@ -229,12 +268,22 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
                         )}
                     </ol>
 
-                    <footer className="sk-discussion-composer" hidden={readOnly}>
+                    <footer className="relative border-t border-line px-6 pt-[14px] pb-[18px]" hidden={readOnly}>
                         {suggestions.length > 0 && (
-                            <ul className="sk-mentions" aria-label="Mention a teammate">
-                                {suggestions.map((person) => (
+                            <ul
+                                className="absolute bottom-[calc(100%-8px)] left-6 m-0 w-[250px] list-none rounded-[14px] border border-line bg-surface p-[6px] shadow-(--shadow-lg)"
+                                aria-label="Mention a teammate"
+                            >
+                                {suggestions.map((person, index) => (
                                     <li key={person.id}>
-                                        <button type="button" onClick={() => pick(person.name)}>
+                                        <button
+                                            type="button"
+                                            className={cn(
+                                                'flex w-full items-center gap-[9px] rounded-[9px] px-[9px] py-[7px] text-left text-[13.5px] font-[550] hover:bg-surface-2',
+                                                index === 0 && 'bg-surface-2',
+                                            )}
+                                            onClick={() => pick(person.name)}
+                                        >
                                             <Avatar name={person.name} size="sm" /> {person.name}
                                         </button>
                                     </li>
@@ -242,6 +291,7 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
                             </ul>
                         )}
                         <textarea
+                            className="w-full resize-none rounded-[14px] border border-line bg-surface-2 px-[13px] py-[11px] text-[14px] text-ink placeholder:text-ink-4 focus:border-ink-3 focus:bg-surface"
                             ref={input}
                             rows={2}
                             maxLength={4000}
@@ -260,13 +310,13 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
                                 }
                             }}
                         />
-                        <div>
-                            <span className="ts-caption">
-                                <kbd>⌘</kbd> + <kbd>Enter</kbd> to post
+                        <div className="mt-[10px] flex items-center justify-between gap-3">
+                            <span className={caption}>
+                                <kbd className={key}>⌘</kbd> + <kbd className={key}>Enter</kbd> to post
                             </span>
                             <button
                                 type="button"
-                                className="ts-button ts-primary"
+                                className={cn(button, buttonPrimary)}
                                 disabled={busy || !body.trim()}
                                 onClick={() => void send()}
                             >
@@ -274,7 +324,7 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
                             </button>
                         </div>
                         {error && (
-                            <p className="ts-error" role="alert">
+                            <p className={errorText} role="alert">
                                 {error}
                             </p>
                         )}
@@ -300,7 +350,18 @@ function withMentions(body: string, people: Person[]) {
     const names = people.map((person) => person.name).sort((a, b) => b.length - a.length);
     if (!names.length) return body;
     const pattern = new RegExp(`(@(?:${names.map(escape).join('|')}))`, 'gi');
-    return body.split(pattern).map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : part));
+    return body.split(pattern).map((part, index) =>
+        index % 2 ? (
+            <mark
+                key={index}
+                className="rounded-[6px] bg-[color-mix(in_srgb,var(--brand)_18%,transparent)] px-[5px] py-px font-semibold text-brand-ink"
+            >
+                {part}
+            </mark>
+        ) : (
+            part
+        ),
+    );
 }
 
 function escape(value: string) {

@@ -15,15 +15,20 @@ import (
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
+	"net/http"
 	"time"
 )
 
 type NewInvitation struct {
 	Email string `json:"email" transform:"lowercase"`
+	Role  string `json:"role"`
 }
 
 func (f *NewInvitation) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)))
+	return validation.For(f,
+		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)),
+		rule.Field(&f.Role, rule.In(models.TeamAdmin, models.TeamMember, models.TeamGuest)),
+	)
 }
 
 func Store(r *web.Request) *web.Response {
@@ -65,8 +70,19 @@ func Store(r *web.Request) *web.Response {
 		if err != nil && !db.IsNotFound(err) {
 			return err
 		}
+		role := input.Role
+		if role == "" {
+			role = invitation.Role
+		}
+		if role == "" {
+			role = models.TeamMember
+		}
+		if role == models.TeamAdmin && team.OwnerID != models.CurrentUser(r).ID {
+			return &web.Error{Status: http.StatusForbidden}
+		}
 		token, digest := actions.NewInvitationToken()
 		invitation.TeamID, invitation.Email, invitation.TokenHash = team.ID, input.Email, digest
+		invitation.Role = role
 		invitation.ExpiresAt, invitation.AcceptedAt = date.Now(ctx).Add(7*24*time.Hour), nil
 		if invitation.ID == 0 {
 			err = model.Create(ctx, &invitation)

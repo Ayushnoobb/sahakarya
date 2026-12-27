@@ -2,6 +2,8 @@ import { Form, Head, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Buildings, Key, Check } from '@phosphor-icons/react';
 import TeamLayout from '@/layouts/TeamLayout';
+import { button, buttonPrimary, errorText, field, onboardingForm, pageHeading } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import type { Organization, TeamPageProps } from '@/types/teams';
 
 export default function CreateTeam({
@@ -32,10 +34,12 @@ export default function CreateTeam({
     return (
         <TeamLayout>
             <Head title={`Add a ${noun} · Sahakarya`} />
-            <div className="ts-onboarding">
-                <div className="ts-page-heading">
+            <div className="max-w-[620px] my-10 mx-auto max-[760px]:my-[10px] max-[760px]:mx-0">
+                <div className={cn(pageHeading, 'mb-[30px] max-[760px]:block')}>
                     <div>
-                        <h1>{inOrganization ? 'A space for each branch.' : 'A space for your team.'}</h1>
+                        <h1 className="m-0 font-sans text-[30px] font-[650] tracking-[-0.035em] leading-[1.15] [overflow-wrap:anywhere]">
+                            {inOrganization ? 'A space for each branch.' : 'A space for your team.'}
+                        </h1>
                         <p>
                             {inOrganization
                                 ? 'Add a branch to your organization, or join one you were given a code for.'
@@ -43,7 +47,11 @@ export default function CreateTeam({
                         </p>
                     </div>
                 </div>
-                <div className="ts-choice-group" role="group" aria-label={`Choose how to add a ${noun}`}>
+                <div
+                    className="grid grid-cols-[1fr_1fr] gap-[14px] max-[380px]:grid-cols-[1fr]"
+                    role="group"
+                    aria-label={`Choose how to add a ${noun}`}
+                >
                     {choices
                         .filter((choice) => canCreate || choice.value === 'join')
                         .map(({ value, icon: Icon, title, detail }) => (
@@ -51,16 +59,29 @@ export default function CreateTeam({
                                 key={value}
                                 aria-pressed={mode === value}
                                 onClick={() => setMode(value)}
-                                className={`ts-choice ${mode === value ? 'is-selected' : ''}`}
+                                className={cn(
+                                    'relative p-[22px] border-[1.5px] border-line rounded-[16px] bg-surface text-left [transition:border-color_0.15s,transform_0.2s_var(--ease-out),box-shadow_0.2s] hover:[transform:translateY(-2px)] max-[760px]:p-[18px]',
+                                    mode === value
+                                        ? 'border-brand bg-tint shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_18%,transparent)]'
+                                        : 'shadow-(--shadow-sm) hover:shadow-(--shadow-md)',
+                                )}
                             >
-                                <Icon size={25} />
-                                <strong>{title}</strong>
-                                <span>{detail}</span>
-                                {mode === value && <Check size={16} className="ts-choice-check" />}
+                                <Icon
+                                    size={25}
+                                    className={cn(
+                                        'mb-5 max-[380px]:mb-[10px]',
+                                        mode === value ? 'text-brand' : 'text-ink-3',
+                                    )}
+                                />
+                                <strong className="block text-[15px] font-semibold">{title}</strong>
+                                <span className="block mt-[5px] text-ink-3 text-[13px]">{detail}</span>
+                                {mode === value && (
+                                    <Check size={16} className="absolute top-[22px] right-5 text-brand" />
+                                )}
                             </button>
                         ))}
                 </div>
-                <section className="ts-onboarding-form" key={mode}>
+                <section className={onboardingForm} key={mode}>
                     <h2>{mode === 'create' ? `What’s the ${noun} called?` : `Enter the ${noun} code`}</h2>
                     <p>
                         {mode === 'create'
@@ -75,7 +96,7 @@ export default function CreateTeam({
                                 {mode === 'create' && organization && (
                                     <input type="hidden" name="organization_id" value={organization.id} />
                                 )}
-                                <label className="ts-field">
+                                <label className={field}>
                                     <span>{mode === 'create' ? `${capital(noun)} name` : `${capital(noun)} code`}</span>
                                     <input
                                         name={mode === 'create' ? 'name' : 'code'}
@@ -94,11 +115,14 @@ export default function CreateTeam({
                                     />
                                 </label>
                                 {(errors.name || errors.code) && (
-                                    <p id="team-input-error" role="alert" className="ts-error">
+                                    <p id="team-input-error" role="alert" className={errorText}>
                                         {errors.name || errors.code}
                                     </p>
                                 )}
-                                <button disabled={processing} className="ts-button ts-primary">
+                                <button
+                                    disabled={processing}
+                                    className={cn(button, buttonPrimary, 'mt-[22px] min-w-[120px]')}
+                                >
                                     {processing
                                         ? 'Please wait…'
                                         : mode === 'create'

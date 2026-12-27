@@ -1,5 +1,16 @@
 import { Form } from '@inertiajs/react';
 import FormModal from '@/components/ui/FormModal';
+import {
+    button,
+    buttonPrimary,
+    errorText,
+    field,
+    projectForm,
+    projectFormActions,
+    projectFormActionsInModal,
+    projectFormInModal,
+} from '@/lib/ui';
+import { cn } from '@/lib/utils';
 
 export default function CreateProjectForm({
     teamId,
@@ -17,10 +28,15 @@ export default function CreateProjectForm({
             description={`Shared with members of ${teamName}.`}
             onClose={onClose}
         >
-            <Form action={`/teams/${teamId}/projects`} method="post" onSuccess={onClose} className="ts-project-form">
+            <Form
+                action={`/teams/${teamId}/projects`}
+                method="post"
+                onSuccess={onClose}
+                className={cn(projectForm, projectFormInModal)}
+            >
                 {({ errors, processing }) => (
                     <>
-                        <label className="ts-field">
+                        <label className={field}>
                             <span>Project name</span>
                             <input
                                 autoFocus
@@ -33,13 +49,13 @@ export default function CreateProjectForm({
                             />
                         </label>
                         {errors.name && (
-                            <p className="ts-error" id="project-name-error" role="alert">
+                            <p className={errorText} id="project-name-error" role="alert">
                                 {errors.name}
                             </p>
                         )}
-                        <label className="ts-field">
+                        <label className={field}>
                             <span>
-                                Description <span className="ts-optional">(optional)</span>
+                                Description <span className="font-normal text-ink-3">(optional)</span>
                             </span>
                             <textarea
                                 name="description"
@@ -51,15 +67,15 @@ export default function CreateProjectForm({
                             />
                         </label>
                         {errors.description && (
-                            <p className="ts-error" id="project-description-error" role="alert">
+                            <p className={errorText} id="project-description-error" role="alert">
                                 {errors.description}
                             </p>
                         )}
-                        <div className="ts-project-form-actions">
-                            <button type="submit" className="ts-button ts-primary" disabled={processing}>
+                        <div className={cn(projectFormActions, projectFormActionsInModal)}>
+                            <button type="submit" className={cn(button, buttonPrimary)} disabled={processing}>
                                 {processing ? 'Creating…' : 'Create project'}
                             </button>
-                            <button type="button" className="ts-button" onClick={onClose} disabled={processing}>
+                            <button type="button" className={button} onClick={onClose} disabled={processing}>
                                 Cancel
                             </button>
                         </div>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from '@phosphor-icons/react';
+import { caption, errorText, field } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 
 export default function TaskPictureInput({ disabled }: { disabled: boolean }) {
     const input = useRef<HTMLInputElement>(null);
@@ -18,10 +20,10 @@ export default function TaskPictureInput({ disabled }: { disabled: boolean }) {
         setFiles(next);
     }
     return (
-        <div className="ts-picture-field">
-            <label className="ts-field">
+        <div>
+            <label className={field}>
                 <span>
-                    Pictures <span className="ts-optional">(optional)</span>
+                    Pictures <span className="font-normal text-ink-3">(optional)</span>
                 </span>
                 <input
                     ref={input}
@@ -50,20 +52,25 @@ export default function TaskPictureInput({ disabled }: { disabled: boolean }) {
                     }}
                 />
             </label>
-            <p className="ts-caption" id="picture-help">
+            <p className={cn(caption, 'mt-2')} id="picture-help">
                 Up to 5 pictures · JPG, PNG or WebP · 5 MB each
             </p>
             {error && (
-                <p className="ts-error" role="alert">
+                <p className={errorText} role="alert">
                     {error}
                 </p>
             )}
-            <div className="ts-picture-previews">
+            <div className="mt-3 flex flex-wrap gap-2">
                 {files.map((file, index) => (
-                    <div key={`${file.name}-${index}`}>
-                        <img src={previews[index]} alt={file.name} />
+                    <div key={`${file.name}-${index}`} className="relative">
+                        <img
+                            className="h-16 w-[72px] rounded-[8px] border border-line object-cover"
+                            src={previews[index]}
+                            alt={file.name}
+                        />
                         <button
                             type="button"
+                            className="absolute -top-1 -right-1 rounded-full border border-line-strong bg-surface p-[3px] text-ink-2"
                             disabled={disabled}
                             aria-label={`Remove ${file.name}`}
                             onClick={() => update(files.filter((_, i) => i !== index))}

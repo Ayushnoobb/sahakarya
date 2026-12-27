@@ -1,12 +1,14 @@
 import type { OrderMove } from './useProjectOrder';
 
 type Point = { x: number; y: number };
+const dragging = ['cursor-grabbing!', 'select-none!', '[&_*]:cursor-grabbing!', '[&_*]:select-none!'];
 export function startDragPreview(source: HTMLElement, kind: OrderMove['kind'], point: Point) {
     const rect = source.getBoundingClientRect();
     const offset = { x: point.x - rect.left, y: point.y - rect.top };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const overlay = document.createElement('div');
-    overlay.className = 'teamspace ts-drag-overlay';
+    overlay.className =
+        'teamspace pointer-events-none fixed top-0 left-0 z-100 max-h-[80vh] rotate-[1.5deg] overflow-hidden rounded-[14px] bg-transparent shadow-(--shadow-lg) will-change-transform [&>*]:opacity-[0.97]';
     overlay.setAttribute('aria-hidden', 'true');
     overlay.inert = true;
     const clone = source.cloneNode(true) as HTMLElement;
@@ -18,7 +20,7 @@ export function startDragPreview(source: HTMLElement, kind: OrderMove['kind'], p
     overlay.append(clone);
     document.body.append(overlay);
     const placeholder = document.createElement(source.tagName === 'LI' ? 'li' : 'div');
-    placeholder.className = `ts-drag-placeholder ${kind === 'category' ? 'ts-column-placeholder' : ''}`;
+    placeholder.className = `list-none rounded-[12px] border-2 border-dashed border-[color-mix(in_srgb,var(--category-color,var(--brand))_60%,var(--surface))] bg-[color-mix(in_srgb,var(--category-color,var(--brand))_10%,var(--surface))] ${kind === 'category' ? 'mb-0 flex-[0_0_auto]' : 'mb-[10px] shrink-0'}`;
     placeholder.dataset.dragPlaceholder = 'true';
     placeholder.style.height = `${rect.height}px`;
     placeholder.style.width = `${rect.width}px`;
@@ -26,7 +28,7 @@ export function startDragPreview(source: HTMLElement, kind: OrderMove['kind'], p
     const display = source.style.display;
     source.before(placeholder);
     source.style.display = 'none';
-    document.body.classList.add('ts-drag-active');
+    document.body.classList.add(...dragging);
     const animations = new Set<Animation>();
     function follow(next: Point) {
         overlay.style.transform = `translate3d(${next.x - offset.x}px, ${next.y - offset.y}px, 0)`;
@@ -35,7 +37,7 @@ export function startDragPreview(source: HTMLElement, kind: OrderMove['kind'], p
     function place(move: OrderMove) {
         const parent =
             kind === 'category'
-                ? source.closest('.ts-task-board')
+                ? source.closest('[data-task-board]')
                 : (source.closest('[data-task-list]') ??
                   document.querySelector(`[data-category-column="${move.category_id ?? ''}"]`));
         if (!parent) return;
@@ -49,15 +51,15 @@ export function startDragPreview(source: HTMLElement, kind: OrderMove['kind'], p
                   );
         const end =
             kind === 'category'
-                ? parent.querySelector('.ts-add-category-column')
-                : parent.querySelector('.ts-task-column-empty, .sk-column-add');
+                ? parent.querySelector('[data-add-category]')
+                : parent.querySelector('[data-column-end]');
         const anchor = before ?? end;
         if (placeholder.parentElement === parent && placeholder.nextElementSibling === anchor) return;
         animations.forEach((animation) => animation.finish());
         animations.clear();
         const elements = Array.from(
             document.querySelectorAll<HTMLElement>(
-                kind === 'category' ? '[data-category-column], .ts-add-category-column' : '[data-task-id]',
+                kind === 'category' ? '[data-category-column], [data-add-category]' : '[data-task-id]',
             ),
         ).filter((element) => element !== source);
         const previous = new Map(elements.map((element) => [element, element.getBoundingClientRect()]));
@@ -82,7 +84,7 @@ export function startDragPreview(source: HTMLElement, kind: OrderMove['kind'], p
         source.style.display = display;
         placeholder.remove();
         overlay.remove();
-        document.body.classList.remove('ts-drag-active');
+        document.body.classList.remove(...dragging);
     }
     return { follow, place, dispose };
 }

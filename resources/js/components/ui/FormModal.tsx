@@ -1,6 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from '@phosphor-icons/react';
 import { useState, type ReactNode } from 'react';
+import { iconButton, modalBackdrop, modalHeading } from '@/lib/ui';
 
 export default function FormModal({
     id,
@@ -26,19 +27,19 @@ export default function FormModal({
             }}
         >
             <Dialog.Portal>
-                <Dialog.Backdrop className="ts-modal-backdrop" />
+                <Dialog.Backdrop className={modalBackdrop} />
                 <Dialog.Popup
                     id={id}
-                    className="teamspace ts-form-modal"
+                    className="teamspace ts-form-modal fixed top-1/2 left-1/2 z-[45] w-[min(520px,calc(100vw-32px))] max-h-[calc(100dvh-32px)] overflow-y-auto p-[26px] border border-line rounded-[20px] bg-surface shadow-(--shadow-lg) [transform:translate(-50%,-50%)] animate-[sk-modal_0.22s_var(--ease-out)] has-[.modal-wide,.sk-hr-dialog-form.is-wide]:w-[min(760px,calc(100vw-32px))]"
                     finalFocus={() => returnFocus}
                     initialFocus={() => document.querySelector<HTMLElement>(`#${id} input:not([type=hidden])`)}
                 >
-                    <div className="ts-modal-heading">
+                    <div className={modalHeading}>
                         <div>
                             <Dialog.Title>{title}</Dialog.Title>
                             <Dialog.Description>{description}</Dialog.Description>
                         </div>
-                        <Dialog.Close className="ts-icon-button" aria-label={`Close ${title.toLowerCase()}`}>
+                        <Dialog.Close className={iconButton} aria-label={`Close ${title.toLowerCase()}`}>
                             <X size={20} />
                         </Dialog.Close>
                     </div>

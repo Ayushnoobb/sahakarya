@@ -1,5 +1,23 @@
 import { Plus } from '@phosphor-icons/react';
-import { EmployeeField, Field, FormDialog, HRForm, SectionHead, type Member } from './HRForm';
+import {
+    actions,
+    badge,
+    card,
+    cardEmptyNote,
+    chip,
+    chipName,
+    chips,
+    EmployeeField,
+    Field,
+    FormDialog,
+    HRForm,
+    SectionHead,
+    summaryLink,
+    who,
+    whoDetail,
+    type Member,
+} from './HRForm';
+import { cn } from '@/lib/utils';
 import { today } from './format';
 
 export type Shift = { id: number; name: string; starts_at: string; ends_at: string };
@@ -28,30 +46,49 @@ export function Schedule({
     const canSchedule = admin && shifts.length > 0 && members.some((member) => member.active);
 
     const renderDay = (day: string) => (
-        <div key={day} className={`sk-roster-day${day === now ? ' is-today' : ''}`}>
-            <time dateTime={day}>
-                <b>{Number(day.slice(8, 10))}</b>
+        <div
+            key={day}
+            className="grid grid-cols-[76px_minmax(0,1fr)] gap-4 border-t border-line py-[14px] max-[640px]:grid-cols-[1fr] max-[640px]:gap-2"
+        >
+            <time
+                dateTime={day}
+                className={cn(
+                    'flex flex-col text-[12px] font-semibold text-ink-3 max-[640px]:flex-row max-[640px]:items-baseline max-[640px]:gap-[6px]',
+                    day === now && 'text-brand',
+                )}
+            >
+                <b
+                    className={cn(
+                        'text-[26px] leading-none font-[650] tracking-[-0.04em] text-ink',
+                        day === now && 'text-brand',
+                    )}
+                >
+                    {Number(day.slice(8, 10))}
+                </b>
                 {day === now ? 'Today' : dayLabel(day)}
             </time>
-            <ul>
+            <ul className="m-0 list-none p-0">
                 {roster
                     .filter((entry) => entry.work_date === day)
                     .map((entry) => {
                         const shift = shiftsById.get(entry.shift_id);
                         return (
-                            <li key={entry.id}>
-                                <span className="sk-roster-who">
+                            <li
+                                key={entry.id}
+                                className="m-0 mb-2 flex flex-wrap items-center gap-3 rounded-[14px] border-0 bg-surface-2 px-[14px] py-3 text-[14px] leading-[1.5]"
+                            >
+                                <span className={who}>
                                     <strong>{employeeName(entry.member_id)}</strong>
-                                    <small>
+                                    <small className={whoDetail}>
                                         {shift?.name}
                                         {shift && ` · ${shift.starts_at}–${shift.ends_at}`}
                                     </small>
                                 </span>
-                                <span className={`sk-hr-badge${entry.published ? ' is-good' : ' is-draft'}`}>
+                                <span className={badge(entry.published ? 'good' : 'draft')}>
                                     {entry.published ? 'Published' : 'Draft'}
                                 </span>
                                 {admin && (
-                                    <div className="sk-hr-actions">
+                                    <div className={actions}>
                                         {!entry.published && (
                                             <HRForm
                                                 action={base + '/roster/' + entry.id}
@@ -71,7 +108,7 @@ export function Schedule({
 
     return (
         <>
-            <section className="ts-onboarding-form">
+            <section className={card}>
                 <SectionHead
                     title="Roster"
                     hint={
@@ -113,25 +150,31 @@ export function Schedule({
                     )}
                 </SectionHead>
                 {admin && shifts.length === 0 && (
-                    <p className="sk-hr-empty">
+                    <p className={cardEmptyNote}>
                         Start by adding a shift template below, such as “Morning 09:00–17:00”. Then you can assign it to
                         people here.
                     </p>
                 )}
                 {shifts.length > 0 && upcoming.length === 0 && (
-                    <p className="sk-hr-empty">No upcoming shifts{admin ? ' scheduled yet.' : '.'}</p>
+                    <p className={cardEmptyNote}>No upcoming shifts{admin ? ' scheduled yet.' : '.'}</p>
                 )}
                 {upcoming.map(renderDay)}
                 {past.length > 0 && (
-                    <details className="sk-hr-more">
-                        <summary>
-                            Earlier shifts <span>{past.length}</span>
+                    <details className="mt-[10px]">
+                        <summary
+                            className={cn(
+                                summaryLink,
+                                'mt-[6px] inline-flex items-center gap-2 [details[open]>&]:mb-2',
+                            )}
+                        >
+                            Earlier shifts{' '}
+                            <span className="rounded-full bg-surface-2 px-2 py-px text-[11.5px]">{past.length}</span>
                         </summary>
                         {past.map(renderDay)}
                     </details>
                 )}
             </section>
-            <section className="ts-onboarding-form">
+            <section className={card}>
                 <SectionHead title="Shift templates" hint="Reusable working hours you assign on the roster.">
                     {admin && (
                         <FormDialog
@@ -157,11 +200,11 @@ export function Schedule({
                         </FormDialog>
                     )}
                 </SectionHead>
-                {shifts.length === 0 && <p className="sk-hr-empty">No shift templates yet.</p>}
-                <div className="sk-shift-chips">
+                {shifts.length === 0 && <p className={cardEmptyNote}>No shift templates yet.</p>}
+                <div className={chips}>
                     {shifts.map((shift) => (
-                        <span key={shift.id}>
-                            <b>{shift.name}</b>
+                        <span key={shift.id} className={chip}>
+                            <b className={chipName}>{shift.name}</b>
                             {shift.starts_at}–{shift.ends_at}
                         </span>
                     ))}

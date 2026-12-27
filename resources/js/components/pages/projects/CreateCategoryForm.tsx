@@ -1,6 +1,17 @@
 import { Form } from '@inertiajs/react';
 import type { Category } from './taskTypes';
 import FormModal from '@/components/ui/FormModal';
+import {
+    button,
+    buttonPrimary,
+    errorText,
+    field,
+    projectForm,
+    projectFormActions,
+    projectFormActionsInModal,
+    projectFormInModal,
+} from '@/lib/ui';
+import { cn } from '@/lib/utils';
 
 const colors = [
     { name: 'Gray', value: '#64748B' },
@@ -26,10 +37,15 @@ export default function CreateCategoryForm({
             description={category ? 'Update this column’s name and color.' : "Create a column on this project's board."}
             onClose={onClose}
         >
-            <Form action={action} method={category ? 'put' : 'post'} onSuccess={onClose} className="ts-project-form">
+            <Form
+                action={action}
+                method={category ? 'put' : 'post'}
+                onSuccess={onClose}
+                className={cn(projectForm, projectFormInModal)}
+            >
                 {({ errors, processing }) => (
                     <>
-                        <label className="ts-field">
+                        <label className={field}>
                             <span>Category name</span>
                             <input
                                 name="name"
@@ -42,37 +58,45 @@ export default function CreateCategoryForm({
                             />
                         </label>
                         {errors.name && (
-                            <p className="ts-error" id="category-name-error" role="alert">
+                            <p className={errorText} id="category-name-error" role="alert">
                                 {errors.name}
                             </p>
                         )}
-                        <fieldset className="ts-category-colors" disabled={processing}>
-                            <legend>Category color</legend>
-                            <div>
+                        <fieldset disabled={processing}>
+                            <legend className="mb-3 text-[13px] font-[550]">Category color</legend>
+                            <div className="flex gap-3">
                                 {colors.map((color) => (
-                                    <label key={color.value} title={color.name}>
+                                    <label
+                                        key={color.value}
+                                        title={color.name}
+                                        className="relative block h-8 w-8 cursor-pointer"
+                                    >
                                         <input
+                                            className="peer absolute inset-0 cursor-pointer opacity-0"
                                             type="radio"
                                             name="color"
                                             value={color.value}
                                             defaultChecked={color.value === (category?.color ?? '#6366F1')}
                                             aria-label={color.name}
                                         />
-                                        <span style={{ background: color.value }} />
+                                        <span
+                                            className="pointer-events-none block h-8 w-8 rounded-[50%] peer-checked:outline-2 peer-checked:outline-offset-[3px] peer-checked:outline-ink peer-checked:after:grid peer-checked:after:h-full peer-checked:after:place-items-center peer-checked:after:text-[18px] peer-checked:after:text-on-brand peer-checked:after:content-['✓'] peer-checked:after:[text-shadow:0_1px_2px_#0f172a80] peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brand peer-checked:peer-focus-visible:outline-ink"
+                                            style={{ background: color.value }}
+                                        />
                                     </label>
                                 ))}
                             </div>
                         </fieldset>
                         {errors.color && (
-                            <p className="ts-error" role="alert">
+                            <p className={errorText} role="alert">
                                 {errors.color}
                             </p>
                         )}
-                        <div className="ts-project-form-actions">
-                            <button type="submit" className="ts-button ts-primary" disabled={processing}>
+                        <div className={cn(projectFormActions, projectFormActionsInModal)}>
+                            <button type="submit" className={cn(button, buttonPrimary)} disabled={processing}>
                                 {processing ? 'Saving…' : category ? 'Save changes' : 'Create category'}
                             </button>
-                            <button type="button" className="ts-button" onClick={onClose} disabled={processing}>
+                            <button type="button" className={button} onClick={onClose} disabled={processing}>
                                 Cancel
                             </button>
                         </div>

@@ -9,6 +9,7 @@ import (
 	"app/models"
 	"app/tests"
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 )
 
 func TestPayrollCalculatesExactAmountsAndPublishesPrivatePDF(t *testing.T) {
@@ -78,4 +79,196 @@ func TestPayrollRejectsInvalidAmountsAndForeignEmployees(t *testing.T) {
 	form.Set("member_id", fmt.Sprint(foreign.ID))
 	admin.Post(path+"/payroll", form).AssertInvalid("member_id")
 	client.AssertDatabaseCount("hr_payroll_entries", 0)
+}
+
+func TestPayrollRunDraftsTheMonthFromEachEmployeesLastPayroll(t *testing.T) {
+	client := tests.New(t)
+	owner, path := createHRWorkspace(t, client)
+	employee, member := inviteHREmployee(t, client, owner, path)
+	_, unpaid := inviteHREmployee(t, client, owner, path)
+	admin := client.NewBrowser().ActingAs(&owner)
+	runs := path + "/payroll-runs"
+	admin.Post(path+"/payroll", url.Values{
+		"member_id": {fmt.Sprint(member.ID)}, "period": {"2026-11"}, "currency": {"USD"},
+		"base_pay": {"50000"}, "overtime_pay": {"4000"}, "allowances": {"3000"}, "bonuses": {"1000"},
+		"tax_withheld": {"1400"}, "employee_ssf": {"500"}, "employer_ssf": {"900"},
+	}).AssertRedirect(path)
+
+	client.NewBrowser().ActingAs(&employee).Post(runs, url.Values{"period": {"2026-12"}}).AssertStatus(403)
+	admin.From(path).Post(runs, url.Values{"period": {"2026-11"}}).AssertInvalid("period")
+	admin.Post(runs, url.Values{"period": {"2026-12"}}).AssertRedirect(path)
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{
+		"member_id": member.ID, "period": "2026-12", "currency": "USD", "base_pay": int64(5000000),
+		"allowances": int64(300000), "tax_withheld": int64(140000), "employee_ssf": int64(50000),
+		"employer_ssf": int64(90000), "overtime_pay": int64(0), "bonuses": int64(0), "published_at": nil,
+	})
+	client.AssertDatabaseMissing("hr_payroll_entries", db.Values{"member_id": unpaid.ID})
+	admin.From(path).Post(runs, url.Values{"period": {"2026-12"}}).AssertInvalid("period")
+	client.AssertDatabaseCount("hr_payroll_entries", 2)
+}
+
+func TestSalaryVersionsBreakDownPayAndFeedThePayrollRun(t *testing.T) {
+	client := tests.New(t)
+	owner, path := createHRWorkspace(t, client)
+	employee, member := inviteHREmployee(t, client, owner, path)
+	admin := client.NewBrowser().ActingAs(&owner)
+	staff := client.NewBrowser().ActingAs(&employee)
+	salaries := path + "/salaries"
+	form := url.Values{
+		"member_id": {fmt.Sprint(member.ID)}, "effective_from": {"2026-08"}, "currency": {"NPR"},
+		"base_salary": {"100000"}, "allowances": {"10000"}, "employee_ssf_rate": {"11"}, "employer_ssf_rate": {"20"},
+		"allowance_items[0][name]": {"Housing"}, "allowance_items[0][amount]": {"30000"},
+		"allowance_items[1][name]": {"Transport"}, "allowance_items[1][amount]": {"10000"},
+		"cit": {"5000"},
+	}
+	staff.Post(salaries, form).AssertStatus(403)
+	admin.From(path).Post(salaries, url.Values{"member_id": form["member_id"], "effective_from": {"2026-08"}, "currency": {"NPR"}, "base_salary": {"0"}}).AssertInvalid("base_salary")
+	admin.Post(salaries, form).AssertRedirect(path)
+
+	// Yearly: CTC 2,040,000 less 432,000 of SSF and CIT leaves 1,608,000 taxable.
+	// SSF waives the first band, so tax is 10% of 500,000 plus 20% of 108,000 = 71,600.
+	admin.Get(path).AssertProp("salaries.0.breakdown.gross", 15000000).
+		AssertProp("salaries.0.allowance_items.0.name", "Housing").
+		AssertProp("salaries.0.breakdown.ctc", 17000000).
+		AssertProp("salaries.0.breakdown.employee_ssf", 1100000).
+		AssertProp("salaries.0.breakdown.tax", 596667).
+		AssertProp("salaries.0.breakdown.net", 12803333).
+		AssertProp("payrollRules.fiscal_year", "2083/84")
+	staff.Get(path).AssertProp("salaries.0.breakdown.ctc", 17000000)
+
+	form.Set("effective_from", "2026-12")
+	form.Set("base_salary", "120000")
+	admin.Post(salaries, form).AssertRedirect(path)
+	client.AssertDatabaseCount("hr_salaries", 2)
+	admin.Post(path+"/payroll-runs", url.Values{"period": {"2026-11"}}).AssertRedirect(path)
+	admin.Post(path+"/payroll-runs", url.Values{"period": {"2026-12"}}).AssertRedirect(path)
+	admin.Get(path).AssertProp("payroll.0.allowance_items.1.name", "Transport")
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{
+		"member_id": member.ID, "period": "2026-11", "base_pay": int64(10000000), "allowances": int64(5000000),
+		"employee_ssf": int64(1100000), "employer_ssf": int64(2000000), "employee_cit": int64(500000), "tax_withheld": int64(596667),
+	})
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"member_id": member.ID, "period": "2026-12", "base_pay": int64(12000000)})
+
+	latest := findHRRecord[models.HRSalary](t, client, "effective_from", "2026-12")
+	staff.Delete(fmt.Sprintf("%s/%d", salaries, latest.ID)).AssertStatus(403)
+	admin.Delete(fmt.Sprintf("%s/%d", salaries, latest.ID)).AssertRedirect(path)
+	client.AssertDatabaseCount("hr_salaries", 1)
+}
+
+func TestPayrollRunCreatesDraftsForSelectedEmployeesWithOptionalBonus(t *testing.T) {
+	client := tests.New(t)
+	owner, path := createHRWorkspace(t, client)
+	_, selected := inviteHREmployee(t, client, owner, path)
+	_, omitted := inviteHREmployee(t, client, owner, path)
+	admin := client.NewBrowser().ActingAs(&owner)
+
+	for _, member := range []models.OrganizationMember{selected, omitted} {
+		admin.Post(path+"/salaries", url.Values{
+			"member_id": {fmt.Sprint(member.ID)}, "effective_from": {"2027-01"}, "currency": {"USD"},
+			"base_salary": {"1000"}, "allowances": {"200"}, "employer_pf_rate": {"10"},
+		}).AssertRedirect(path)
+	}
+	run := path + "/payroll-runs"
+	admin.From(path).Post(run, url.Values{"selection": {"selected"}, "period": {"2027-01"}}).AssertInvalid("member_ids")
+	for _, example := range []struct {
+		period, basis, value string
+		expected             int64
+	}{
+		{"2027-01", "basic", "10.01", 10010},
+		{"2027-02", "gross", "10", 12000},
+		{"2027-03", "ctc", "10", 13000},
+		{"2027-04", "custom", "25.50", 2550},
+	} {
+		admin.Post(run, url.Values{
+			"selection": {"selected"}, "member_ids[]": {fmt.Sprint(selected.ID)}, "period": {example.period},
+			"bonus_name": {"Performance bonus"}, "bonus_basis": {example.basis}, "bonus_value": {example.value},
+		}).AssertRedirect(path)
+		entry := findHRRecord[models.HRPayrollEntry](t, client, "period", example.period)
+		if entry.MemberID != selected.ID || entry.Bonuses != example.expected || len(entry.BonusItems.V) != 1 ||
+			entry.BonusItems.V[0].Name != "Performance bonus" || entry.BonusItems.V[0].Amount != example.expected {
+			t.Fatalf("unexpected payroll or bonus for %s: member=%d amount=%d items=%v", example.basis, entry.MemberID, entry.Bonuses, entry.BonusItems.V)
+		}
+	}
+	client.AssertDatabaseCount("hr_payroll_entries", 4)
+	admin.Post(run, url.Values{
+		"selection": {"selected"}, "member_ids[]": {fmt.Sprint(selected.ID), fmt.Sprint(omitted.ID)}, "period": {"2027-04"},
+	}).AssertRedirect(path)
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"member_id": omitted.ID, "period": "2027-04", "bonuses": 0})
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"member_id": selected.ID, "period": "2027-04", "bonuses": int64(2550)})
+
+	entries, err := model.Query[models.HRPayrollEntry]().WhereEq("period", "2027-04").OrderBy("id").Get(client.Context())
+	if err != nil || len(entries) != 2 {
+		t.Fatalf("expected two April drafts, got %d: %v", len(entries), err)
+	}
+	publish := path + "/payroll-publications"
+	admin.From(path).Post(publish, url.Values{"payroll_ids[]": {fmt.Sprint(entries[0].ID), "999999"}}).AssertInvalid("payroll_ids")
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"id": entries[0].ID, "published_at": nil})
+	admin.Post(publish, url.Values{"payroll_ids[]": {fmt.Sprint(entries[0].ID), fmt.Sprint(entries[1].ID)}}).AssertRedirect(path)
+	for _, entry := range entries {
+		published, err := model.Find[models.HRPayrollEntry](client.Context(), entry.ID)
+		if err != nil || published.PublishedAt == nil {
+			t.Fatalf("expected selected draft %d to be published: %v", entry.ID, err)
+		}
+	}
+}
+
+func TestPayrollEstimatesBonusTaxOnlyInTheBonusMonth(t *testing.T) {
+	client := tests.New(t)
+	owner, path := createHRWorkspace(t, client)
+	_, member := inviteHREmployee(t, client, owner, path)
+	admin := client.NewBrowser().ActingAs(&owner)
+	form := url.Values{
+		"member_id": {fmt.Sprint(member.ID)}, "period": {"2026-11"}, "currency": {"NPR"},
+		"base_pay": {"72000"}, "allowances": {"48000"}, "employee_ssf": {"7920"}, "employer_ssf": {"14400"},
+		"bonus_items[0][name]": {"Festival bonus"}, "bonus_items[0][amount]": {"72000"},
+	}
+	admin.Post(path+"/payroll", form).AssertRedirect(path)
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{
+		"member_id": member.ID, "period": "2026-11", "tax_withheld": int64(1007467),
+	})
+	entry := findHRRecord[models.HRPayrollEntry](t, client, "period", "2026-11")
+	payslip := fmt.Sprintf("%s/payroll/%d", path, entry.ID)
+	regenerate := payslip + "/regenerate"
+	form.Set("tax_withheld", "2874.67")
+	admin.Post(path+"/payroll", form).AssertRedirect(path)
+	admin.Post(regenerate, nil).AssertRedirect(path)
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{
+		"id": entry.ID, "bonuses": int64(7200000), "tax_withheld": int64(1007467),
+	})
+	admin.Patch(payslip, nil).AssertRedirect(path)
+	admin.From(path).Post(regenerate, nil).AssertInvalid("period")
+
+	run := path + "/payroll-runs"
+	selected := url.Values{"selection": {"selected"}, "member_ids[]": {fmt.Sprint(member.ID)}, "period": {"2026-12"}}
+	admin.Post(run, selected).AssertRedirect(path)
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{
+		"member_id": member.ID, "period": "2026-12", "tax_withheld": int64(287467),
+	})
+	selected.Set("period", "2027-01")
+	selected.Set("bonus_name", "Performance bonus")
+	selected.Set("bonus_basis", "custom")
+	selected.Set("bonus_value", "72000")
+	admin.Post(run, selected).AssertRedirect(path)
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{
+		"member_id": member.ID, "period": "2027-01", "tax_withheld": int64(1007467),
+	})
+	december := findHRRecord[models.HRPayrollEntry](t, client, "period", "2026-12")
+	january := findHRRecord[models.HRPayrollEntry](t, client, "period", "2027-01")
+	for _, draft := range []*models.HRPayrollEntry{&december, &january} {
+		draft.TaxWithheld = 0
+		if err := model.Save(client.Context(), draft); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bulk := path + "/payroll-regenerations"
+	admin.From(path).Post(bulk, url.Values{
+		"payroll_ids[]": {fmt.Sprint(december.ID), fmt.Sprint(entry.ID)},
+	}).AssertInvalid("period")
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"id": december.ID, "tax_withheld": 0})
+	admin.Post(bulk, url.Values{
+		"payroll_ids[]": {fmt.Sprint(december.ID), fmt.Sprint(january.ID)},
+	}).AssertRedirect(path)
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"id": december.ID, "tax_withheld": int64(287467)})
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"id": january.ID, "tax_withheld": int64(1007467)})
+
 }

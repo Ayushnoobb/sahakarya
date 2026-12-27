@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { MagnifyingGlass, Users } from '@phosphor-icons/react';
+import { button, caption, empty, listToolbar, search } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import PeopleTabs from './PeopleTabs';
 import MembersTable from './MembersTable';
 import InvitationsTable from './InvitationsTable';
-import type { Member, Invitation, PeopleTab } from './types';
+import type { Member, Invitation, PeopleTab, Staffing } from './types';
 
 type Props = {
     teamId: number;
@@ -11,9 +13,18 @@ type Props = {
     invitations: Invitation[];
     canInvite: boolean;
     canManageRoles?: boolean;
+    staffing?: Staffing;
     onInvite: () => void;
 };
-export default function PeopleDirectory({ teamId, members, invitations, canInvite, canManageRoles, onInvite }: Props) {
+export default function PeopleDirectory({
+    teamId,
+    members,
+    invitations,
+    canInvite,
+    canManageRoles,
+    staffing,
+    onInvite,
+}: Props) {
     const [query, setQuery] = useState('');
     const [tab, setTab] = useState<PeopleTab>('members');
     const visibleMembers = members.filter((member) =>
@@ -32,8 +43,8 @@ export default function PeopleDirectory({ teamId, members, invitations, canInvit
                 invitationCount={invitations.length}
             />
             <section id="people-list" role="tabpanel" aria-labelledby={`${tab}-tab`}>
-                <div className="ts-list-toolbar">
-                    <label className="ts-search">
+                <div className={listToolbar}>
+                    <label className={search}>
                         <MagnifyingGlass size={18} />
                         <input
                             aria-label={tab === 'members' ? 'Search members' : 'Search invitations'}
@@ -42,19 +53,28 @@ export default function PeopleDirectory({ teamId, members, invitations, canInvit
                             onChange={(event) => setQuery(event.target.value)}
                         />
                     </label>
-                    <span className="ts-caption">
+                    <span className={cn(caption, 'max-[760px]:text-[11px]')}>
                         {tab === 'members'
                             ? `${visibleMembers.length} ${visibleMembers.length === 1 ? 'person' : 'people'}`
                             : `${visibleInvitations.length} ${visibleInvitations.length === 1 ? 'invitation' : 'invitations'}`}
                     </span>
                 </div>
                 {tab === 'members' ? (
-                    <MembersTable members={visibleMembers} teamId={teamId} canManageRoles={canManageRoles} />
+                    <MembersTable
+                        members={visibleMembers}
+                        teamId={teamId}
+                        canManageRoles={canManageRoles}
+                        staffing={staffing}
+                    />
                 ) : (
-                    <InvitationsTable teamId={teamId} invitations={visibleInvitations} />
+                    <InvitationsTable
+                        teamId={teamId}
+                        invitations={visibleInvitations}
+                        canManageRoles={canManageRoles}
+                    />
                 )}
                 {(tab === 'members' ? visibleMembers.length === 0 : visibleInvitations.length === 0) && (
-                    <div className="ts-empty">
+                    <div className={empty}>
                         <Users size={28} />
                         <h2>{query ? 'No matches found' : 'No invitations waiting'}</h2>
                         <p>
@@ -63,7 +83,7 @@ export default function PeopleDirectory({ teamId, members, invitations, canInvit
                                 : 'Invite someone by email and their invitation will appear here.'}
                         </p>
                         {!query && canInvite && (
-                            <button className="ts-button" onClick={onInvite}>
+                            <button className={button} onClick={onInvite}>
                                 Invite a teammate
                             </button>
                         )}

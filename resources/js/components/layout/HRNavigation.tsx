@@ -4,12 +4,14 @@ import {
     CaretDown,
     Clock,
     Files,
+    HandCoins,
     IdentificationBadge,
     Money,
     Sun,
-    UsersThree,
 } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
+import { navItem, navItemActive, navItemIdle } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import type { TeamPageProps } from '@/types/teams';
 
 type Desk = NonNullable<TeamPageProps['hrDesk']>;
@@ -19,8 +21,8 @@ const sections = [
     { id: 'schedule', label: 'Schedule', icon: CalendarDots },
     { id: 'leave', label: 'Leave', icon: Sun },
     { id: 'payroll', label: 'Payroll', icon: Money },
+    { id: 'advances', label: 'Advances', icon: HandCoins },
     { id: 'documents', label: 'Documents', icon: Files },
-    { id: 'people', label: 'Employees', icon: UsersThree, adminOnly: true },
 ];
 
 export default function HRNavigation({ desk }: { desk: Desk }) {
@@ -37,50 +39,70 @@ export default function HRNavigation({ desk }: { desk: Desk }) {
     }, [url]);
 
     if (!desk.enabled && !desk.admin) return null;
-    const current = hash || (desk.admin ? 'people' : 'attendance');
+    const current = hash || 'attendance';
     return (
-        <div className="ts-project-navigation">
+        <div className="min-w-0 w-full">
             <button
                 type="button"
-                className="ts-project-nav-toggle"
+                className={cn(
+                    navItem,
+                    navItemIdle,
+                    'py-[9px] px-[14px] text-[13.5px] text-left cursor-pointer [&>span]:flex-1 [&>svg:last-child]:text-ink-4 [&>svg:last-child]:[transition:transform_0.18s_var(--ease-out)]',
+                )}
                 aria-expanded={expanded}
                 aria-controls="hr-navigation"
                 onClick={() => setExpanded(!expanded)}
             >
                 <IdentificationBadge size={18} />
                 <span>HR</span>
-                <CaretDown size={14} className={expanded ? '' : 'is-collapsed'} />
+                <CaretDown size={14} className={expanded ? '' : '[transform:rotate(-90deg)]'} />
             </button>
-            <ul id="hr-navigation" className="ts-project-nav-children" aria-label="HR" hidden={!expanded}>
+            <ul
+                id="hr-navigation"
+                className="list-none mt-[2px] mr-0 mb-[2px] ml-[19px] py-0 pr-0 pl-[9px] border-l border-line-strong max-h-none overflow-visible"
+                aria-label="HR"
+                hidden={!expanded}
+            >
                 {!desk.enabled && (
                     <li>
-                        <Link href={base} className={here ? 'is-active' : ''}>
-                            <IdentificationBadge size={15} aria-hidden="true" /> <span>Set up HR</span>
+                        <Link
+                            href={base}
+                            className={cn(
+                                navItem,
+                                'my-px py-[9px] px-[14px] text-[13px]',
+                                here ? navItemActive : navItemIdle,
+                            )}
+                        >
+                            <IdentificationBadge size={15} aria-hidden="true" />{' '}
+                            <span className="overflow-hidden text-ellipsis whitespace-nowrap">Set up HR</span>
                         </Link>
                     </li>
                 )}
                 {desk.enabled &&
-                    sections
-                        .filter((section) => desk.admin || !section.adminOnly)
-                        .map((section) => {
-                            const active = here && current === section.id;
-                            const content = (
-                                <>
-                                    <section.icon size={15} aria-hidden="true" /> <span>{section.label}</span>
-                                </>
-                            );
-                            const props = {
-                                href: `${base}#${section.id}`,
-                                className: active ? 'is-active' : '',
-                                'aria-current': active ? ('page' as const) : undefined,
-                            };
-                            return (
-                                <li key={section.id}>
-                                    {/* On the HR page a plain anchor only changes the hash, which the page listens for. */}
-                                    {here ? <a {...props}>{content}</a> : <Link {...props}>{content}</Link>}
-                                </li>
-                            );
-                        })}
+                    sections.map((section) => {
+                        const active = here && current === section.id;
+                        const content = (
+                            <>
+                                <section.icon size={15} aria-hidden="true" />{' '}
+                                <span className="overflow-hidden text-ellipsis whitespace-nowrap">{section.label}</span>
+                            </>
+                        );
+                        const props = {
+                            href: `${base}#${section.id}`,
+                            className: cn(
+                                navItem,
+                                'my-px py-[9px] px-[14px] text-[13px]',
+                                active ? navItemActive : navItemIdle,
+                            ),
+                            'aria-current': active ? ('page' as const) : undefined,
+                        };
+                        return (
+                            <li key={section.id}>
+                                {/* On the HR page a plain anchor only changes the hash, which the page listens for. */}
+                                {here ? <a {...props}>{content}</a> : <Link {...props}>{content}</Link>}
+                            </li>
+                        );
+                    })}
             </ul>
         </div>
     );

@@ -1,5 +1,21 @@
 import { Plus } from '@phosphor-icons/react';
-import { Field, FormDialog, HRForm, SectionHead } from './HRForm';
+import {
+    Field,
+    FormDialog,
+    HRForm,
+    SectionHead,
+    actions,
+    badge,
+    card,
+    cardEmptyNote,
+    figure,
+    figureUnit,
+    record,
+    recordHead,
+    records,
+    who,
+    whoDetail,
+} from './HRForm';
 import { formatRange, today } from './format';
 
 export type LeavePolicy = {
@@ -30,6 +46,18 @@ export type LeaveRequest = {
     status: 'pending' | 'approved' | 'rejected' | 'cancelled';
 };
 
+// Three pastel tones in rotation; in dark mode each becomes a tinted surface with a matching hairline.
+const balanceCard = [
+    'grid gap-[6px] rounded-[24px] bg-[#dff3a9] px-[22px] py-5 text-[#15161a]',
+    'nth-[3n+2]:bg-[#cdeefb] nth-[3n]:bg-[#ffe9a8]',
+    "[:root[data-theme='dark']_&]:bg-[color-mix(in_srgb,#c8ea6e_12%,var(--surface))] [:root[data-theme='dark']_&]:text-ink",
+    "[:root[data-theme='dark']_&]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,#c8ea6e_24%,transparent)]",
+    "[:root[data-theme='dark']_&:nth-child(3n+2)]:bg-[color-mix(in_srgb,#7fd8f7_12%,var(--surface))]",
+    "[:root[data-theme='dark']_&:nth-child(3n+2)]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,#7fd8f7_24%,transparent)]",
+    "[:root[data-theme='dark']_&:nth-child(3n)]:bg-[color-mix(in_srgb,#ffd56b_12%,var(--surface))]",
+    "[:root[data-theme='dark']_&:nth-child(3n)]:shadow-[inset_0_0_0_1px_color-mix(in_srgb,#ffd56b_24%,transparent)]",
+].join(' ');
+
 export default function Leave({
     base,
     policies,
@@ -53,23 +81,23 @@ export default function Leave({
     return (
         <>
             {balances.length > 0 && (
-                <div className="sk-hr-balances">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-[14px]">
                     {balances.map((balance) => (
-                        <article key={balance.policy_id}>
-                            <span>
+                        <article key={balance.policy_id} className={balanceCard}>
+                            <span className="text-[13.5px] font-semibold">
                                 {labels.get(balance.policy_id)}
                                 {balance.month && ' · ' + balance.month}
                             </span>
-                            <strong>
+                            <strong className="flex items-baseline gap-2 text-[48px] leading-none font-[650] tracking-[-0.04em]">
                                 {Math.max(0, balance.remaining)}
-                                <small>days left</small>
+                                <small className="text-[13px] font-semibold tracking-normal">days left</small>
                             </strong>
-                            <p>
+                            <p className="text-[12.5px] opacity-75">
                                 {balance.approved} approved · {balance.pending} pending · {balance.carryover} carried
                                 over
                             </p>
                             {balance.remaining < 0 && (
-                                <p className="ts-error">
+                                <p className="my-2 text-[12.5px] leading-[1.6] text-danger-ink opacity-75">
                                     {-balance.remaining} beyond allowance, including pending requests
                                 </p>
                             )}
@@ -77,7 +105,7 @@ export default function Leave({
                     ))}
                 </div>
             )}
-            <section className="ts-onboarding-form">
+            <section className={card}>
                 <SectionHead
                     title="Leave requests"
                     hint="Leave is counted in calendar days. Unused allowance can carry into the next year, up to the policy limit."
@@ -118,33 +146,35 @@ export default function Leave({
                     )}
                 </SectionHead>
                 {memberId !== 0 && policies.length === 0 && (
-                    <p className="sk-hr-empty">
+                    <p className={cardEmptyNote}>
                         {admin
                             ? 'Add a leave policy below before anyone can request leave.'
                             : 'No leave policies have been set up yet.'}
                     </p>
                 )}
-                {requests.length === 0 && policies.length > 0 && <p className="sk-hr-empty">No leave requests yet.</p>}
-                <div className="sk-hr-records">
+                {requests.length === 0 && policies.length > 0 && (
+                    <p className={cardEmptyNote}>No leave requests yet.</p>
+                )}
+                <div className={records}>
                     {sorted.map((request) => {
                         const action = base + '/leave-requests/' + request.id;
                         return (
-                            <article className="sk-hr-record" key={request.id}>
-                                <header>
-                                    <span className="sk-roster-who">
+                            <article className={record} key={request.id}>
+                                <header className={recordHead}>
+                                    <span className={who}>
                                         <strong>{employeeName(request.member_id)}</strong>
-                                        <small>
+                                        <small className={whoDetail}>
                                             {labels.get(request.policy_id)} ·{' '}
                                             {formatRange(request.starts_on, request.ends_on)}
                                         </small>
                                     </span>
-                                    <span className="sk-hr-figure">
+                                    <span className={figure}>
                                         {request.days}
-                                        <small>{request.days === 1 ? 'day' : 'days'}</small>
+                                        <small className={figureUnit}>{request.days === 1 ? 'day' : 'days'}</small>
                                     </span>
-                                    <span className={`sk-hr-badge is-${request.status}`}>{request.status}</span>
+                                    <span className={badge(request.status)}>{request.status}</span>
                                 </header>
-                                <div className="sk-hr-actions">
+                                <div className={actions}>
                                     {admin && request.member_id !== memberId && request.status === 'pending' && (
                                         <>
                                             <HRForm action={action} method="patch" label="Approve">
@@ -168,7 +198,7 @@ export default function Leave({
                 </div>
             </section>
             {admin && (
-                <section className="ts-onboarding-form">
+                <section className={card}>
                     <SectionHead
                         title="Leave policies"
                         hint="The leave types people can request and how many days each allows."
@@ -225,14 +255,14 @@ export default function Leave({
                             </Field>
                         </FormDialog>
                     </SectionHead>
-                    {policies.length === 0 && <p className="sk-hr-empty">No leave policies yet.</p>}
-                    <div className="sk-hr-records">
+                    {policies.length === 0 && <p className={cardEmptyNote}>No leave policies yet.</p>}
+                    <div className={records}>
                         {policies.map((policy) => (
-                            <article key={policy.id} className="sk-hr-record">
-                                <header>
-                                    <span className="sk-roster-who">
+                            <article key={policy.id} className={record}>
+                                <header className={recordHead}>
+                                    <span className={who}>
                                         <strong>{labels.get(policy.id)}</strong>
-                                        <small>
+                                        <small className={whoDetail}>
                                             {policy.allowance} days per {policy.allowance_period}
                                             {policy.deduct_excess
                                                 ? ' · excess allowed, deducted from payroll'

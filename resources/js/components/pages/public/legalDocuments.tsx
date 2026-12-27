@@ -301,8 +301,13 @@ export const documents: Record<string, LegalDocument> = {
                 heading: 'What we store in your browser',
                 body: (
                     <>
-                        <div className="pb-legal-table" role="region" aria-label="Browser storage" tabIndex={0}>
-                            <table>
+                        <div
+                            className="overflow-x-auto rounded-[12px] border border-[color:var(--rule)] [&_:is(th,td)]:px-4 [&_:is(th,td)]:py-3 [&_:is(th,td)]:text-left [&_:is(th,td)]:align-top [&_td]:border-t [&_td]:border-[color:var(--hair)] [&_td]:text-[color:var(--pen-2)] [&_td:first-child]:font-semibold [&_td:first-child]:whitespace-nowrap [&_td:first-child]:text-[color:var(--pen)] [&_th]:font-mono [&_th]:text-[11.5px] [&_th]:font-medium [&_th]:tracking-[0.08em] [&_th]:text-[color:var(--pen-3)] [&_th]:uppercase"
+                            role="region"
+                            aria-label="Browser storage"
+                            tabIndex={0}
+                        >
+                            <table className="w-full min-w-[560px] border-collapse text-[14.5px] leading-[1.5]">
                                 <thead>
                                     <tr>
                                         <th scope="col">Name</th>

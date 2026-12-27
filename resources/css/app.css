@@ -19,6 +19,40 @@
 }
 
 @theme inline {
+    --color-bg: var(--bg);
+    --color-bg-side: var(--bg-side);
+    --color-surface: var(--surface);
+    --color-surface-2: var(--surface-2);
+    --color-surface-3: var(--surface-3);
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-3: var(--ink-3);
+    --color-ink-4: var(--ink-4);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-brand: var(--brand);
+    --color-brand-strong: var(--brand-strong);
+    --color-brand-ink: var(--brand-ink);
+    --color-brand-soft: var(--brand-soft);
+    --color-on-brand: var(--on-brand);
+    --color-tint: var(--tint);
+    --color-tint-2: var(--tint-2);
+    --color-tint-3: var(--tint-3);
+    --color-danger: var(--danger);
+    --color-danger-ink: var(--danger-ink);
+    --color-danger-tint: var(--danger-tint);
+    --color-warn: var(--warn);
+    --color-warn-ink: var(--warn-ink);
+    --color-warn-tint: var(--warn-tint);
+    --color-green: var(--green);
+    --color-green-ink: var(--green-ink);
+    --color-green-tint: var(--green-tint);
+    --color-cyan-ink: var(--cyan-ink);
+    --color-cyan-tint: var(--cyan-tint);
+    --color-purple-ink: var(--purple-ink);
+    --color-purple-tint: var(--purple-tint);
+    --color-orange-ink: var(--orange-ink);
+    --color-orange-tint: var(--orange-tint);
     --font-heading: var(--font-mono);
     --font-mono: 'JetBrains Mono Variable', monospace;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -139,6 +173,7 @@
     }
 }
 @import './theme.css';
-@import './teamspace.css';
-@import './polish.css';
-@import './public.css';
+/* Legacy component styles sit in the components layer so Tailwind utilities always win over them. */
+@import './teamspace.css' layer(components);
+@import './polish.css' layer(components);
+@import './public.css' layer(components);

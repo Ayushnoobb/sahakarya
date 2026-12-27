@@ -1,5 +1,9 @@
 import type { PeopleTab } from './types';
 
+const tabButton =
+    '-mb-px flex cursor-pointer items-center gap-[7px] border-b-2 border-transparent px-0.5 pt-0 pb-3 text-[13.5px] font-[550] text-ink-3 aria-selected:border-brand aria-selected:font-semibold aria-selected:text-ink';
+const tabCount = 'rounded-full bg-surface-3 px-[7px] py-px font-mono text-[10.5px] text-ink-2';
+
 type Props = {
     tab: PeopleTab;
     onChange: (tab: PeopleTab) => void;
@@ -9,9 +13,10 @@ type Props = {
 };
 export default function PeopleTabs({ tab, onChange, canInvite, memberCount, invitationCount }: Props) {
     return (
-        <div className="ts-tabs" role="tablist" aria-label="People views">
+        <div className="flex gap-[22px] border-b border-line" role="tablist" aria-label="People views">
             <button
                 role="tab"
+                className={tabButton}
                 aria-selected={tab === 'members'}
                 aria-controls="people-list"
                 id="members-tab"
@@ -24,11 +29,12 @@ export default function PeopleTabs({ tab, onChange, canInvite, memberCount, invi
                 }}
                 onClick={() => onChange('members')}
             >
-                Members <span>{memberCount}</span>
+                Members <span className={tabCount}>{memberCount}</span>
             </button>
             {canInvite && (
                 <button
                     role="tab"
+                    className={tabButton}
                     aria-selected={tab === 'invitations'}
                     aria-controls="people-list"
                     id="invitations-tab"
@@ -41,7 +47,7 @@ export default function PeopleTabs({ tab, onChange, canInvite, memberCount, invi
                     }}
                     onClick={() => onChange('invitations')}
                 >
-                    Invitations <span>{invitationCount}</span>
+                    Invitations <span className={tabCount}>{invitationCount}</span>
                 </button>
             )}
         </div>

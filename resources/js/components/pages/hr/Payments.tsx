@@ -1,4 +1,6 @@
-import { EmployeeField, Field, FormDialog, SectionHead, type Member } from './HRForm';
+import { card, cardEmptyNote, EmployeeField, Field, FormDialog, SectionHead, type Member } from './HRForm';
+import { table, tableWrap } from '@/lib/ui';
+import { cn } from '@/lib/utils';
 import { formatDay, formatMonth, today } from './format';
 import { currencies, formatAmount, type PayrollEntry } from './Payroll';
 
@@ -24,18 +26,25 @@ const methods = {
 export default function Payments({
     base,
     payments,
-    payroll,
+    payroll = [],
+    kind,
     members,
     admin,
     employeeName,
 }: {
     base: string;
     payments: Payment[];
-    payroll: PayrollEntry[];
+    payroll?: PayrollEntry[];
+    kind: Payment['kind'];
     members: Member[];
     admin: boolean;
     employeeName: (id: number) => string;
 }) {
+    const isAdvance = kind === 'advance';
+    const shown = payments.filter((payment) => payment.kind === kind);
+    const stayOnSection = () => {
+        window.location.hash = isAdvance ? 'advances' : 'payroll';
+    };
     const paidByPayroll = new Map<number, number>();
     for (const payment of payments) {
         if (payment.payroll_id === null) continue;
@@ -74,23 +83,26 @@ export default function Payments({
     );
 
     return (
-        <section className="ts-onboarding-form">
+        <section className={card}>
             <SectionHead
-                title="Payments"
+                title={isAdvance ? 'Advance payments' : 'Salary payments'}
                 hint={
-                    !admin
-                        ? 'Salary and advance payments made to you.'
-                        : unpaid.length > 0
-                          ? `${unpaid.length} published ${unpaid.length === 1 ? 'payslip has' : 'payslips have'} an outstanding balance.`
-                          : 'Publish a payslip to record a salary payment against it.'
+                    isAdvance
+                        ? 'Salary advances recorded separately from payslips.'
+                        : !admin
+                          ? 'Salary payments made to you.'
+                          : unpaid.length > 0
+                            ? `${unpaid.length} published ${unpaid.length === 1 ? 'payslip has' : 'payslips have'} an outstanding balance.`
+                            : 'Publish a payslip to record a salary payment against it.'
                 }
             >
-                {admin && members.some((member) => member.active) && (
+                {isAdvance && admin && members.some((member) => member.active) && (
                     <FormDialog
                         trigger="Record advance"
                         title="Record an advance"
                         description="An advance is recorded on its own and is not deducted from a payslip."
                         action={base + '/payments'}
+                        onSuccess={stayOnSection}
                         label="Record advance"
                     >
                         <EmployeeField members={members} />
@@ -104,13 +116,14 @@ export default function Payments({
                         {common}
                     </FormDialog>
                 )}
-                {admin && unpaid.length > 0 && (
+                {!isAdvance && admin && unpaid.length > 0 && (
                     <FormDialog
                         primary
                         trigger="Record salary payment"
                         title="Record a salary payment"
                         description="Pay against a published payslip. Part payments are allowed."
                         action={base + '/payments'}
+                        onSuccess={stayOnSection}
                         label="Record payment"
                     >
                         <Field label="Payslip">
@@ -134,33 +147,27 @@ export default function Payments({
                     </FormDialog>
                 )}
             </SectionHead>
-            {payments.length === 0 && <p className="sk-hr-empty">No payments recorded.</p>}
-            {payments.length > 0 && (
-                <div className="ts-table-wrap">
-                    <table className="ts-table">
+            {shown.length === 0 && (
+                <p className={cardEmptyNote}>{isAdvance ? 'No advances recorded.' : 'No salary payments recorded.'}</p>
+            )}
+            {shown.length > 0 && (
+                <div className={tableWrap}>
+                    <table className={cn(table, '[&_:is(td,th)]:whitespace-nowrap')}>
                         <thead>
                             <tr>
                                 <th>Date</th>
                                 <th>Employee</th>
-                                <th>Type</th>
                                 <th>Amount</th>
                                 <th>Method</th>
                                 <th>Reference</th>
                             </tr>
                         </thead>
                         <tbody>
-                            {payments.map((payment) => (
+                            {shown.map((payment) => (
                                 <tr key={payment.id}>
                                     <td>{formatDay(payment.paid_on)}</td>
                                     <td>
                                         <strong>{employeeName(payment.member_id)}</strong>
-                                    </td>
-                                    <td>
-                                        <span
-                                            className={`sk-hr-badge${payment.kind === 'salary' ? ' is-good' : ' is-draft'}`}
-                                        >
-                                            {payment.kind === 'salary' ? 'Salary' : 'Advance'}
-                                        </span>
                                     </td>
                                     <td>
                                         <strong>{formatAmount(payment.amount, payment.currency)}</strong>
