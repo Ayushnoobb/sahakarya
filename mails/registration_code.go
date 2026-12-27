@@ -7,5 +7,5 @@ type RegistrationCode struct {
 }
 
 func (m RegistrationCode) Build() mail.Message {
-	return mail.Message{Subject: "Verify your Sahakarya email", View: "mails.registration-code", Data: m}
+	return branded(mail.Message{Subject: "Verify your Sahakarya email", View: "mails.registration-code", Data: m})
 }

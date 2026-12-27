@@ -19,7 +19,7 @@ type Notice struct {
 }
 
 func (m Notice) Build() mail.Message {
-	return mail.Message{Subject: m.Title, View: "mails.notice", Data: m}
+	return branded(mail.Message{Subject: m.Title, View: "mails.notice", Data: m})
 }
 
 func details(rows ...ScopeRow) []ScopeRow {

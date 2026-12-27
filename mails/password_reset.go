@@ -8,5 +8,5 @@ type PasswordReset struct {
 }
 
 func (m PasswordReset) Build() mail.Message {
-	return mail.Message{Subject: "Reset your Sahakarya password", View: "mails.password-reset", Data: m}
+	return branded(mail.Message{Subject: "Reset your Sahakarya password", View: "mails.password-reset", Data: m})
 }

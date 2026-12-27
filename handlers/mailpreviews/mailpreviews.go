@@ -1,7 +1,9 @@
 package mailpreviews
 
 import (
+	"encoding/base64"
 	"net/http"
+	"strings"
 
 	"app/mails"
 	"go.laravel.com/mail"
@@ -63,5 +65,18 @@ func Show(r *web.Request) *web.Response {
 	if r.URL.Query().Has("text") {
 		return web.Text(email.Text)
 	}
-	return web.HTML(email.HTML)
+	// Browsers can't resolve the cid: URLs that mail clients use for inline images.
+	html := email.HTML
+	for _, attachment := range email.Attachments {
+		if attachment.ContentID() == "" {
+			continue
+		}
+		data, err := attachment.Read(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		html = strings.ReplaceAll(html, "cid:"+attachment.ContentID(),
+			"data:"+attachment.ContentType()+";base64,"+base64.StdEncoding.EncodeToString(data))
+	}
+	return web.HTML(html)
 }

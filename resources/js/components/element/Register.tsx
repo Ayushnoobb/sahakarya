@@ -51,9 +51,11 @@ export function RegisterForm({ onLogin }: { onLogin: () => void }) {
     const last = step === steps.length - 1;
     return (
         <>
-            <h1>Create your account</h1>
+            {!invitation && <h1>Create your account</h1>}
             <p className="ts-auth-description">
-                {invitation ? `Join ${invitation.teamName} in three short steps.` : 'Three short steps and you’re in.'}
+                {invitation
+                    ? 'Create an account and verify the invited email to join.'
+                    : 'Three short steps and you’re in.'}
             </p>
             <ol className="sk-steps" aria-label="Sign-up progress">
                 {steps.map((label, index) => (
@@ -172,18 +174,20 @@ export function RegisterForm({ onLogin }: { onLogin: () => void }) {
                                 : processing
                                   ? 'Creating account…'
                                   : invitation
-                                    ? 'Create account & join team'
+                                    ? 'Create account and join'
                                     : 'Create account'}
                         </button>
                     </div>
                 </fieldset>
             </form>
-            <p className="ts-auth-switch">
-                Already have an account?{' '}
-                <button type="button" onClick={onLogin}>
-                    Log in
-                </button>
-            </p>
+            {!invitation && (
+                <p className="ts-auth-switch">
+                    Already have an account?{' '}
+                    <button type="button" onClick={onLogin}>
+                        Log in
+                    </button>
+                </p>
+            )}
         </>
     );
 }

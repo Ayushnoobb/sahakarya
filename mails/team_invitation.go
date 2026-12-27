@@ -23,5 +23,5 @@ func (m TeamInvitation) Build() mail.Message {
 	if m.Scope.Organization != "" {
 		subject += " · " + m.Scope.Organization
 	}
-	return mail.Message{Subject: subject, View: "mails.team-invitation", Data: m}
+	return branded(mail.Message{Subject: subject, View: "mails.team-invitation", Data: m})
 }

@@ -4,12 +4,18 @@ import { useState } from 'react';
 import { useLogin } from '@/hooks/auth/useLogin';
 
 export function LoginForm({ onRegister }: { onRegister: () => void }) {
-    const { data, updateField, errors, processing, submit } = useLogin();
+    const { data, invitation, updateField, errors, processing, submit } = useLogin();
     const [revealed, setRevealed] = useState(false);
     return (
         <>
-            <h1>Welcome back</h1>
-            <p className="ts-auth-description">Log in to pick up where your team left off.</p>
+            {invitation ? (
+                <p className="ts-auth-description">Log in with the invited email, then accept your invitation.</p>
+            ) : (
+                <>
+                    <h1>Welcome back</h1>
+                    <p className="ts-auth-description">Log in to pick up where your team left off.</p>
+                </>
+            )}
             <form noValidate onSubmit={submit} className="ts-auth-fields">
                 <fieldset disabled={processing}>
                     {(
@@ -39,6 +45,7 @@ export function LoginForm({ onRegister }: { onRegister: () => void }) {
                                     autoComplete={field.autoComplete}
                                     placeholder={field.placeholder}
                                     required
+                                    readOnly={!!invitation && field.name === 'email'}
                                     value={data[field.name]}
                                     onChange={(event) => updateField(field.name, event.currentTarget.value)}
                                     aria-invalid={!!errors[field.name]}
@@ -67,16 +74,18 @@ export function LoginForm({ onRegister }: { onRegister: () => void }) {
                         Forgot your password?
                     </Link>
                     <button className="ts-button ts-primary ts-full" disabled={processing}>
-                        {processing ? 'Logging in…' : 'Log in'}
+                        {processing ? 'Logging in…' : invitation ? 'Log in to accept' : 'Log in'}
                     </button>
                 </fieldset>
             </form>
-            <p className="ts-auth-switch">
-                New to Sahakarya?{' '}
-                <button type="button" onClick={onRegister}>
-                    Create an account
-                </button>
-            </p>
+            {!invitation && (
+                <p className="ts-auth-switch">
+                    New to Sahakarya?{' '}
+                    <button type="button" onClick={onRegister}>
+                        Create an account
+                    </button>
+                </p>
+            )}
         </>
     );
 }

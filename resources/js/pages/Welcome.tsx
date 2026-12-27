@@ -28,7 +28,9 @@ export default function Welcome({ invitation, joining }: Props) {
     const [registering, setRegistering] = useState(startRegistering);
     return (
         <div className="teamspace sa-auth">
-            <Head title={`${registering ? 'Create account' : 'Log in'} · Sahakarya`} />
+            <Head
+                title={`${invitation ? `Join ${invitation.teamName}` : registering ? 'Create account' : 'Log in'} · Sahakarya`}
+            />
             <div className="sa-auth-panel">
                 <aside className="sa-auth-intro">
                     <div className="sa-auth-glow" aria-hidden="true" />
@@ -80,20 +82,22 @@ export default function Welcome({ invitation, joining }: Props) {
                         <Brand size={32} />
                     </Link>
                     <div className="sa-auth-form">
-                        <div className="sa-auth-tabs" role="group" aria-label="Account">
+                        {invitation && (
+                            <header>
+                                <h1>Join {invitation.teamName}</h1>
+                                <p className="ts-auth-description">
+                                    This invitation was sent to <strong>{invitation.email}</strong>.
+                                </p>
+                            </header>
+                        )}
+                        <div className="sa-auth-tabs" role="group" aria-label={invitation ? 'How to join' : 'Account'}>
                             <button type="button" aria-pressed={!registering} onClick={() => setRegistering(false)}>
-                                Log in
+                                {invitation ? 'I have an account' : 'Log in'}
                             </button>
                             <button type="button" aria-pressed={registering} onClick={() => setRegistering(true)}>
-                                Create account
+                                {invitation ? 'I’m new here' : 'Create account'}
                             </button>
                         </div>
-                        {invitation && (
-                            <div role="status" className="sa-invitation-notice">
-                                <strong>An invitation to {invitation.teamName}</strong>
-                                <p>Sign in or create an account with {invitation.email} to join.</p>
-                            </div>
-                        )}
                         {joining && !invitation && (
                             <div role="status" className="sa-invitation-notice">
                                 <strong>You’re joining {joining.teamName}</strong>

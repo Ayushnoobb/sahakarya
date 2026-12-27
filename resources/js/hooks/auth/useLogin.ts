@@ -31,5 +31,5 @@ export function useLogin() {
         });
     }
 
-    return { ...form, updateField, submit };
+    return { ...form, invitation, updateField, submit };
 }

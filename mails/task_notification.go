@@ -26,5 +26,5 @@ func (m TaskNotification) Label() string {
 }
 
 func (m TaskNotification) Build() mail.Message {
-	return mail.Message{Subject: m.Scope.subjectPrefix() + m.Title, View: "mails.task-notification", Data: m}
+	return branded(mail.Message{Subject: m.Scope.subjectPrefix() + m.Title, View: "mails.task-notification", Data: m})
 }
