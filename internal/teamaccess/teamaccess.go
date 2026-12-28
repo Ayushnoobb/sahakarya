@@ -27,3 +27,17 @@ func (Contributor) Handle(r *web.Request, next web.Next) *web.Response {
 	}
 	return next(r)
 }
+
+// Branch hides a route from workspaces that do not belong to an organization.
+type Branch struct{}
+
+func (Branch) Handle(r *web.Request, next web.Next) *web.Response {
+	team, err := model.FromRoute[models.Team](r, "team")
+	if err != nil {
+		return web.Fail(err)
+	}
+	if team.OrganizationID == nil {
+		return web.Abort(404)
+	}
+	return next(r)
+}

@@ -19,6 +19,7 @@ export type TeamPageProps = {
     teams?: Team[];
     guestTeamIds?: number[];
     navigationProjects?: { id: number; team_id: number; name: string }[];
+    navigationLeadStages?: { id: number; team_id: number; name: string }[];
     chatRooms?: { id: number; team_id: number; name: string; kind: string; unread_count: number }[];
     chatMembers?: { id: number; team_id: number; name: string }[];
     invitation?: { email: string; teamName: string; registered: boolean };

@@ -119,6 +119,11 @@ func share(r *web.Request) (inertia.Props, error) {
 			return nil, err
 		}
 		props["navigationProjects"] = projects
+		stages, err := model.Query[models.LeadStage]().Select("id", "team_id", "name").WhereIn("team_id", teamIDs).OrderBy("position").OrderBy("id").Get[models.LeadStage](r)
+		if err != nil {
+			return nil, err
+		}
+		props["navigationLeadStages"] = stages
 		if err := shareChat(r, props, teamIDs, user.ID); err != nil {
 			return nil, err
 		}

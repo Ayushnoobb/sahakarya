@@ -38,4 +38,7 @@ var All = []db.Migration{
 	{Name: "2026_12_29_000009_add_task_tags", Run: addTaskTags},
 	{Name: "2026_12_29_000010_add_task_reported_by", Run: addTaskReportedBy},
 	{Name: "2026_12_29_000011_allow_chat_notifications", Run: allowChatNotifications},
+	{Name: "2026_12_29_000012_create_leads", Run: createLeads},
+	{Name: "2026_12_29_000013_nest_lead_steps_in_stages", Run: nestLeadStepsInStages},
+	{Name: "2026_12_29_000014_create_transactions", Run: createTransactions},
 }

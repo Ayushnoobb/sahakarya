@@ -19,6 +19,8 @@ import { calendarScope } from '@/lib/calendar';
 import Clock from '@/components/layout/Clock';
 import HRNavigation from '@/components/layout/HRNavigation';
 import CommandPalette from '@/components/layout/CommandPalette';
+import ExpenseNavigation from '@/components/layout/ExpenseNavigation';
+import LeadNavigation from '@/components/layout/LeadNavigation';
 import ProjectNavigation from '@/components/layout/ProjectNavigation';
 import ProfileMenu from '@/components/layout/ProfileMenu';
 import ThemeToggle from '@/components/layout/ThemeToggle';
@@ -173,6 +175,8 @@ export default function TeamLayout({
                                 Calendar
                             </Link>
                         )}
+                        {team?.organization_id && <ExpenseNavigation key={`expenses-${team.id}`} team={team} />}
+                        {team?.organization_id && <LeadNavigation key={`leads-${team.id}`} team={team} />}
                         <Link
                             href="/dashboard"
                             className={cn(
@@ -249,7 +253,9 @@ export default function TeamLayout({
                             <MagnifyingGlass size={19} />
                         </button>
                         <Clock />
-                        {(calendar.endpoint || team || /^\/organizations\/\d+/.test(path)) && <CalendarSwitcher scope={calendar} />}
+                        {(calendar.endpoint || team || /^\/organizations\/\d+/.test(path)) && (
+                            <CalendarSwitcher scope={calendar} />
+                        )}
                         <ThemeToggle />
                         {auth && <NotificationBell key={auth.id} userId={auth.id} />}
                         <WorkspaceSwitcher
@@ -305,5 +311,7 @@ function sectionFor(path: string, hasTeam: boolean) {
     if (/^\/teams\/[^/]+\/calendar$/.test(path)) return 'Calendar';
     if (/^\/teams\/[^/]+\/projects(?:\/|$)/.test(path)) return 'Projects';
     if (/^\/teams\/[^/]+\/chats(?:\/|$)/.test(path)) return 'Messages';
+    if (/^\/teams\/[^/]+\/transaction(?:s|-overview)(?:\/|$)/.test(path)) return 'Expenses';
+    if (/^\/teams\/[^/]+\/lead(?:s|-stages)(?:\/|$)/.test(path)) return 'Leads';
     return 'People';
 }

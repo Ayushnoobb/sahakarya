@@ -25,6 +25,14 @@ import (
 	"app/handlers/home"
 	"app/handlers/hr"
 	"app/handlers/invitationacceptances"
+	"app/handlers/leaddocuments"
+	"app/handlers/leadmoves"
+	"app/handlers/leadnotes"
+	"app/handlers/leads"
+	"app/handlers/leadstageorder"
+	"app/handlers/leadstages"
+	"app/handlers/leadstagesteps"
+	"app/handlers/leadsteporder"
 	"app/handlers/legal"
 	"app/handlers/mailpreviews"
 	"app/handlers/memberroles"
@@ -53,6 +61,9 @@ import (
 	"app/handlers/teamjoins"
 	"app/handlers/teammemberships"
 	"app/handlers/teams"
+	"app/handlers/transactionoverview"
+	"app/handlers/transactions"
+	"app/handlers/transactionstatus"
 	"app/handlers/welcome"
 	"app/internal/teamaccess"
 )
@@ -104,7 +115,36 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/teams/{team}/projects", projects.Index).Name("projects.index")
 		route.Get("/teams/{team}/projects/{project}", projecttasks.Index).Name("projects.show")
 		route.Get("/teams/{team}/projects/{project}/tasks/{task}/images/{image}", taskimages.Show)
+		route.Middleware(teamaccess.Branch{}).Group(func(route *routing.Router) {
+			route.Get("/teams/{team}/transactions", transactions.Index).Name("transactions.index")
+			route.Get("/teams/{team}/transaction-overview", transactionoverview.Show).Name("transaction-overview.show")
+			route.Get("/teams/{team}/leads", leads.Index).Name("leads.index")
+			route.Get("/teams/{team}/leads/{lead}", leads.Show).Name("leads.show")
+			route.Get("/teams/{team}/lead-stages/{stage}", leadstages.Show).Name("lead-stages.show")
+			route.Get("/teams/{team}/leads/{lead}/documents/{document}", leaddocuments.Show)
+		})
 		route.Middleware(teamaccess.Contributor{}).Group(func(route *routing.Router) {
+			route.Middleware(teamaccess.Branch{}).Group(func(route *routing.Router) {
+				route.Post("/teams/{team}/transactions", transactions.Store).Middleware(middleware.ThrottlePerMinute(120))
+				route.Put("/teams/{team}/transactions/{transaction}", transactions.Update)
+				route.Delete("/teams/{team}/transactions/{transaction}", transactions.Destroy)
+				route.Put("/teams/{team}/transactions/{transaction}/status", transactionstatus.Update)
+				route.Post("/teams/{team}/leads", leads.Store).Middleware(middleware.ThrottlePerMinute(60))
+				route.Put("/teams/{team}/leads/{lead}", leads.Update)
+				route.Delete("/teams/{team}/leads/{lead}", leads.Destroy)
+				route.Put("/teams/{team}/leads/{lead}/stage", leadmoves.Update)
+				route.Post("/teams/{team}/leads/{lead}/documents", leaddocuments.Store).Middleware(middleware.ThrottlePerMinute(30))
+				route.Delete("/teams/{team}/leads/{lead}/documents/{document}", leaddocuments.Destroy)
+				route.Post("/teams/{team}/leads/{lead}/notes", leadnotes.Store).Middleware(middleware.ThrottlePerMinute(60))
+				route.Post("/teams/{team}/lead-stages", leadstages.Store)
+				route.Put("/teams/{team}/lead-stages/{stage}", leadstages.Update)
+				route.Delete("/teams/{team}/lead-stages/{stage}", leadstages.Destroy)
+				route.Put("/teams/{team}/lead-stage-order", leadstageorder.Update)
+				route.Put("/teams/{team}/lead-stages/{stage}/step-order", leadsteporder.Update)
+				route.Post("/teams/{team}/lead-stages/{stage}/steps", leadstagesteps.Store)
+				route.Put("/teams/{team}/lead-stages/{stage}/steps/{step}", leadstagesteps.Update)
+				route.Delete("/teams/{team}/lead-stages/{stage}/steps/{step}", leadstagesteps.Destroy)
+			})
 			route.Post("/teams/{team}/channels", chatchannels.Store).Middleware(middleware.ThrottlePerMinute(20))
 			route.Post("/teams/{team}/projects", projects.Store).Middleware(middleware.ThrottlePerMinute(20))
 			route.Put("/teams/{team}/projects/{project}/order", projectorder.Update)
