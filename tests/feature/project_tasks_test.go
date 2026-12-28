@@ -88,3 +88,36 @@ func TestProjectTasksAreScopedToProjectAndTeam(t *testing.T) {
 	client.AssertDatabaseHas("tasks", db.Values{"id": task.ID, "status": "todo"})
 	client.AssertDatabaseCount("tasks", 1)
 }
+
+func TestTaskScopeAndReportersAcceptSeveralNewValues(t *testing.T) {
+	client := tests.New(t)
+	owner := client.Create(factories.User)
+	team, err := actions.CreateTeam(client.Context(), owner.ID, "Product")
+	if err != nil {
+		t.Fatal(err)
+	}
+	project := models.Project{TeamID: team.ID, CreatedBy: owner.ID, Name: "Website"}
+	if err := model.Create(client.Context(), &project); err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/teams/%d/projects/%d", team.ID, project.ID)
+	browser := client.ActingAs(&owner)
+
+	browser.Post(path+"/tasks", url.Values{"title": {"Fix login"}, "status": {"todo"}, "tags": {"auth, mobile ,auth"}, "reported_by": {"Front desk, A client"}}).AssertRedirect(path)
+	client.AssertDatabaseHas("tasks", db.Values{"title": "Fix login", "tags": "auth, mobile", "reported_by": "Front desk, A client"})
+	browser.Post(path+"/tasks", url.Values{"title": {"Tidy footer"}, "status": {"todo"}}).AssertRedirect(path)
+	client.AssertDatabaseHas("tasks", db.Values{"title": "Tidy footer", "tags": "", "reported_by": owner.Name})
+
+	task, err := model.Query[models.Task]().WhereEq("title", "Fix login").First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	browser.Put(fmt.Sprintf("%s/tasks/%d", path, task.ID), url.Values{"status": {"in_progress"}}).AssertRedirect(path)
+	client.AssertDatabaseHas("tasks", db.Values{"id": task.ID, "tags": "auth, mobile", "reported_by": "Front desk, A client"})
+	browser.Put(fmt.Sprintf("%s/tasks/%d", path, task.ID), url.Values{"tags": {"billing"}, "reported_by": {""}}).AssertRedirect(path)
+	client.AssertDatabaseHas("tasks", db.Values{"id": task.ID, "tags": "billing", "reported_by": ""})
+
+	browser.Get(path).AssertOK().
+		AssertProp("tags.0", "billing").AssertPropMissing("tags.1").
+		AssertProp("reporters.0", owner.Name).AssertPropMissing("reporters.1")
+}

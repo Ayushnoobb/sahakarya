@@ -59,15 +59,15 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	name := room.Name
-	if room.Kind == "direct" {
-		for _, p := range participants {
-			if p.UserID != models.CurrentUser(r).ID {
-				name = p.User.Name
-			}
+	members := make([]map[string]any, 0, len(participants))
+	for _, p := range participants {
+		members = append(members, map[string]any{"id": p.UserID, "name": p.User.Name})
+		if room.Kind == "direct" && p.UserID != models.CurrentUser(r).ID {
+			name = p.User.Name
 		}
 	}
 	r.Session().Put("current_team_id", team.ID)
-	return inertia.Render("Chat/Show", inertia.Props{"team": team, "room": map[string]any{"id": room.ID, "name": name, "kind": room.Kind, "memberCount": len(participants)}, "messages": messages, "hasOlder": more})
+	return inertia.Render("Chat/Show", inertia.Props{"team": team, "room": map[string]any{"id": room.ID, "name": name, "kind": room.Kind, "memberCount": len(participants), "members": members}, "messages": messages, "hasOlder": more})
 }
 
 func Index(r *web.Request) *web.Response {

@@ -5,8 +5,9 @@ import AssigneeAvatar from '@/components/pages/projects/AssigneeAvatar';
 import { fileSize } from '@/components/pages/projects/TaskDiscussion';
 import { clockTime, dayLabel, sameDay, useTimeZone } from '@/lib/dates';
 import { file, fileLink } from '@/lib/ui';
+import { withMentions } from '@/components/ui/Mentions';
 import { cn } from '@/lib/utils';
-import type { ChatMessage } from './types';
+import type { ChatMember, ChatMessage } from './types';
 
 const groupingWindow = 5 * 60 * 1000;
 
@@ -14,6 +15,7 @@ export default function MessageHistory({
     base,
     messages,
     userId,
+    people,
     hasOlder,
     loadingOlder,
     onOlder,
@@ -21,6 +23,7 @@ export default function MessageHistory({
     base: string;
     messages: ChatMessage[];
     userId?: number;
+    people: ChatMember[];
     hasOlder: boolean;
     loadingOlder: boolean;
     onOlder: () => Promise<void>;
@@ -132,7 +135,7 @@ export default function MessageHistory({
                                     )}
                                     {message.body && (
                                         <p className="mt-px text-[14.5px] leading-[1.55] [overflow-wrap:anywhere] whitespace-pre-wrap text-ink">
-                                            {message.body}
+                                            {withMentions(message.body, people)}
                                         </p>
                                     )}
                                     {message.file_name && (

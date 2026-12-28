@@ -43,7 +43,13 @@ export default function TaskList({ tasks, categories, base, assignees, order }: 
                             {task.description}
                         </p>
                     )}
-                    <TaskDetails task={task} base={base} />
+                    <TaskDetails
+                        task={task}
+                        base={base}
+                        categoryName={
+                            categories.find((category) => category.id === task.category_id)?.name ?? 'Uncategorized'
+                        }
+                    />
                 </li>
             ))}
         </ul>

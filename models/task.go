@@ -17,9 +17,11 @@ type Task struct {
 	ID          int64     `json:"id"`
 	ProjectID   int64     `json:"project_id"`
 	CreatedBy   int64     `json:"created_by"`
+	ReportedBy  string    `json:"reported_by"`
 	Title       string    `json:"title"`
 	Description *string   `json:"description"`
 	Status      string    `json:"status"`
+	Tags        string    `json:"tags"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }

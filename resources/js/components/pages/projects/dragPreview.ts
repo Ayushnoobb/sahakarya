@@ -35,11 +35,17 @@ export function startDragPreview(source: HTMLElement, kind: OrderMove['kind'], p
     }
     follow(point);
     function place(move: OrderMove) {
-        const parent =
-            kind === 'category'
-                ? source.closest('[data-task-board]')
-                : (source.closest('[data-task-list]') ??
-                  document.querySelector(`[data-category-column="${move.category_id ?? ''}"]`));
+        const parent = (() => {
+            if (kind === 'category') return source.closest('[data-task-board]');
+            const sourceColumn = source.closest<HTMLElement>('[data-category-column]');
+            const targetColumn = document.querySelector<HTMLElement>(
+                `[data-category-column="${move.category_id ?? ''}"]`,
+            );
+            if (sourceColumn?.dataset.categoryColumn !== targetColumn?.dataset.categoryColumn) {
+                return targetColumn?.querySelector('[data-task-list]');
+            }
+            return source.closest('[data-task-list]') ?? targetColumn?.querySelector('[data-task-list]');
+        })();
         if (!parent) return;
         const before =
             move.before_id === null

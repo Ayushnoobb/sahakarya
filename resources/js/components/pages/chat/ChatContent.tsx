@@ -60,11 +60,16 @@ export default function ChatContent({ team, room, messages, hasOlder }: ChatProp
                 base={base}
                 messages={chat.messages}
                 userId={auth?.id}
+                people={room.members}
                 hasOlder={chat.hasOlder}
                 loadingOlder={chat.loadingOlder}
                 onOlder={chat.older}
             />
-            <MessageComposer base={base} onSent={(message) => chat.merge([message])} />
+            <MessageComposer
+                base={base}
+                people={room.members.filter((member) => member.id !== auth?.id)}
+                onSent={(message) => chat.merge([message])}
+            />
         </section>
     );
 }

@@ -55,7 +55,7 @@ export default function TaskBoard({
                     <Fragment key={category.id ?? 'uncategorized'}>
                         <section
                             data-category-column={category.id ?? ''}
-                            className="min-w-0 flex-[0_0_var(--task-column-width)] rounded-[22px] bg-[color-mix(in_srgb,var(--category-color)_12%,var(--surface-3))] p-[10px] [:root[data-theme='dark']_&]:bg-[color-mix(in_srgb,var(--category-color)_7%,var(--surface-2))] [.is-guest_&]:cursor-default [.is-guest_&]:[-webkit-user-drag:none]"
+                            className="flex max-h-[calc(100vh-250px)] min-h-0 min-w-0 flex-[0_0_var(--task-column-width)] flex-col overflow-hidden rounded-[22px] bg-[color-mix(in_srgb,var(--category-color)_12%,var(--surface-3))] p-[10px] [:root[data-theme='dark']_&]:bg-[color-mix(in_srgb,var(--category-color)_7%,var(--surface-2))] [.is-guest_&]:cursor-default [.is-guest_&]:[-webkit-user-drag:none]"
                             style={categoryTheme(category.color)}
                             aria-label={category.name}
                         >
@@ -93,65 +93,68 @@ export default function TaskBoard({
                                     <CategoryActions category={{ ...category, id: category.id }} base={base} />
                                 )}
                             </div>
-                            {items.map((task) => (
-                                <article
-                                    className="group/card mb-2 rounded-[16px] border border-line bg-surface px-[14px] pt-3 pb-[14px] shadow-(--shadow-sm) [transition:border-color_0.15s,box-shadow_0.2s,transform_0.2s_var(--ease-out)] hover:[transform:translateY(-1px)] hover:border-[color-mix(in_srgb,var(--category-color)_55%,var(--line))] hover:shadow-(--shadow-md) [.is-guest_&]:cursor-default [.is-guest_&]:[-webkit-user-drag:none]"
-                                    key={task.id}
-                                    data-task-id={task.id}
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <span className={cn(caption, 'font-mono text-[11px] text-ink-4')}>
-                                            #{task.id}
-                                        </span>
-                                        <div className="flex items-center gap-1 [&>button]:opacity-[0.45] [&>button]:transition-[opacity] [&>button]:duration-150 [&>button]:ease-[ease] [&>button:disabled]:opacity-[0.55] group-hover/card:[&>button]:opacity-100 [&>button:is(:focus-visible,[data-popup-open])]:opacity-100">
-                                            <DragHandle
-                                                kind="task"
-                                                id={task.id}
-                                                label={task.title}
-                                                categoryId={task.category_id}
-                                                order={order}
-                                            />
-                                            <TaskActions
-                                                task={task}
-                                                base={base}
-                                                categories={categories}
-                                                assignees={assignees}
-                                            />
-                                        </div>
-                                    </div>
-                                    <h3
-                                        className={cn(
-                                            'mt-[2px] mb-2 text-[14.5px] leading-[1.4] font-semibold tracking-[-0.1px] [overflow-wrap:anywhere]',
-                                            task.status === 'completed' && 'text-ink-3 line-through decoration-ink-4',
-                                        )}
+                            <div data-task-list className="min-h-0 flex-1 overflow-y-auto pr-1">
+                                {items.map((task) => (
+                                    <article
+                                        className="group/card mb-2 rounded-[16px] border border-line bg-surface px-[14px] pt-3 pb-[14px] shadow-(--shadow-sm) [transition:border-color_0.15s,box-shadow_0.2s,transform_0.2s_var(--ease-out)] hover:[transform:translateY(-1px)] hover:border-[color-mix(in_srgb,var(--category-color)_55%,var(--line))] hover:shadow-(--shadow-md) [.is-guest_&]:cursor-default [.is-guest_&]:[-webkit-user-drag:none]"
+                                        key={task.id}
+                                        data-task-id={task.id}
                                     >
-                                        {task.title}
-                                    </h3>
-                                    {task.description && (
-                                        <p className="mb-3 line-clamp-2 text-[13px] leading-[1.6] [overflow-wrap:anywhere] text-ink-3">
-                                            {task.description}
-                                        </p>
-                                    )}
-                                    <TaskDetails task={task} base={base} />
-                                </article>
-                            ))}
-                            {items.length === 0 && (
-                                <p
+                                        <div className="flex items-center justify-between">
+                                            <span className={cn(caption, 'font-mono text-[11px] text-ink-4')}>
+                                                #{task.id}
+                                            </span>
+                                            <div className="flex items-center gap-1 [&>button]:opacity-100 [&>button]:transition-[opacity] [&>button]:duration-150 [&>button]:ease-[ease] [&>button:disabled]:opacity-[0.55] group-hover/card:[&>button]:opacity-100 [&>button:is(:focus-visible,[data-popup-open])]:opacity-100">
+                                                <DragHandle
+                                                    kind="task"
+                                                    id={task.id}
+                                                    label={task.title}
+                                                    categoryId={task.category_id}
+                                                    order={order}
+                                                />
+                                                <TaskActions
+                                                    task={task}
+                                                    base={base}
+                                                    categories={categories}
+                                                    assignees={assignees}
+                                                />
+                                            </div>
+                                        </div>
+                                        <h3
+                                            className={cn(
+                                                'mt-[2px] mb-2 text-[14.5px] leading-[1.4] font-semibold tracking-[-0.1px] [overflow-wrap:anywhere]',
+                                                task.status === 'completed' &&
+                                                    'text-ink-3 line-through decoration-ink-4',
+                                            )}
+                                        >
+                                            {task.title}
+                                        </h3>
+                                        {task.description && (
+                                            <p className="mb-3 text-[13px] leading-[1.6] [overflow-wrap:anywhere] whitespace-pre-wrap text-ink-3">
+                                                {task.description}
+                                            </p>
+                                        )}
+                                        <TaskDetails task={task} base={base} categoryName={category.name} />
+                                    </article>
+                                ))}
+                                {items.length === 0 && (
+                                    <p
+                                        data-column-end
+                                        className="mb-2 rounded-[10px] border border-dashed border-[color-mix(in_srgb,var(--category-color)_35%,var(--surface))] py-5 text-center text-[12.5px] text-[color-mix(in_srgb,var(--category-color)_45%,var(--ink-2))]"
+                                    >
+                                        No tasks
+                                    </p>
+                                )}
+                                <button
+                                    type="button"
                                     data-column-end
-                                    className="mb-2 rounded-[10px] border border-dashed border-[color-mix(in_srgb,var(--category-color)_35%,var(--surface))] py-5 text-center text-[12.5px] text-[color-mix(in_srgb,var(--category-color)_45%,var(--ink-2))]"
+                                    className="flex w-full items-center justify-center gap-[6px] rounded-[10px] p-2 text-[color-mix(in_srgb,var(--category-color)_45%,var(--ink-3))] transition-[background] duration-[120ms] ease-[ease] hover:bg-[color-mix(in_srgb,var(--category-color)_14%,var(--surface))] [.is-guest_&]:hidden!"
+                                    onClick={() => onCreate(category.id)}
                                 >
-                                    No tasks
-                                </p>
-                            )}
-                            <button
-                                type="button"
-                                data-column-end
-                                className="flex w-full items-center justify-center gap-[6px] rounded-[10px] p-2 text-[color-mix(in_srgb,var(--category-color)_45%,var(--ink-3))] transition-[background] duration-[120ms] ease-[ease] hover:bg-[color-mix(in_srgb,var(--category-color)_14%,var(--surface))] [.is-guest_&]:hidden!"
-                                onClick={() => onCreate(category.id)}
-                            >
-                                <Plus size={14} aria-hidden="true" />
-                                Add task
-                            </button>
+                                    <Plus size={14} aria-hidden="true" />
+                                    Add task
+                                </button>
+                            </div>
                         </section>
                         {categories.length > 0 && index === categories.length - 1 && addCategory}
                     </Fragment>

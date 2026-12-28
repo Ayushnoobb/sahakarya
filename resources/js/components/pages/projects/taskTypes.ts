@@ -14,6 +14,7 @@ export type Category = { id: number; name: string; color: string };
 export type Task = {
     assignee_id: number | null;
     assignee?: { id: number; name: string; avatar_url?: string | null };
+    reported_by: string;
     priority: string;
     due_date: string | null;
     images: { id: number }[];
@@ -23,6 +24,7 @@ export type Task = {
     description: string | null;
     status: TaskStatus;
     created_at: string;
+    tags: string;
 };
 export type ProjectTasksProps = {
     team: Team;
@@ -30,4 +32,6 @@ export type ProjectTasksProps = {
     tasks: Task[];
     categories: Category[];
     assignees: { id: number; name: string }[];
+    tags: string[];
+    reporters: string[];
 };

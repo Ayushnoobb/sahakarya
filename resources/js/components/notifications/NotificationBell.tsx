@@ -1,14 +1,17 @@
 import { formatCalendarDate, useCalendar } from '@/lib/calendar';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Popover } from '@base-ui/react/popover';
-import { Bell, Check, Clock, ArrowsLeftRight, UserPlus, X } from '@phosphor-icons/react';
+import { At, Bell, ChatCircleText, Check, Clock, ArrowsLeftRight, UserPlus, X } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { iconAction, iconButton } from '@/lib/ui';
 import { cn } from '@/lib/utils';
+import type { TeamPageProps } from '@/types/teams';
+import useUnreadTitle from './useUnreadTitle';
 import useNotifications from './useNotifications';
 
 const kindIcon: Record<string, string> = {
     due: "bg-[#ffe9a8] text-[#15161a] [:root[data-theme='dark']_&]:bg-warn-tint [:root[data-theme='dark']_&]:text-warn-ink",
+    mentioned: 'bg-tint text-brand-ink',
     moved: "bg-[#cdeefb] text-[#15161a] [:root[data-theme='dark']_&]:bg-cyan-tint [:root[data-theme='dark']_&]:text-cyan-ink",
 };
 const defaultIcon =
@@ -18,6 +21,8 @@ export default function NotificationBell({ userId }: { userId: number }) {
     const calendar = useCalendar();
     const [open, setOpen] = useState(false);
     const inbox = useNotifications(userId);
+    const { chatRooms } = usePage<TeamPageProps>().props;
+    useUnreadTitle(inbox.unread_count + (chatRooms ?? []).reduce((sum, room) => sum + room.unread_count, 0));
     return (
         <Popover.Root
             open={open}
@@ -83,7 +88,9 @@ export default function NotificationBell({ userId }: { userId: number }) {
                             )}
                             {inbox.items.map((item) => {
                                 const Icon =
-                                    item.kind === 'due' ? Clock : item.kind === 'moved' ? ArrowsLeftRight : UserPlus;
+                                    { due: Clock, moved: ArrowsLeftRight, mentioned: At, commented: ChatCircleText }[
+                                        item.kind as string
+                                    ] ?? UserPlus;
                                 return (
                                     <article
                                         key={item.id}
@@ -124,7 +131,12 @@ export default function NotificationBell({ userId }: { userId: number }) {
                                                 {formatCalendarDate(item.created_at, calendar, {
                                                     month: 'short',
                                                     day: 'numeric',
-                                                }) + ' · ' + new Date(item.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
+                                                }) +
+                                                    ' · ' +
+                                                    new Date(item.created_at).toLocaleTimeString(undefined, {
+                                                        hour: 'numeric',
+                                                        minute: '2-digit',
+                                                    })}
                                             </time>
                                         </div>
                                         {!item.read_at && (
@@ -132,7 +144,7 @@ export default function NotificationBell({ userId }: { userId: number }) {
                                                 className={cn(iconButton, 'disabled:opacity-50')}
                                                 disabled={inbox.saving}
                                                 onClick={() => void inbox.read(item)}
-                                                aria-label={`Mark notification for task ${item.task_id} as read`}
+                                                aria-label={`Mark “${item.title}” as read`}
                                             >
                                                 <Check size={16} />
                                             </button>

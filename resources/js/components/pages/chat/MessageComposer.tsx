@@ -2,19 +2,30 @@ import axios from 'axios';
 import { Paperclip, PaperPlaneTilt, X } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
 import { button, buttonPrimary, caption, errorText, file as fileChip, iconButton } from '@/lib/ui';
+import { MentionSuggestions, MentionTextarea, useMentions } from '@/components/ui/Mentions';
 import { cn } from '@/lib/utils';
-import type { ChatMessage } from './types';
+import type { ChatMember, ChatMessage } from './types';
 
 const key =
     'inline-grid min-w-5 place-items-center rounded-[5px] border border-b-2 border-line-strong bg-surface px-[5px] py-px font-mono text-[10.5px] leading-[1.5] text-ink-3';
 
-export default function MessageComposer({ base, onSent }: { base: string; onSent: (message: ChatMessage) => void }) {
+export default function MessageComposer({
+    base,
+    people,
+    onSent,
+}: {
+    base: string;
+    people: ChatMember[];
+    onSent: (message: ChatMessage) => void;
+}) {
     const [body, setBody] = useState('');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const clientId = useRef<string | null>(null);
     const [file, setFile] = useState<File | null>(null);
     const picker = useRef<HTMLInputElement>(null);
+    const input = useRef<HTMLTextAreaElement>(null);
+    const mentions = useMentions(body, setBody, people, input);
     async function send() {
         if (busy || (!body.trim() && !file)) return;
         setBusy(true);
@@ -41,23 +52,27 @@ export default function MessageComposer({ base, onSent }: { base: string; onSent
         }
     }
     return (
-        <div className="mx-4 mt-0 mb-4 rounded-[16px] border border-line-strong bg-surface py-1.5 pr-1.5 pl-3.5 shadow-(--shadow-sm) [transition:border-color_0.15s,box-shadow_0.15s] focus-within:border-brand focus-within:[box-shadow:0_0_0_4px_color-mix(in_srgb,var(--brand)_18%,transparent)]">
+        <div className="relative mx-4 mt-0 mb-4 rounded-[16px] border border-line-strong bg-surface py-1.5 pr-1.5 pl-3.5 shadow-(--shadow-sm) [transition:border-color_0.15s,box-shadow_0.15s] focus-within:border-brand focus-within:[box-shadow:0_0_0_4px_color-mix(in_srgb,var(--brand)_18%,transparent)]">
             <label className="sr-only" htmlFor="message-body">
                 Message
             </label>
-            <textarea
+            <MentionSuggestions mentions={mentions} className="bottom-[calc(100%+6px)] left-2" />
+            <MentionTextarea
+                people={people}
                 id="message-body"
+                ref={input}
                 className="block max-h-[200px] min-h-[44px] w-full resize-none rounded-[7px] border-0 bg-transparent px-0 pt-2.5 pb-1 text-[14.5px] leading-[1.5] text-ink [field-sizing:content] placeholder:text-ink-4 focus-visible:outline-0"
                 value={body}
                 maxLength={4000}
                 rows={1}
                 disabled={busy}
-                placeholder="Write a message…"
+                placeholder="Write a message… type @ to mention someone"
                 onChange={(event) => {
                     setBody(event.target.value);
                     clientId.current = null;
                 }}
                 onKeyDown={(event) => {
+                    if (mentions.onKeyDown(event)) return;
                     if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
                         event.preventDefault();
                         void send();

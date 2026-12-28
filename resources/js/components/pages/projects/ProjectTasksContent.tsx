@@ -1,16 +1,17 @@
 import { Link, usePage } from '@inertiajs/react';
 import useProjectOrder from './useProjectOrder';
 import { useEffect, useState } from 'react';
-import { ArrowLeft, Columns, ListBullets, MagnifyingGlass, Plus, UserFocus } from '@phosphor-icons/react';
+import { ArrowLeft, ChartBar, Columns, ListBullets, MagnifyingGlass, Plus, UserFocus } from '@phosphor-icons/react';
 import ProgressBar from '@/components/ui/ProgressBar';
 import { button, buttonPrimary, caption, pageHeading, search, statusDot } from '@/lib/ui';
 import { cn } from '@/lib/utils';
 import type { TeamPageProps } from '@/types/teams';
 import CreateCategoryForm from './CreateCategoryForm';
+import ProjectOverview from './ProjectOverview';
 import TaskForm from './TaskForm';
 import TaskBoard from './TaskBoard';
 import TaskList from './TaskList';
-import { taskStatuses, type ProjectTasksProps, type TaskStatus } from './taskTypes';
+import { type ProjectTasksProps } from './taskTypes';
 export type { ProjectTasksProps } from './taskTypes';
 
 const viewButton =
@@ -26,11 +27,11 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
         url,
         props: { auth },
     } = usePage<TeamPageProps>();
-    const [view, setView] = useState<'board' | 'list'>('board');
+    const [view, setView] = useState<'board' | 'list' | 'overview'>('board');
     const [creating, setCreating] = useState<number | null | undefined>(undefined);
     const [creatingCategory, setCreatingCategory] = useState(false);
     const [query, setQuery] = useState('');
-    const [status, setStatus] = useState<TaskStatus | null>(null);
+    const [category, setCategory] = useState<number | null | 'uncategorized'>(null);
     const [mine, setMine] = useState(false);
     const base = `/teams/${team.id}/projects/${project.id}`;
     const order = useProjectOrder(base, tasks ?? [], categories ?? []);
@@ -39,8 +40,12 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
             `${task.title} ${task.description ?? ''}`.toLowerCase().includes(query.toLowerCase()) &&
             (!mine || task.assignee_id === auth?.id),
     );
-    const visible = matching.filter((task) => !status || task.status === status);
-    const filtered = !!query || !!status || mine;
+    const visible = matching.filter(
+        (task) =>
+            category === null ||
+            (category === 'uncategorized' ? task.category_id === null : task.category_id === category),
+    );
+    const filtered = !!query || category !== null || mine;
     const completed = order.tasks.filter((task) => task.status === 'completed').length;
     useEffect(() => {
         const id = Number(new URLSearchParams(url.split('?')[1] ?? '').get('task'));
@@ -73,7 +78,11 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
                         <ProgressBar value={completed} total={order.tasks.length} label="Project progress" />
                     </div>
                     <button
-                        className={cn(button, buttonPrimary, 'max-[760px]:text-[11px] [.is-guest_&]:hidden!')}
+                        className={cn(
+                            button,
+                            buttonPrimary,
+                            "max-[760px]:text-[11px] !text-white hover:bg-brand-strong [:root[data-theme='dark']_&]:!text-white [.is-guest_&]:hidden!",
+                        )}
                         type="button"
                         onClick={() => setCreating(order.categories[0]?.id ?? null)}
                         aria-expanded={creating !== undefined}
@@ -123,48 +132,86 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
                         <ListBullets size={17} />
                         List
                     </button>
-                </div>
-                <button type="button" className={chip} aria-pressed={mine} onClick={() => setMine(!mine)}>
-                    <UserFocus size={15} aria-hidden="true" />
-                    Assigned to me
-                </button>
-                <span className={caption}>
-                    {visible.length} {visible.length === 1 ? 'task' : 'tasks'}
-                </span>
-                <label
-                    className={cn(search, 'ml-auto w-60 max-w-full text-[13px] max-[860px]:ml-0 max-[860px]:w-full')}
-                >
-                    <MagnifyingGlass size={16} aria-hidden="true" />
-                    <input
-                        type="search"
-                        aria-label="Search tasks"
-                        placeholder="Search tasks…"
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                    />
-                </label>
-            </div>
-            <div className="mb-[18px] flex gap-[6px] overflow-x-auto pb-1" role="group" aria-label="Filter by status">
-                <button type="button" className={chip} aria-pressed={status === null} onClick={() => setStatus(null)}>
-                    All <span className={chipCount}>{matching.length}</span>
-                </button>
-                {taskStatuses.map((item) => (
                     <button
                         type="button"
-                        key={item.value}
+                        className={viewButton}
+                        aria-pressed={view === 'overview'}
+                        onClick={() => setView('overview')}
+                    >
+                        <ChartBar size={17} />
+                        Overview
+                    </button>
+                </div>
+                {view !== 'overview' && (
+                    <>
+                        <button type="button" className={chip} aria-pressed={mine} onClick={() => setMine(!mine)}>
+                            <UserFocus size={15} aria-hidden="true" />
+                            Assigned to me
+                        </button>
+                        <span className={caption}>
+                            {visible.length} {visible.length === 1 ? 'task' : 'tasks'}
+                        </span>
+                        <label
+                            className={cn(
+                                search,
+                                'ml-auto w-60 max-w-full text-[13px] max-[860px]:ml-0 max-[860px]:w-full',
+                            )}
+                        >
+                            <MagnifyingGlass size={16} aria-hidden="true" />
+                            <input
+                                type="search"
+                                aria-label="Search tasks"
+                                placeholder="Search tasks…"
+                                value={query}
+                                onChange={(event) => setQuery(event.target.value)}
+                            />
+                        </label>
+                    </>
+                )}
+            </div>
+            {view === 'overview' && <ProjectOverview tasks={order.tasks} categories={order.categories} />}
+            <div
+                hidden={view === 'overview'}
+                className="mb-[18px] flex gap-[6px] overflow-x-auto pb-1"
+                role="group"
+                aria-label="Filter by category"
+            >
+                <button
+                    type="button"
+                    className={chip}
+                    aria-pressed={category === null}
+                    onClick={() => setCategory(null)}
+                >
+                    All <span className={chipCount}>{matching.length}</span>
+                </button>
+                {categories.map((item) => (
+                    <button
+                        type="button"
+                        key={item.id}
                         className={chip}
-                        aria-pressed={status === item.value}
-                        onClick={() => setStatus(status === item.value ? null : item.value)}
+                        aria-pressed={category === item.id}
+                        onClick={() => setCategory(category === item.id ? null : item.id)}
                     >
                         <span className={statusDot} style={{ background: item.color }} />
-                        {item.label}{' '}
+                        {item.name}{' '}
                         <span className={chipCount}>
-                            {matching.filter((task) => task.status === item.value).length}
+                            {matching.filter((task) => task.category_id === item.id).length}
                         </span>
                     </button>
                 ))}
+                {order.tasks.some((task) => task.category_id === null) && (
+                    <button
+                        type="button"
+                        className={chip}
+                        aria-pressed={category === 'uncategorized'}
+                        onClick={() => setCategory(category === 'uncategorized' ? null : 'uncategorized')}
+                    >
+                        Uncategorized{' '}
+                        <span className={chipCount}>{matching.filter((task) => task.category_id === null).length}</span>
+                    </button>
+                )}
             </div>
-            {visible.length === 0 && (view === 'list' || filtered) && (
+            {view !== 'overview' && visible.length === 0 && (view === 'list' || filtered) && (
                 <div className="py-9 text-center">
                     <h2 className="text-[16px] font-semibold tracking-[-0.15px]">
                         {filtered ? 'No matching tasks' : 'Start with your first task'}
@@ -180,7 +227,7 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
                             className={cn(button, 'mt-[14px]')}
                             onClick={() => {
                                 setQuery('');
-                                setStatus(null);
+                                setCategory(null);
                                 setMine(false);
                             }}
                         >
@@ -189,7 +236,7 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
                     )}
                 </div>
             )}
-            {view === 'board' ? (
+            {view === 'overview' ? null : view === 'board' ? (
                 <TaskBoard
                     categories={order.categories}
                     base={base}

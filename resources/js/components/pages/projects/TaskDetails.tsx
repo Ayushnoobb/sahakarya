@@ -3,13 +3,18 @@ import { useEffect, useState } from 'react';
 import AssigneeAvatar from './AssigneeAvatar';
 import DueBadge from './DueBadge';
 import TaskDiscussion from './TaskDiscussion';
-import TaskStatusControl from './TaskStatusControl';
 import { priority as priorityBadge, priorityLevel } from '@/lib/ui';
 import { cn } from '@/lib/utils';
 import type { Task } from './taskTypes';
 
-export default function TaskDetails({ task, base }: { task: Task; base: string }) {
+export default function TaskDetails({ task, base, categoryName }: { task: Task; base: string; categoryName: string }) {
     const priority = task.priority ?? 'medium';
+    const tags = task.tags
+        ? task.tags
+              .split(',')
+              .map((tag) => tag.trim())
+              .filter(Boolean)
+        : [];
     const [discussing, setDiscussing] = useState(false);
     // Notification and search links carry ?task=ID to open that task's discussion.
     useEffect(() => {
@@ -39,13 +44,21 @@ export default function TaskDetails({ task, base }: { task: Task; base: string }
                 </div>
             )}
             <div className="flex min-h-[26px] flex-wrap items-center gap-[6px] text-[11px] text-ink-3">
-                <TaskStatusControl task={task} base={base} />
+                <span className="inline-flex items-center gap-[7px] rounded-full border border-line-strong px-[10px] py-[4px] text-ink-2">
+                    <span className="h-[8px] w-[8px] rounded-full bg-[color:var(--category-color)]" />
+                    {categoryName}
+                </span>
                 <span className={cn(priorityBadge, priorityLevel[priority])}>
                     <Flag size={12} weight="fill" aria-hidden="true" />
                     {priority}
                 </span>
                 {task.due_date && <DueBadge date={task.due_date} done={task.status === 'completed'} />}
                 {task.assignee && <AssigneeAvatar name={task.assignee.name} photoUrl={task.assignee.avatar_url} />}
+                {tags.map((tag) => (
+                    <span key={tag} className="rounded-full bg-tint px-[9px] py-[3px] text-brand-ink">
+                        #{tag}
+                    </span>
+                ))}
                 <button
                     type="button"
                     className="inline-flex items-center gap-[5px] rounded-full bg-surface-2 px-[9px] py-[3px] text-ink-2 transition-[background,color] duration-150 ease-[ease] hover:bg-ink hover:text-surface"

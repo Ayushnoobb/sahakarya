@@ -14,7 +14,11 @@ import (
 func createTask(r *web.Request, projectID int64, input NewTask) error {
 	paths := make([]string, 0, len(input.Pictures))
 	err := db.Transaction(r, func(ctx context.Context) error {
-		task := models.Task{ProjectID: projectID, CreatedBy: models.CurrentUser(r).ID, Title: input.Title, Description: input.Description, Status: input.Status, CategoryID: input.CategoryID, AssigneeID: input.AssigneeID, Priority: input.Priority, DueDate: input.DueDate}
+		reportedBy := normalizeTags(input.ReportedBy)
+		if reportedBy == "" {
+			reportedBy = normalizeTags(models.CurrentUser(r).Name)
+		}
+		task := models.Task{ProjectID: projectID, CreatedBy: models.CurrentUser(r).ID, ReportedBy: reportedBy, Title: input.Title, Description: input.Description, Tags: normalizeTags(input.Tags), Status: input.Status, CategoryID: input.CategoryID, AssigneeID: input.AssigneeID, Priority: input.Priority, DueDate: input.DueDate}
 		if err := model.Create(ctx, &task); err != nil {
 			return err
 		}

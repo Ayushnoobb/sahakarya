@@ -12,7 +12,7 @@ export type ChatMessage = {
 };
 export type ChatProps = {
     team: Team;
-    room: { id: number; name: string; kind: string; memberCount: number };
+    room: { id: number; name: string; kind: string; memberCount: number; members: ChatMember[] };
     messages: ChatMessage[];
     hasOlder: boolean;
 };

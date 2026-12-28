@@ -13,10 +13,11 @@ import {
     statusDot,
 } from '@/lib/ui';
 import { cn } from '@/lib/utils';
-import { Form } from '@inertiajs/react';
+import { Form, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import TaskFieldMenu from './TaskFieldMenu';
 import TaskPictureInput from './TaskPictureInput';
+import TaskTagsInput from './TaskTagsInput';
 import { taskStatuses, type Category, type ProjectTasksProps, type Task } from './taskTypes';
 
 export default function TaskForm({
@@ -34,6 +35,7 @@ export default function TaskForm({
     task?: Task;
     onClose: () => void;
 }) {
+    const { tags = [], reporters } = usePage<{ tags?: string[]; reporters?: string[] }>().props;
     const category = categories.find((item) => item.id === initialCategory);
     const [assignee, setAssignee] = useState(task?.assignee_id == null ? '' : String(task.assignee_id));
     const [priority, setPriority] = useState(task?.priority ?? 'medium');
@@ -41,6 +43,7 @@ export default function TaskForm({
     return (
         <FormModal
             id={task ? `edit-task-${task.id}` : 'create-task'}
+            wide
             title={task ? 'Edit task' : 'New task'}
             description={task ? `Update “${task.title}”.` : 'Add work to this project.'}
             onClose={onClose}
@@ -67,6 +70,7 @@ export default function TaskForm({
                                 aria-describedby={errors.title ? 'task-title-error' : undefined}
                             />
                         </label>
+
                         {errors.title && (
                             <p id="task-title-error" className={errorText} role="alert">
                                 {errors.title}
@@ -89,6 +93,25 @@ export default function TaskForm({
                                 {errors.description}
                             </p>
                         )}
+                        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-[14px] max-[480px]:grid-cols-[minmax(0,1fr)]">
+                            <TaskTagsInput
+                                label="Scope"
+                                hint="(optional)"
+                                name="tags"
+                                defaultValue={task?.tags}
+                                suggestions={tags}
+                                placeholder="Pick or type a scope"
+                                disabled={processing}
+                            />
+                            <TaskTagsInput
+                                label="Reported by"
+                                name="reported_by"
+                                defaultValue={task ? task.reported_by : undefined}
+                                suggestions={reporters ?? assignees.map((member) => member.name)}
+                                placeholder={task ? 'Pick or type a name' : 'You, unless you pick others'}
+                                disabled={processing}
+                            />
+                        </div>
                         {!task && <input type="hidden" name="category_id" value={initialCategory ?? ''} />}
                         <p
                             className={cn(
@@ -178,7 +201,7 @@ export default function TaskForm({
                                 className={cn(
                                     button,
                                     buttonPrimary,
-                                    'bg-[color-mix(in_srgb,var(--category-color)_78%,#0b1020)] text-white hover:bg-[color-mix(in_srgb,var(--category-color)_62%,#0b1020)]',
+                                    "bg-brand-strong !text-white hover:bg-brand [:root[data-theme='dark']_&]:bg-brand-strong [:root[data-theme='dark']_&]:!text-white",
                                 )}
                                 type="submit"
                                 disabled={processing}

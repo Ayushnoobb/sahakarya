@@ -63,7 +63,7 @@ func notifyTask(ctx context.Context, task models.Task, recipientID int64, kind, 
 		return err
 	}
 	path := fmt.Sprintf("/teams/%d/projects/%d?task=%d", project.TeamID, project.ID, task.ID)
-	item := models.TaskNotification{UserID: recipientID, TaskID: task.ID, TeamID: project.TeamID, Kind: kind, Title: title, Body: body, URL: path, DedupeKey: dedupe}
+	item := models.TaskNotification{UserID: recipientID, TaskID: &task.ID, TeamID: project.TeamID, Kind: kind, Title: title, Body: body, URL: path, DedupeKey: dedupe}
 	if err := model.Create(ctx, &item); err != nil {
 		return err
 	}

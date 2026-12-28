@@ -234,6 +234,21 @@ func regeneratePayrollEntry(ctx context.Context, entry models.HRPayrollEntry) er
 	if entry.PublishedAt != nil {
 		return invalid("period", "Published payslips cannot be regenerated.")
 	}
+	if salary, found, err := salaryFor(ctx, entry.OrganizationID, entry.MemberID, entry.Period); err != nil {
+		return err
+	} else if found {
+		payrollJurisdiction := entry.PayrollJurisdiction
+		pay := salary.Breakdown(models.PayrollRulesFor(payrollJurisdiction))
+		entry.Currency = salary.Currency
+		entry.BasePay = pay.Base
+		entry.Allowances = pay.Allowances
+		entry.AllowanceItems = salary.AllowanceItems
+		entry.EmployeeSSF = pay.EmployeeSSF
+		entry.EmployeePF = pay.EmployeePF
+		entry.EmployeeCIT = pay.CIT
+		entry.EmployerSSF = pay.EmployerSSF
+		entry.EmployerPF = pay.EmployerPF
+	}
 	if rules := models.PayrollRulesFor(entry.PayrollJurisdiction); entry.Currency == rules.Currency && len(rules.TaxBands) > 0 {
 		entry.TaxWithheld = entry.EstimatedTax(entry.Bonuses)
 	}

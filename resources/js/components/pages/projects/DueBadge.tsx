@@ -10,7 +10,17 @@ const tones = {
     later: '',
 };
 
-export default function DueBadge({ date, done, className, teamId }: { date: string; done?: boolean; className?: string; teamId?: number }) {
+export default function DueBadge({
+    date,
+    done,
+    className,
+    teamId,
+}: {
+    date: string;
+    done?: boolean;
+    className?: string;
+    teamId?: number;
+}) {
     const calendar = useCalendar(teamId);
     const due = describeDue(date, useTimeZone(), calendar);
     return (

@@ -1,6 +1,7 @@
 package chatmessages
 
 import (
+	"app/actions"
 	"app/handlers/chats"
 	"app/handlers/taskfiles"
 	"app/models"
@@ -56,6 +57,8 @@ func Store(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
+	} else if err := actions.NotifyChatMentions(r, *room, message, *models.CurrentUser(r)); err != nil {
+		return web.Fail(err)
 	}
 	message.User = models.CurrentUser(r)
 	if err := broadcast.Send(r, broadcast.Private(fmt.Sprintf("chat-rooms.%d", room.ID)), "message.created", map[string]any{"message": message}); err != nil {

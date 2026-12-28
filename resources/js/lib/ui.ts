@@ -38,7 +38,7 @@ export const button = [
 // and `.is-guest :is(.ts-page-heading .ts-primary, .sk-panel-empty .ts-primary)` is `display: none !important`.
 export const buttonPrimary = [
     'border-transparent bg-brand text-on-brand shadow-[inset_0_1px_0_#ffffff26,0_8px_18px_-8px_#12131680]',
-    "hover:border-transparent hover:bg-brand-strong [:root[data-theme='dark']_&]:text-[#0b0d17]",
+    "hover:border-transparent hover:bg-brand-strong [:root[data-theme='dark']_&]:text-white",
     "[:root[data-theme='dark']_&]:shadow-[inset_0_1px_0_#ffffff33,0_1px_2px_#0b102033,0_6px_16px_-6px_color-mix(in_srgb,var(--brand)_70%,transparent)]",
 ].join(' ');
 

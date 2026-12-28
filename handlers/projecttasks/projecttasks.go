@@ -14,6 +14,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 	"log/slog"
+	"strings"
 )
 
 type NewTask struct {
@@ -25,6 +26,8 @@ type NewTask struct {
 	CategoryID  *int64  `json:"category_id"`
 	Title       string  `json:"title"`
 	Description *string `json:"description"`
+	Tags        string  `json:"tags"`
+	ReportedBy  string  `json:"reported_by"`
 	Status      string  `json:"status"`
 }
 
@@ -50,6 +53,8 @@ type TaskUpdate struct {
 	Priority    validation.Sometimes[string]     `json:"priority"`
 	DueDate     validation.Sometimes[*date.Date] `json:"due_date"`
 	Status      validation.Sometimes[string]     `json:"status"`
+	Tags        validation.Sometimes[*string]    `json:"tags"`
+	ReportedBy  validation.Sometimes[*string]    `json:"reported_by"`
 	teamID      int64
 }
 
@@ -85,7 +90,18 @@ func Index(r *web.Request) *web.Response {
 		assignees = append(assignees, map[string]any{"id": membership.UserID, "name": membership.User.Name})
 	}
 	r.Session().Put("current_team_id", team.ID)
-	return inertia.Render("Projects/Show", inertia.Props{"team": team, "project": project, "tasks": tasks, "categories": categories, "assignees": assignees})
+	used, people := make([]string, 0, len(tasks)), make([]string, 0, len(memberships)+len(tasks))
+	for _, membership := range memberships {
+		people = append(people, membership.User.Name)
+	}
+	for _, task := range tasks {
+		used = append(used, task.Tags)
+		people = append(people, task.ReportedBy)
+	}
+	return inertia.Render("Projects/Show", inertia.Props{
+		"team": team, "project": project, "tasks": tasks, "categories": categories, "assignees": assignees,
+		"tags": distinctTags(used), "reporters": distinctTags(people),
+	})
 }
 func Store(r *web.Request) *web.Response {
 	team, project, err := projects.MemberProject(r)
@@ -134,10 +150,17 @@ func Update(r *web.Request) *web.Response {
 		assignee, assigned := input.AssigneeID.Get()
 		notify := assigned && assignee != nil && (locked.AssigneeID == nil || *locked.AssigneeID != *assignee)
 		before := locked
-		if err := model.Update(ctx, &locked, db.Values{
+		values := db.Values{
 			"title": input.Title, "description": input.Description, "assignee_id": input.AssigneeID,
 			"priority": input.Priority, "due_date": input.DueDate, "status": input.Status,
-		}); err != nil {
+		}
+		if tags, ok := input.Tags.Get(); ok {
+			values["tags"] = normalizeTags(clearable(tags))
+		}
+		if reporters, ok := input.ReportedBy.Get(); ok {
+			values["reported_by"] = normalizeTags(clearable(reporters))
+		}
+		if err := model.Update(ctx, &locked, values); err != nil {
 			return err
 		}
 		if err := actions.RecordTaskChanges(ctx, before, locked, *models.CurrentUser(r)); err != nil {
@@ -187,6 +210,34 @@ func Destroy(r *web.Request) *web.Response {
 	}
 	inertia.Flash(r, "status", "Task deleted.")
 	return web.RedirectRoute("projects.show", "team", teamID, "project", projectID)
+}
+
+// An emptied field arrives as null rather than "".
+func clearable(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
+}
+
+func normalizeTags(value string) string {
+	return strings.Join(distinctTags([]string{value}), ", ")
+}
+
+// Tags are stored comma separated, so a name with a comma in it ("Karki, Asha") becomes two entries.
+func distinctTags(lists []string) []string {
+	seen := map[string]bool{}
+	tags := make([]string, 0)
+	for _, list := range lists {
+		for _, tag := range strings.Split(list, ",") {
+			tag = strings.TrimSpace(tag)
+			if tag != "" && len(tag) <= 40 && !seen[tag] {
+				seen[tag] = true
+				tags = append(tags, tag)
+			}
+		}
+	}
+	return tags
 }
 
 func memberTask(r *web.Request) (int64, int64, models.Task, error) {

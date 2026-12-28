@@ -35,4 +35,7 @@ var All = []db.Migration{
 	{Name: "2026_12_29_000006_add_payroll_jurisdiction", Run: addPayrollJurisdiction},
 	{Name: "2026_12_29_000007_add_employee_finance", Run: addEmployeeFinance},
 	{Name: "2026_12_29_000008_add_calendar_preferences", Run: addCalendarPreferences},
+	{Name: "2026_12_29_000009_add_task_tags", Run: addTaskTags},
+	{Name: "2026_12_29_000010_add_task_reported_by", Run: addTaskReportedBy},
+	{Name: "2026_12_29_000011_allow_chat_notifications", Run: allowChatNotifications},
 }

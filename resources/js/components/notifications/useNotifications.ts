@@ -4,9 +4,9 @@ import { useConnectionStatus, useEcho } from '@laravel/echo-react';
 
 export type TaskNotification = {
     id: number;
-    task_id: number;
+    task_id: number | null;
     team_id: number;
-    kind: 'assigned' | 'moved' | 'due';
+    kind: 'assigned' | 'moved' | 'due' | 'mentioned' | 'commented';
     title: string;
     body: string;
     url: string;

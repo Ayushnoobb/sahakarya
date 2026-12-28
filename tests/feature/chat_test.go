@@ -215,3 +215,34 @@ func TestChatUnreadCountsAndReadAuthorization(t *testing.T) {
 	}
 	client.ActingAs(&member).PostJSON(path+"/read", map[string]any{"message_id": foreign.ID}).AssertStatus(404)
 }
+
+func TestChatMentionsNotifyThePeopleNamed(t *testing.T) {
+	client := tests.New(t)
+	broadcasttest.New(client)
+	owner := client.Create(factories.User)
+	member := client.Create(factories.User)
+	bystander := client.Create(factories.User)
+	team, err := actions.CreateTeam(client.Context(), owner.ID, "Team")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, user := range []models.User{member, bystander} {
+		if _, err := actions.JoinTeam(client.Context(), user.ID, team.Code); err != nil {
+			t.Fatal(err)
+		}
+	}
+	room, err := model.Query[models.ChatRoom]().WhereEq("team_id", team.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("/teams/%d/chats/%d", team.ID, room.ID)
+	input := map[string]any{"body": fmt.Sprintf("@%s and @%s, can you check this?", strings.ToLower(member.Name), owner.Name), "client_id": "10000000-0000-4000-8000-000000000001"}
+	browser := client.ActingAs(&owner)
+	browser.PostJSON(path+"/messages", input).AssertOK()
+	browser.PostJSON(path+"/messages", input).AssertOK()
+
+	client.AssertDatabaseCount("task_notifications", 1)
+	client.AssertDatabaseHas("task_notifications", db.Values{"user_id": member.ID, "team_id": team.ID, "kind": "mentioned", "title": "You were mentioned in #" + room.Name, "url": path})
+	client.ActingAs(&member).Get("/notifications").AssertOK().AssertJSONPath("unread_count", 1).AssertJSONPath("items.0.task_id", nil)
+	client.ActingAs(&bystander).Get("/notifications").AssertOK().AssertJSONPath("unread_count", 0)
+}
