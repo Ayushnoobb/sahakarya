@@ -1,3 +1,4 @@
+import CalendarMonthInput from '@/components/ui/CalendarMonthInput';
 import { PayItemFields, unitemized, type PayItem } from './PayItemFields';
 import { PencilSimple, Plus } from '@phosphor-icons/react';
 import { useState } from 'react';
@@ -27,7 +28,7 @@ import {
     type Member,
 } from './HRForm';
 import { cn } from '@/lib/utils';
-import { formatMonth } from './format';
+import { useHRDates } from './format';
 import { currencies, formatAmount, thisMonth } from './Payroll';
 
 export type Salary = {
@@ -91,6 +92,7 @@ export default function Salaries({
     only?: number;
     query?: string;
 }) {
+    const { formatMonth } = useHRDates();
     const action = base + '/salaries';
     const month = thisMonth();
     const staff = members.filter((member) => member.active);
@@ -277,6 +279,7 @@ export default function Salaries({
 }
 
 function RemoveVersion({ action, version, className }: { action: string; version: Salary; className: string }) {
+    const { formatMonth } = useHRDates();
     return (
         <FormDialog
             danger
@@ -339,7 +342,7 @@ function SalaryFields({
             )}
             <div className="col-span-full grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <Field label="Effective from">
-                    <input name="effective_from" type="month" defaultValue={thisMonth()} required />
+                    <CalendarMonthInput name="effective_from" defaultValue={thisMonth()} required />
                 </Field>
                 <Field label="Currency">
                     <select name="currency" defaultValue={revising?.currency ?? rules.currency}>
@@ -425,15 +428,16 @@ function SalaryFields({
                             />
                         </Field>
                     ))}
-                <p>
+                {rules.fiscal_year && <p>
                     {rules.country} defaults: SSF {percent(rules.employee_ssf_rate)} employee +{' '}
                     {percent(rules.employer_ssf_rate)} employer. For provident fund instead, set SSF to 0 and PF to{' '}
                     {percent(rules.employee_pf_rate)} + {percent(rules.employer_pf_rate)}.
-                </p>
+                </p>}
             </fieldset>
             <p className={prefillNote}>
-                Income tax is estimated from {rules.country}’s FY {rules.fiscal_year} bands for {rules.currency}{' '}
-                salaries, and can be adjusted on each payroll draft. Other currencies start with no tax.
+                {rules.fiscal_year
+                    ? `Income tax is estimated from ${rules.country}’s FY ${rules.fiscal_year} bands for ${rules.currency} salaries and can be adjusted on each draft.`
+                    : 'Enter withholding for India manually on each payroll draft.'}
             </p>
         </>
     );

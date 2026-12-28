@@ -26,6 +26,7 @@ func TestOrganizationHRMembershipAndRoster(t *testing.T) {
 	outsider := client.Create(factories.User)
 
 	client.NewBrowser().ActingAs(&outsider).Get(path).AssertStatus(404)
+	client.NewBrowser().ActingAs(&outsider).Get(path + "/schedule").AssertStatus(404)
 	staff.Get("/organizations").AssertProp("organizations.0.name", "Acme HR")
 	staff.Post(path+"/shifts", url.Values{"name": {"Day"}}).AssertStatus(403)
 
@@ -43,10 +44,10 @@ func TestOrganizationHRMembershipAndRoster(t *testing.T) {
 	}
 	first := findHRRecord[models.HRRosterEntry](t, client, "work_date", "2026-12-26")
 	second := findHRRecord[models.HRRosterEntry](t, client, "work_date", "2026-12-27")
-	staff.Get(path).AssertPropMissing("roster.0")
-	admin.Patch(fmt.Sprintf("%s/roster/%d", path, first.ID), nil).AssertRedirect(path)
+	staff.Get(path+"/schedule").AssertProp("section", "schedule").AssertPropMissing("roster.0")
+	admin.Patch(fmt.Sprintf("%s/roster/%d?return_to=%s/schedule", path, first.ID, path), nil).AssertRedirect(path + "/schedule")
 	admin.From(path).Patch(fmt.Sprintf("%s/roster/%d", path, second.ID), nil).AssertInvalid("roster")
-	staff.Get(path).AssertProp("roster.0.shift_id", night.ID).AssertPropMissing("roster.1")
+	staff.Get(path+"/schedule").AssertProp("roster.0.shift_id", night.ID).AssertPropMissing("roster.1")
 	admin.Delete(fmt.Sprintf("%s/roster/%d", path, first.ID)).AssertRedirect(path)
 
 	staff.Post(path+"/attendance", nil).AssertRedirect(path)

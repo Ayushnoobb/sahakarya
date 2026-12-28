@@ -14,6 +14,9 @@ import {
 import { useEffect, useState, type ReactNode } from 'react';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import ChatNavigation from '@/components/layout/ChatNavigation';
+import CalendarSwitcher from '@/components/layout/CalendarSwitcher';
+import { calendarScope } from '@/lib/calendar';
+import Clock from '@/components/layout/Clock';
 import HRNavigation from '@/components/layout/HRNavigation';
 import CommandPalette from '@/components/layout/CommandPalette';
 import ProjectNavigation from '@/components/layout/ProjectNavigation';
@@ -37,10 +40,9 @@ export default function TeamLayout({
     teamId?: number;
     fullWidth?: boolean;
 }) {
-    const {
-        props: { auth, teams = [], organizationMode = false, guestTeamIds = [], currentTeamId, hrDesk },
-        url,
-    } = usePage<TeamPageProps>();
+    const { props, url } = usePage<TeamPageProps>();
+    const { auth, teams = [], organizationMode = false, guestTeamIds = [], currentTeamId, hrDesk } = props;
+    const calendar = calendarScope(props, url, teamId);
     const [navOpen, setNavOpen] = useState(false);
     const [overlay, setOverlay] = useState<'palette' | 'project' | null>(null);
     const path = url.split(/[?#]/)[0];
@@ -246,6 +248,8 @@ export default function TeamLayout({
                         >
                             <MagnifyingGlass size={19} />
                         </button>
+                        <Clock />
+                        {(calendar.endpoint || team || /^\/organizations\/\d+/.test(path)) && <CalendarSwitcher scope={calendar} />}
                         <ThemeToggle />
                         {auth && <NotificationBell key={auth.id} userId={auth.id} />}
                         <WorkspaceSwitcher

@@ -15,11 +15,12 @@ import (
 )
 
 type Month struct {
-	Month string `json:"month"`
+	Month  string `json:"month"`
+	Anchor string `json:"date"`
 }
 
 func (f *Month) Rules() validation.Rules {
-	return validation.For(f, rule.Field(&f.Month, rule.Max(7)))
+	return validation.For(f, rule.Field(&f.Month, rule.Max(7)), rule.Field(&f.Anchor, rule.Max(10)))
 }
 
 type task struct {
@@ -44,12 +45,15 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	now := date.Now(r)
-	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
+	anchor := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 	if chosen, err := time.Parse("2006-01", input.Month); err == nil {
-		first = chosen
+		anchor = chosen
 	}
-	// The grid shows whole weeks, so it reaches a few days into the neighbouring months.
-	from, to := first.AddDate(0, 0, -7).Format(time.DateOnly), first.AddDate(0, 1, 7).Format(time.DateOnly)
+	if chosen, err := time.Parse(time.DateOnly, input.Anchor); err == nil {
+		anchor = chosen
+	}
+	// Either calendar can place the anchor anywhere in its month. Include the surrounding grid weeks.
+	from, to := anchor.AddDate(0, 0, -37).Format(time.DateOnly), anchor.AddDate(0, 0, 42).Format(time.DateOnly)
 
 	tasks, err := db.Table("tasks as t").Join("projects as p", "p.id", "=", "t.project_id").
 		WhereEq("p.team_id", team.ID).WhereBetween("t.due_date", from, to).
@@ -65,7 +69,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	r.Session().Put("current_team_id", team.ID)
 	return inertia.Render("Calendar", inertia.Props{
-		"team": team, "month": first.Format("2006-01"), "today": now.Format(time.DateOnly),
+		"team": team, "month": anchor.Format("2006-01"), "anchor": anchor.Format(time.DateOnly), "today": now.Format(time.DateOnly),
 		"tasks": tasks, "shifts": shifts, "leave": leave,
 	})
 }

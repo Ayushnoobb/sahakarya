@@ -4,6 +4,7 @@ import { taskStatuses, type TaskStatus } from '@/components/pages/projects/taskT
 import TeamLayout from '@/layouts/TeamLayout';
 import { button, iconButton, pageHeading } from '@/lib/ui';
 import { cn } from '@/lib/utils';
+import { bsMonths, convertCalendarDate, useCalendar } from '@/lib/calendar';
 import type { Team } from '@/types/teams';
 
 type CalendarTask = {
@@ -20,6 +21,7 @@ type Leave = { starts_on: string; ends_on: string; policy: string };
 type Props = {
     team: Team;
     month: string;
+    anchor: string;
     today: string;
     tasks: CalendarTask[] | null;
     shifts: Shift[] | null;
@@ -37,21 +39,54 @@ const calShift =
 const calLeave =
     "bg-[#ffe9a8] text-[#4d3a00] [:root[data-theme='dark']_&]:bg-[#40330f] [:root[data-theme='dark']_&]:text-[#ffdf85]";
 
-export default function Calendar({ team, month, today, tasks, shifts, leave }: Props) {
-    const [year, monthNumber] = month.split('-').map(Number);
-    const first = new Date(Date.UTC(year, monthNumber - 1, 1));
-    const start = new Date(first);
-    start.setUTCDate(1 - ((first.getUTCDay() + 6) % 7));
-    const days = Array.from({ length: 42 }, (_, index) => {
-        const day = new Date(start);
-        day.setUTCDate(start.getUTCDate() + index);
-        return day.toISOString().slice(0, 10);
-    });
-    // Drop a trailing week that belongs entirely to the next month.
-    const visible = days[35].slice(0, 7) === month ? days : days.slice(0, 35);
+function calendarMonth(month: string, anchor: string, bsMode: boolean) {
+    const bs = bsMode ? convertCalendarDate(anchor, 'BS') : '';
+    if (bs) {
+        const [year, number] = bs.split('-').map(Number);
+        const firstInBS = (offset: number) => {
+            const serial = year * 12 + number - 1 + offset;
+            return convertCalendarDate(`${Math.floor(serial / 12)}-${(serial % 12) + 1}-01`, 'AD');
+        };
+        const first = firstInBS(0);
+        const next = firstInBS(1);
+        if (first && next) {
+            const end = new Date(next + 'T00:00:00Z');
+            end.setUTCDate(end.getUTCDate() - 1);
+            const previous = firstInBS(-1);
+            return {
+                first,
+                end: end.toISOString().slice(0, 10),
+                title: `${bsMonths[number - 1]} ${year} BS`,
+                previous: previous ? `?date=${previous}` : '',
+                next: `?date=${next}`,
+                day: (value: string) => Number(convertCalendarDate(value, 'BS').slice(-2)) || Number(value.slice(8)),
+            };
+        }
+    }
+    const [year, number] = month.split('-').map(Number);
+    const shifted = (offset: number) => new Date(Date.UTC(year, number - 1 + offset, 1));
+    return {
+        first: month + '-01',
+        end: new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10),
+        title: shifted(0).toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+        previous: `?month=${shifted(-1).toISOString().slice(0, 7)}`,
+        next: `?month=${shifted(1).toISOString().slice(0, 7)}`,
+        day: (value: string) => Number(value.slice(8)),
+    };
+}
+
+export default function Calendar({ team, month, anchor, today, tasks, shifts, leave }: Props) {
+    const mode = useCalendar();
+    const period = calendarMonth(month, anchor, mode === 'BS');
+    const start = new Date(period.first + 'T00:00:00Z');
+    const end = new Date(period.end + 'T00:00:00Z');
+    start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+    end.setUTCDate(end.getUTCDate() + ((7 - end.getUTCDay()) % 7));
+    const visible = Array.from({ length: Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1 }, (_, index) =>
+        new Date(start.getTime() + index * 86_400_000).toISOString().slice(0, 10),
+    );
     const base = `/teams/${team.id}`;
-    const shifted = (offset: number) => new Date(Date.UTC(year, monthNumber - 1 + offset, 1)).toISOString().slice(0, 7);
-    const title = first.toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const title = period.title;
     const hasHR = !!(shifts?.length || leave?.length);
 
     return (
@@ -69,7 +104,7 @@ export default function Calendar({ team, month, today, tasks, shifts, leave }: P
                 </div>
                 <nav className="flex items-center gap-1.5" aria-label="Change month">
                     <Link
-                        href={`${base}/calendar?month=${shifted(-1)}`}
+                        href={`${base}/calendar${period.previous}`}
                         className={iconButton}
                         aria-label="Previous month"
                     >
@@ -78,7 +113,7 @@ export default function Calendar({ team, month, today, tasks, shifts, leave }: P
                     <Link href={`${base}/calendar`} className={cn(button, 'max-[760px]:text-[11px]')}>
                         Today
                     </Link>
-                    <Link href={`${base}/calendar?month=${shifted(1)}`} className={iconButton} aria-label="Next month">
+                    <Link href={`${base}/calendar${period.next}`} className={iconButton} aria-label="Next month">
                         <CaretRight size={17} />
                     </Link>
                 </nav>
@@ -104,7 +139,7 @@ export default function Calendar({ team, month, today, tasks, shifts, leave }: P
                         const dayTasks = (tasks ?? []).filter((task) => task.due_date.slice(0, 10) === day);
                         const shift = (shifts ?? []).find((item) => item.work_date === day);
                         const off = (leave ?? []).find((item) => item.starts_on <= day && item.ends_on >= day);
-                        const dim = day.slice(0, 7) === month ? '' : 'opacity-55';
+                        const dim = day >= period.first && day <= period.end ? '' : 'opacity-55';
                         return (
                             <div
                                 key={day}
@@ -122,7 +157,7 @@ export default function Calendar({ team, month, today, tasks, shifts, leave }: P
                                         dim,
                                     )}
                                 >
-                                    {Number(day.slice(8))}
+                                    {period.day(day)}
                                 </time>
                                 {off && <span className={cn(calItem, calLeave, dim)}>{off.policy}</span>}
                                 {shift && (

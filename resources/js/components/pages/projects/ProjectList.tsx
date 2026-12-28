@@ -1,3 +1,4 @@
+import { useCalendar } from '@/lib/calendar';
 import { Link } from '@inertiajs/react';
 import { ArrowUpRight, FolderSimple } from '@phosphor-icons/react';
 import ProgressBar from '@/components/ui/ProgressBar';
@@ -18,6 +19,7 @@ export default function ProjectList({
     teamId: number;
     onCreate: () => void;
 }) {
+    const calendar = useCalendar();
     const timeZone = useTimeZone();
     if (projects.length === 0)
         return (
@@ -63,7 +65,7 @@ export default function ProjectList({
                             <span className="mt-[10px] flex justify-between gap-[10px] text-[12px] text-ink-3">
                                 <span>{total ? `${completed} of ${total} done` : 'No tasks yet'}</span>
                                 <time dateTime={project.created_at} suppressHydrationWarning>
-                                    {shortDate(project.created_at, timeZone)}
+                                    {shortDate(project.created_at, timeZone, calendar)}
                                 </time>
                             </span>
                         </Link>

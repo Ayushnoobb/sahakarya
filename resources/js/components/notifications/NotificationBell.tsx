@@ -1,3 +1,4 @@
+import { formatCalendarDate, useCalendar } from '@/lib/calendar';
 import { Link } from '@inertiajs/react';
 import { Popover } from '@base-ui/react/popover';
 import { Bell, Check, Clock, ArrowsLeftRight, UserPlus, X } from '@phosphor-icons/react';
@@ -14,6 +15,7 @@ const defaultIcon =
     "bg-ink text-white [:root[data-theme='dark']_&]:bg-tint-2 [:root[data-theme='dark']_&]:text-brand-ink";
 
 export default function NotificationBell({ userId }: { userId: number }) {
+    const calendar = useCalendar();
     const [open, setOpen] = useState(false);
     const inbox = useNotifications(userId);
     return (
@@ -119,12 +121,10 @@ export default function NotificationBell({ userId }: { userId: number }) {
                                                 className="block mt-2 text-ink-3 text-[11px]"
                                                 dateTime={item.created_at}
                                             >
-                                                {new Date(item.created_at).toLocaleString(undefined, {
+                                                {formatCalendarDate(item.created_at, calendar, {
                                                     month: 'short',
                                                     day: 'numeric',
-                                                    hour: 'numeric',
-                                                    minute: '2-digit',
-                                                })}
+                                                }) + ' · ' + new Date(item.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                                             </time>
                                         </div>
                                         {!item.read_at && (

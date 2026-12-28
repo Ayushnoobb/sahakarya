@@ -6,13 +6,15 @@ import (
 )
 
 type Team struct {
-	ID             int64     `json:"id"`
-	Name           string    `json:"name"`
-	Code           string    `json:"-"`
-	OwnerID        int64     `json:"owner_id"`
-	OrganizationID *int64    `json:"organization_id"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	CalendarMode        string    `json:"calendar_mode" db:",default"`
+	PayrollJurisdiction string    `json:"payroll_jurisdiction" db:",default"`
+	ID                  int64     `json:"id"`
+	Name                string    `json:"name"`
+	Code                string    `json:"-"`
+	OwnerID             int64     `json:"owner_id"`
+	OrganizationID      *int64    `json:"organization_id"`
+	CreatedAt           time.Time `json:"created_at"`
+	UpdatedAt           time.Time `json:"updated_at"`
 }
 
 const (

@@ -1,3 +1,4 @@
+import { formatCalendarDate, useCalendar } from '@/lib/calendar';
 import { Link, router } from '@inertiajs/react';
 import { ArrowRight, CalendarBlank, Clock, Coffee, SignIn, SignOut, UsersThree } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
@@ -34,6 +35,7 @@ export type MyDay = {
 };
 
 function usePunch(day: MyDay, returnTo: string) {
+    const calendar = useCalendar();
     const hr = `/organizations/${day.organization_id}/hr`;
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -43,8 +45,8 @@ function usePunch(day: MyDay, returnTo: string) {
         const at = new Date(day.clocked_in_at);
         const time = at.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
         const sameDay = at.toDateString() === new Date().toDateString();
-        setSince(sameDay ? time : `${at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}, ${time}`);
-    }, [day.clocked_in_at]);
+        setSince(sameDay ? time : `${formatCalendarDate(at, calendar, { month: 'short', day: 'numeric' })}, ${time}`);
+    }, [day.clocked_in_at, calendar]);
 
     function punch(method: 'post' | 'patch', path: string) {
         setError('');
@@ -112,6 +114,7 @@ export function HeroPunch({ day, returnTo }: { day: MyDay; returnTo: string }) {
 }
 
 export default function MyDayCard({ day, returnTo }: { day: MyDay; returnTo: string }) {
+    const calendar = useCalendar();
     const { hr, busy, error, since, punch } = usePunch(day, returnTo);
 
     const clockedIn = !!day.clocked_in_at;
@@ -220,7 +223,7 @@ export default function MyDayCard({ day, returnTo }: { day: MyDay; returnTo: str
                                 </strong>
                                 <small className={cellNote}>
                                     {day.shift.name}
-                                    {day.shift.today ? '' : ` · ${formatDay(day.shift.work_date)}`}
+                                    {day.shift.today ? '' : ` · ${formatCalendarDate(day.shift.work_date, calendar, { weekday: 'short', month: 'short', day: 'numeric' })}`}
                                 </small>
                             </>
                         ) : (
@@ -281,13 +284,4 @@ export default function MyDayCard({ day, returnTo }: { day: MyDay; returnTo: str
             </div>
         </section>
     );
-}
-
-function formatDay(value: string) {
-    const [year, month, day] = value.split('-').map(Number);
-    return new Date(year, month - 1, day).toLocaleDateString(undefined, {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-    });
 }

@@ -1,3 +1,4 @@
+import { useCalendar } from '@/lib/calendar';
 import { CalendarBlank } from '@phosphor-icons/react';
 import { describeDue, useTimeZone } from '@/lib/dates';
 import { cn } from '@/lib/utils';
@@ -9,8 +10,9 @@ const tones = {
     later: '',
 };
 
-export default function DueBadge({ date, done, className }: { date: string; done?: boolean; className?: string }) {
-    const due = describeDue(date, useTimeZone());
+export default function DueBadge({ date, done, className, teamId }: { date: string; done?: boolean; className?: string; teamId?: number }) {
+    const calendar = useCalendar(teamId);
+    const due = describeDue(date, useTimeZone(), calendar);
     return (
         <span
             className={cn(

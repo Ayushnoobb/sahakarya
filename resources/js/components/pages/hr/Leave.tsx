@@ -1,3 +1,4 @@
+import { NepalDateInput } from './NepalDateInput';
 import { Plus } from '@phosphor-icons/react';
 import {
     Field,
@@ -16,7 +17,7 @@ import {
     who,
     whoDetail,
 } from './HRForm';
-import { formatRange, today } from './format';
+import { today, useHRDates } from './format';
 
 export type LeavePolicy = {
     id: number;
@@ -60,6 +61,7 @@ const balanceCard = [
 
 export default function Leave({
     base,
+
     policies,
     balances,
     requests,
@@ -68,6 +70,7 @@ export default function Leave({
     employeeName,
 }: {
     base: string;
+
     policies: LeavePolicy[];
     balances: Balance[];
     requests: LeaveRequest[];
@@ -75,6 +78,7 @@ export default function Leave({
     memberId: number;
     employeeName: (id: number) => string;
 }) {
+    const { formatRange } = useHRDates();
     const labels = new Map(policies.map((policy) => [policy.id, policy.name + ' · ' + policy.year]));
     const sorted = [...requests].sort((a, b) => Number(b.status === 'pending') - Number(a.status === 'pending'));
     const canRequest = memberId !== 0 && policies.length > 0;
@@ -136,12 +140,8 @@ export default function Leave({
                                     ))}
                                 </select>
                             </Field>
-                            <Field label="First day">
-                                <input name="starts_on" type="date" min={today()} required />
-                            </Field>
-                            <Field label="Last day">
-                                <input name="ends_on" type="date" min={today()} required />
-                            </Field>
+                            <NepalDateInput label="First day" name="starts_on" min={today()} required />
+                            <NepalDateInput label="Last day" name="ends_on" min={today()} required />
                         </FormDialog>
                     )}
                 </SectionHead>

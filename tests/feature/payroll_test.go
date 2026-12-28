@@ -6,7 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"app/database/factories"
 	"app/models"
+	"app/services"
 	"app/tests"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
@@ -271,4 +273,98 @@ func TestPayrollEstimatesBonusTaxOnlyInTheBonusMonth(t *testing.T) {
 	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"id": december.ID, "tax_withheld": int64(287467)})
 	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"id": january.ID, "tax_withheld": int64(1007467)})
 
+}
+
+func TestPayrollSpreadsMissedBonusTaxAcrossRemainingFiscalMonths(t *testing.T) {
+	client := tests.New(t)
+	owner, path := createHRWorkspace(t, client)
+	_, member := inviteHREmployee(t, client, owner, path)
+	admin := client.NewBrowser().ActingAs(&owner)
+	payroll := path + "/payroll"
+	form := url.Values{
+		"member_id": {fmt.Sprint(member.ID)}, "period": {"2026-11"}, "currency": {"NPR"},
+		"base_pay": {"72000"}, "allowances": {"48000"}, "employee_ssf": {"7920"}, "employer_ssf": {"14400"},
+		"bonuses": {"72000"}, "tax_withheld": {"2874.67"},
+	}
+	admin.Post(payroll, form).AssertRedirect(path)
+	november := findHRRecord[models.HRPayrollEntry](t, client, "period", "2026-11")
+	form.Del("bonuses")
+	form.Set("period", "2026-12")
+	admin.Post(payroll, form).AssertRedirect(path)
+	admin.Patch(fmt.Sprintf("%s/%d", payroll, november.ID), nil).AssertRedirect(path)
+
+	for period, catchup := range map[string]int64{"2027-01": 120000, "2027-06": 720000, "2027-07": 0} {
+		form.Set("period", period)
+		admin.Post(payroll, form).AssertRedirect(path)
+		client.AssertDatabaseHas("hr_payroll_entries", db.Values{
+			"member_id": member.ID, "period": period, "tax_catchup": catchup,
+		})
+	}
+
+	december := findHRRecord[models.HRPayrollEntry](t, client, "period", "2026-12")
+	decemberURL := fmt.Sprintf("%s/%d", payroll, december.ID)
+	admin.From(path).Patch(decemberURL, nil).AssertInvalid("tax_withheld")
+	for range 2 {
+		admin.Post(decemberURL+"/regenerate", nil).AssertRedirect(path)
+		client.AssertDatabaseHas("hr_payroll_entries", db.Values{"id": december.ID, "tax_catchup": int64(102858)})
+	}
+	admin.Patch(decemberURL, nil).AssertRedirect(path)
+
+	for month := 1; month <= 6; month++ {
+		period := fmt.Sprintf("2027-%02d", month)
+		form.Set("period", period)
+		admin.Post(payroll, form).AssertRedirect(path)
+		entry := findHRRecord[models.HRPayrollEntry](t, client, "period", period)
+		client.AssertDatabaseHas("hr_payroll_entries", db.Values{"id": entry.ID, "tax_catchup": int64(102857)})
+		admin.Patch(fmt.Sprintf("%s/%d", payroll, entry.ID), nil).AssertRedirect(path)
+	}
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{"id": november.ID, "tax_withheld": int64(287467)})
+}
+
+func TestPayrollJurisdictionUsesOrganizationDefaultAndBranchOverride(t *testing.T) {
+	client := tests.New(t)
+	owner, path := createHRWorkspace(t, client)
+	employee, member := inviteHREmployee(t, client, owner, path)
+	admin := client.NewBrowser().ActingAs(&owner)
+	orgURL := strings.TrimSuffix(path, "/hr")
+	platformUser := client.Create(factories.User)
+	services.From(client.Context()).SuperAdminUserIDs = []int64{platformUser.ID}
+	platform := client.NewBrowser().ActingAs(&platformUser)
+	detail := "/platform-admin" + orgURL
+	settings := detail + "/payroll-jurisdiction"
+	client.Get("/platform-admin/organizations").AssertRedirect("/login")
+	admin.Get("/platform-admin/organizations").AssertStatus(403)
+	admin.Patch(settings, url.Values{"payroll_jurisdiction": {"IN"}}).AssertStatus(403)
+	admin.Patch(orgURL+"/payroll-jurisdiction", url.Values{"payroll_jurisdiction": {"IN"}}).AssertStatus(404)
+	platform.Get("/platform-admin/organizations").AssertProp("organizations.data.0.name", "Acme HR")
+	platform.Get("/platform-admin/individuals").AssertProp("platformAdmin", true).AssertPropMissing("individuals.data.0.password")
+	client.NewBrowser().ActingAs(&employee).Patch(settings, url.Values{
+		"payroll_jurisdiction": {"IN"},
+	}).AssertStatus(403)
+	platform.Patch(settings, url.Values{"payroll_jurisdiction": {"IN"}}).AssertRedirect(detail)
+
+	form := url.Values{
+		"member_id": {fmt.Sprint(member.ID)}, "period": {"2026-11"}, "currency": {"NPR"},
+		"base_pay": {"72000"}, "allowances": {"48000"}, "employee_ssf": {"7920"}, "employer_ssf": {"14400"},
+		"bonuses": {"72000"},
+	}
+	admin.Post(path+"/payroll", form).AssertRedirect(path)
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{
+		"member_id": member.ID, "period": "2026-11", "payroll_jurisdiction": "IN", "tax_withheld": 0,
+	})
+	admin.Post(orgURL+"/branches", url.Values{"name": {"Kathmandu branch"}}).AssertRedirect("/organizations")
+	branch := findHRRecord[models.Team](t, client, "name", "Kathmandu branch")
+	if err := model.Create(client.Context(), &models.TeamMembership{TeamID: branch.ID, UserID: employee.ID}); err != nil {
+		t.Fatal(err)
+	}
+	branchSettings := url.Values{"branch_id": {fmt.Sprint(branch.ID)}, "payroll_jurisdiction": {"NP"}}
+	platform.Patch(settings, branchSettings).AssertRedirect(detail)
+	form.Set("period", "2026-12")
+	admin.Post(path+"/payroll", form).AssertRedirect(path)
+	client.AssertDatabaseHas("hr_payroll_entries", db.Values{
+		"member_id": member.ID, "period": "2026-12", "payroll_jurisdiction": "NP", "tax_withheld": int64(1007467),
+	})
+	branchSettings.Set("payroll_jurisdiction", "")
+	platform.Patch(settings, branchSettings).AssertRedirect(detail)
+	client.AssertDatabaseHas("teams", db.Values{"id": branch.ID, "payroll_jurisdiction": ""})
 }

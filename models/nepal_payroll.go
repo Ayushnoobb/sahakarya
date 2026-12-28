@@ -1,5 +1,7 @@
 package models
 
+import "time"
+
 // TaxBand taxes the income above the previous band's limit, up to Limit, at Rate percent.
 // A zero Limit marks the open-ended top band.
 type TaxBand struct {
@@ -8,14 +10,15 @@ type TaxBand struct {
 }
 
 type PayrollRules struct {
-	Country         string    `json:"country"`
-	FiscalYear      string    `json:"fiscal_year"`
-	Currency        string    `json:"currency"`
-	EmployeeSSFRate int       `json:"employee_ssf_rate"`
-	EmployerSSFRate int       `json:"employer_ssf_rate"`
-	EmployeePFRate  int       `json:"employee_pf_rate"`
-	EmployerPFRate  int       `json:"employer_pf_rate"`
-	TaxBands        []TaxBand `json:"tax_bands"`
+	FiscalStartMonth time.Month `json:"fiscal_start_month"`
+	Country          string     `json:"country"`
+	FiscalYear       string     `json:"fiscal_year"`
+	Currency         string     `json:"currency"`
+	EmployeeSSFRate  int        `json:"employee_ssf_rate"`
+	EmployerSSFRate  int        `json:"employer_ssf_rate"`
+	EmployeePFRate   int        `json:"employee_pf_rate"`
+	EmployerPFRate   int        `json:"employer_pf_rate"`
+	TaxBands         []TaxBand  `json:"tax_bands"`
 	// The first band is the 1% social security tax, which SSF contributors do not pay.
 	SSFWaivesFirstBand bool `json:"ssf_waives_first_band"`
 	// Retirement contributions (SSF, PF, CIT) are deductible up to a third of
@@ -27,7 +30,7 @@ type PayrollRules struct {
 // NepalPayroll is the only rule set for now. Rates are hundredths of a percent,
 // amounts are paisa, and the bands are those of the Finance Act 2083 (FY 2083/84).
 var NepalPayroll = PayrollRules{
-	Country: "Nepal", FiscalYear: "2083/84", Currency: "NPR",
+	FiscalStartMonth: time.July, Country: "Nepal", FiscalYear: "2083/84", Currency: "NPR",
 	EmployeeSSFRate: 1100, EmployerSSFRate: 2000,
 	EmployeePFRate: 1000, EmployerPFRate: 1000,
 	TaxBands: []TaxBand{

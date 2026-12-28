@@ -1,3 +1,5 @@
+import CalendarSwitcher from '@/components/layout/CalendarSwitcher';
+import { calendarScope } from '@/lib/calendar';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowRight, Buildings, Plus } from '@phosphor-icons/react';
 import { badge, Field, FormDialog, HRForm, pill, rowTrigger } from '@/components/pages/hr/HRForm';
@@ -28,7 +30,8 @@ export default function Organizations({
     employeeCounts?: Record<number, number>;
     memberCounts?: Record<number, number>;
 }) {
-    const { currentTeamId } = usePage<TeamPageProps>().props;
+    const { props } = usePage<TeamPageProps>();
+    const { currentTeamId } = props;
     const only = organizations.length === 1 ? organizations[0] : undefined;
     return (
         <TeamLayout>
@@ -60,31 +63,37 @@ export default function Organizations({
                                     organization.
                                 </p>
                             </div>
-                            {canManage && (
-                                <FormDialog
-                                    primary
-                                    // Guests never see primary actions in a page heading.
-                                    triggerClassName="min-w-auto max-[760px]:text-[11px] [.is-guest_&]:hidden!"
-                                    trigger={
-                                        <>
-                                            <Plus size={15} weight="bold" /> Add branch
-                                        </>
-                                    }
-                                    title="Add a branch"
-                                    description={`A branch is a new workspace inside ${organization.name}, with its own projects and chat.`}
-                                    action={`/organizations/${organization.id}/branches`}
-                                    label="Add branch"
-                                >
-                                    <Field label="Branch name">
-                                        <input
-                                            name="name"
-                                            required
-                                            maxLength={100}
-                                            placeholder="e.g. Kathmandu office"
-                                        />
-                                    </Field>
-                                </FormDialog>
-                            )}
+                            <div className="flex flex-wrap items-center gap-2">
+                                <CalendarSwitcher
+                                    scope={calendarScope(props, `/organizations/${organization.id}/hr`)}
+                                    label={`${organization.name} calendar`}
+                                />
+                                {canManage && (
+                                    <FormDialog
+                                        primary
+                                        // Guests never see primary actions in a page heading.
+                                        triggerClassName="min-w-auto max-[760px]:text-[11px] [.is-guest_&]:hidden!"
+                                        trigger={
+                                            <>
+                                                <Plus size={15} weight="bold" /> Add branch
+                                            </>
+                                        }
+                                        title="Add a branch"
+                                        description={`A branch is a new workspace inside ${organization.name}, with its own projects and chat.`}
+                                        action={`/organizations/${organization.id}/branches`}
+                                        label="Add branch"
+                                    >
+                                        <Field label="Branch name">
+                                            <input
+                                                name="name"
+                                                required
+                                                maxLength={100}
+                                                placeholder="e.g. Kathmandu office"
+                                            />
+                                        </Field>
+                                    </FormDialog>
+                                )}
+                            </div>
                         </header>
                         <dl className="mx-0 mt-0 mb-[14px] grid grid-cols-[repeat(3,minmax(0,1fr))] gap-[14px] max-[640px]:grid-cols-[1fr]">
                             <div className={statTile}>
@@ -124,10 +133,13 @@ export default function Organizations({
                             ) : (
                                 <ul className="mt-[14px] border-t border-line">
                                     {teams.map((team) => (
-                                        <li key={team.id} className="group/row">
+                                        <li
+                                            key={team.id}
+                                            className="group/row flex items-center gap-2 border-b border-line last:border-b-0"
+                                        >
                                             <Link
                                                 href={`/teams/${team.id}/overview`}
-                                                className="group flex items-center gap-[14px] rounded-none border-b border-line px-2 py-[14px] transition-[background] duration-150 ease-[ease] group-last/row:border-b-0 hover:bg-surface-2"
+                                                className="group flex min-w-0 flex-1 items-center gap-[14px] rounded-none px-2 py-[14px] transition-[background] duration-150 ease-[ease] hover:bg-surface-2"
                                             >
                                                 <span
                                                     className="grid h-[38px] w-[38px] place-items-center rounded-[11px] bg-[oklch(var(--avatar-l)_var(--avatar-c)_var(--h,280))] font-bold text-[oklch(var(--avatar-ink-l)_0.13_var(--h,280))]"
@@ -149,6 +161,10 @@ export default function Organizations({
                                                     className="text-ink-4 transition-[transform] duration-150 ease-[ease] group-hover:[transform:translateX(3px)] group-hover:text-ink"
                                                 />
                                             </Link>
+                                            <CalendarSwitcher
+                                                scope={calendarScope(props, `/teams/${team.id}/calendar`)}
+                                                label={`${team.name} calendar`}
+                                            />
                                         </li>
                                     ))}
                                 </ul>

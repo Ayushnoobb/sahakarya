@@ -1,3 +1,4 @@
+import { useCalendar } from '@/lib/calendar';
 import axios from 'axios';
 import { Dialog } from '@base-ui/react/dialog';
 import { usePage } from '@inertiajs/react';
@@ -34,6 +35,7 @@ type Entry =
     | { type: 'activity'; at: string; key: string; activity: Activity };
 
 export default function TaskDiscussion({ task, base, onClose }: { task: Task; base: string; onClose: () => void }) {
+    const calendar = useCalendar();
     const { auth, chatMembers = [], guestTeamIds = [] } = usePage<TeamPageProps>().props;
     const teamId = Number(base.split('/')[2]);
     const readOnly = (guestTeamIds ?? []).includes(teamId);
@@ -229,7 +231,7 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
                                         <header className="flex items-baseline gap-2 text-[13px]">
                                             <strong>{entry.comment.user?.name ?? 'Someone'}</strong>
                                             <time className={stamp} dateTime={entry.at} suppressHydrationWarning>
-                                                {timeAgo(entry.at)}
+                                                {timeAgo(entry.at, calendar)}
                                             </time>
                                             {entry.comment.user_id === auth?.id && (
                                                 <button
@@ -261,7 +263,7 @@ export default function TaskDiscussion({ task, base, onClose }: { task: Task; ba
                                         {entry.activity.detail}
                                     </span>
                                     <time className={stamp} dateTime={entry.at} suppressHydrationWarning>
-                                        {timeAgo(entry.at)}
+                                        {timeAgo(entry.at, calendar)}
                                     </time>
                                 </li>
                             ),

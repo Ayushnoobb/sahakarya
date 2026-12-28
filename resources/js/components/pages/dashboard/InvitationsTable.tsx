@@ -1,3 +1,4 @@
+import { useCalendar } from '@/lib/calendar';
 import { Form } from '@inertiajs/react';
 import { EnvelopeSimple } from '@phosphor-icons/react';
 import { errorText, table, tableWrap } from '@/lib/ui';
@@ -13,6 +14,7 @@ export default function InvitationsTable({
     invitations: Invitation[];
     canManageRoles?: boolean;
 }) {
+    const calendar = useCalendar();
     const timeZone = useTimeZone();
     return (
         <div className={tableWrap}>
@@ -39,7 +41,7 @@ export default function InvitationsTable({
                                 </div>
                             </td>
                             <td className="capitalize">{invitation.role}</td>
-                            <td suppressHydrationWarning>{shortDate(invitation.expires_at, timeZone)}</td>
+                            <td suppressHydrationWarning>{shortDate(invitation.expires_at, timeZone, calendar)}</td>
                             <td>
                                 {(invitation.role !== 'admin' || canManageRoles) && (
                                     <Form action={`/teams/${teamId}/invitations`} method="post">

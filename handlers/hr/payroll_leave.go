@@ -15,7 +15,7 @@ func publishedPayroll(ctx context.Context, orgID, memberID int64) ([]models.HRPa
 		WhereEq("member_id", memberID).WhereNotNull("published_at").Get(ctx)
 }
 
-func calculatePayrollLeave(ctx context.Context, pay *models.HRPayrollEntry) error {
+func calculatePayrollDeductions(ctx context.Context, pay *models.HRPayrollEntry) error {
 	month, err := time.Parse("2006-01", pay.Period)
 	if err != nil {
 		return err
@@ -66,10 +66,48 @@ func calculatePayrollLeave(ctx context.Context, pay *models.HRPayrollEntry) erro
 			pay.ExcessLeaveDeduction += installmentAmount(pay.NewLeaveTotal, pay.LeaveInstallments, 0)
 		}
 	}
+	pay.TaxCatchup, pay.LoanDeduction = 0, 0
 	if pay.NetPay() < 0 {
 		return invalid("leave_installments", "Deductions exceed gross pay. Split or defer new excess leave, or review the other deductions.")
 	}
+	if rules := models.PayrollRulesFor(pay.PayrollJurisdiction); pay.Currency == rules.Currency && len(rules.TaxBands) > 0 {
+		balance := outstandingBonusTax(*pay, history, rules.FiscalStart(month))
+		yearEnd := rules.FiscalStart(month).AddDate(1, 0, 0)
+		remaining := 0
+		for period := month; period.Before(yearEnd); period = period.AddDate(0, 1, 0) {
+			if !publishedMonths[period.Format("2006-01")] {
+				remaining++
+			}
+		}
+		if remaining > 0 {
+			pay.TaxCatchup = min(pay.NetPay(), installmentAmount(balance, remaining, 0))
+		}
+	}
+	_, loanDeduction, err := loanInstallments(ctx, *pay)
+	if err != nil {
+		return err
+	}
+	pay.LoanDeduction = loanDeduction
 	return nil
+}
+
+func outstandingBonusTax(pay models.HRPayrollEntry, history []models.HRPayrollEntry, start time.Time) int64 {
+	fiscalStart := start.Format("2006-01")
+	nextFiscalStart := start.AddDate(1, 0, 0).Format("2006-01")
+	var missed, collected int64
+	for _, entry := range history {
+		if entry.Currency != pay.Currency || entry.PayrollJurisdiction != pay.PayrollJurisdiction || entry.Period < fiscalStart || entry.Period >= nextFiscalStart {
+			continue
+		}
+		collected += entry.TaxCatchup
+		if entry.Period >= pay.Period || entry.Bonuses == 0 {
+			continue
+		}
+		expected := entry.EstimatedTax(entry.Bonuses)
+		bonusTax := expected - entry.EstimatedTax(0)
+		missed += min(bonusTax, max(0, expected-entry.TaxWithheld))
+	}
+	return max(0, missed-collected)
 }
 
 func installmentAmount(total int64, count, index int) int64 {

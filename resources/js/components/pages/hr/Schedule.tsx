@@ -1,3 +1,4 @@
+import { NepalDateInput } from './NepalDateInput';
 import { Plus } from '@phosphor-icons/react';
 import {
     actions,
@@ -18,13 +19,14 @@ import {
     type Member,
 } from './HRForm';
 import { cn } from '@/lib/utils';
-import { today } from './format';
+import { today, useHRDates } from './format';
 
 export type Shift = { id: number; name: string; starts_at: string; ends_at: string };
 export type RosterEntry = { id: number; member_id: number; shift_id: number; work_date: string; published: boolean };
 
 export function Schedule({
     base,
+
     shifts,
     roster,
     members,
@@ -32,14 +34,17 @@ export function Schedule({
     employeeName,
 }: {
     base: string;
+
     shifts: Shift[];
     roster: RosterEntry[];
     members: Member[];
     admin: boolean;
     employeeName: (id: number) => string;
 }) {
+    const returnToSchedule = '?return_to=' + encodeURIComponent(base + '/schedule');
     const shiftsById = new Map(shifts.map((shift) => [shift.id, shift]));
     const now = today();
+    const { formatDay } = useHRDates();
     const days = [...new Set(roster.map((entry) => entry.work_date))].sort();
     const upcoming = days.filter((day) => day >= now);
     const past = days.filter((day) => day < now).reverse();
@@ -65,7 +70,7 @@ export function Schedule({
                 >
                     {Number(day.slice(8, 10))}
                 </b>
-                {day === now ? 'Today' : dayLabel(day)}
+                {day === now ? 'Today' : formatDay(day, false)}
             </time>
             <ul className="m-0 list-none p-0">
                 {roster
@@ -91,12 +96,12 @@ export function Schedule({
                                     <div className={actions}>
                                         {!entry.published && (
                                             <HRForm
-                                                action={base + '/roster/' + entry.id}
+                                                action={base + '/roster/' + entry.id + returnToSchedule}
                                                 method="patch"
                                                 label="Publish"
                                             />
                                         )}
-                                        <HRForm action={base + '/roster/' + entry.id} method="delete" label="Remove" />
+                                        <HRForm action={base + '/roster/' + entry.id + returnToSchedule} method="delete" label="Remove" />
                                     </div>
                                 )}
                             </li>
@@ -127,7 +132,7 @@ export function Schedule({
                             }
                             title="Schedule a shift"
                             description="The shift is saved as a draft until you publish it."
-                            action={base + '/roster'}
+                            action={base + '/roster' + returnToSchedule}
                             label="Save draft shift"
                         >
                             <EmployeeField members={members} />
@@ -143,9 +148,7 @@ export function Schedule({
                                     ))}
                                 </select>
                             </Field>
-                            <Field label="Work date">
-                                <input name="work_date" type="date" defaultValue={now} required />
-                            </Field>
+                            <NepalDateInput label="Work date" name="work_date" defaultValue={now} required />
                         </FormDialog>
                     )}
                 </SectionHead>
@@ -185,7 +188,7 @@ export function Schedule({
                             }
                             title="New shift template"
                             description="Name the shift and set its working hours."
-                            action={base + '/shifts'}
+                            action={base + '/shifts' + returnToSchedule}
                             label="Create shift"
                         >
                             <Field label="Shift name">
@@ -212,12 +215,4 @@ export function Schedule({
             </section>
         </>
     );
-}
-
-function dayLabel(day: string) {
-    return new Date(`${day}T00:00:00Z`).toLocaleDateString('en', {
-        weekday: 'short',
-        month: 'short',
-        timeZone: 'UTC',
-    });
 }

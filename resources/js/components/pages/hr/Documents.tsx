@@ -1,3 +1,4 @@
+import CalendarMonthInput from '@/components/ui/CalendarMonthInput';
 import { FilePdf, UploadSimple } from '@phosphor-icons/react';
 import { useState } from 'react';
 import {
@@ -22,7 +23,7 @@ import { button, buttonPrimary } from '@/lib/ui';
 import { cn } from '@/lib/utils';
 
 const documentAction = 'm-0 min-h-9 min-w-[120px] px-[14px] py-[6px]';
-import { formatMonth } from './format';
+import { useHRDates } from './format';
 
 export type Document = {
     id: number;
@@ -53,6 +54,7 @@ export default function Documents({
     only?: number;
     query?: string;
 }) {
+    const { formatMonth } = useHRDates();
     return (
         <>
             {kinds.map((kind) => (
@@ -85,7 +87,7 @@ export default function Documents({
                                     </Field>
                                     {kind === 'payslip' && (
                                         <Field label="Pay period">
-                                            <input name="period" type="month" required />
+                                            <CalendarMonthInput name="period" required />
                                         </Field>
                                     )}
                                     <PDFFileField />

@@ -80,10 +80,14 @@ func Options() laravel.Options {
 func share(r *web.Request) (inertia.Props, error) {
 	props := inertia.Props{"name": config.From(r).App.Name, "status": r.Session().Get("status")}
 	if user := models.CurrentUser(r); user != nil {
+		props["platformAdmin"] = services.From(r).IsSuperAdmin(user.ID)
 		props["organizationMode"] = user.WorkspaceMode == identity.OrganizationWorkspace
 		props["auth"] = map[string]any{"id": user.ID, "name": user.Name, "email": user.Email, "digest_emails": user.DigestEmails}
 		memberships, err := model.Query[models.TeamMembership]().WhereEq("user_id", user.ID).With("team").OrderBy("id").Get(r)
 		if err != nil {
+			return nil, err
+		}
+		if err := shareCalendars(r, props, user.ID, memberships); err != nil {
 			return nil, err
 		}
 		teams := make([]models.Team, 0, len(memberships))

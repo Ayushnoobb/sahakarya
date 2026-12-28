@@ -115,6 +115,7 @@ export default function MyTasks({ tasks, teamId, today }: { tasks: MyTask[] | nu
                                                 {task.due_date && (
                                                     <DueBadge
                                                         date={task.due_date}
+                                                        teamId={task.team_id}
                                                         className={flagged ? undefined : 'max-[640px]:ml-5'}
                                                     />
                                                 )}

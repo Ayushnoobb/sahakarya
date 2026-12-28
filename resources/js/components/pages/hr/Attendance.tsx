@@ -1,3 +1,4 @@
+import CalendarDateTimeInput from '@/components/ui/CalendarDateTimeInput';
 import { useState } from 'react';
 import {
     actions,
@@ -25,7 +26,7 @@ import {
     whoDetail,
 } from './HRForm';
 import { cn } from '@/lib/utils';
-import { clock, formatSpan } from './format';
+import { clock, useHRDates } from './format';
 
 export type AttendanceEntry = { id: number; member_id: number; clocked_in_at: string; clocked_out_at: string | null };
 export type AttendanceBreak = { id: number; entry_id: number; started_at: string; ended_at: string | null };
@@ -69,6 +70,7 @@ export default function Attendance({
     clientIP?: string;
     employeeName: (id: number) => string;
 }) {
+    const { formatSpan } = useHRDates();
     const punch = base + '/attendance';
     const requests = base + '/attendance-adjustments';
     const breaksByEntry = new Map<number, AttendanceBreak[]>();
@@ -398,22 +400,8 @@ function AdjustmentFields({ entry, breaks }: { entry?: AttendanceEntry; breaks: 
                     <legend>Breaks (UTC)</legend>
                     {rows.map((row, index) => (
                         <div key={row.id} className={fieldRow}>
-                            <Field label="Break start">
-                                <input
-                                    name={`breaks[${index}][start]`}
-                                    type="datetime-local"
-                                    defaultValue={row.started_at.slice(0, 16)}
-                                    required
-                                />
-                            </Field>
-                            <Field label="Break end">
-                                <input
-                                    name={`breaks[${index}][end]`}
-                                    type="datetime-local"
-                                    defaultValue={row.ended_at?.slice(0, 16)}
-                                    required
-                                />
-                            </Field>
+                            <CalendarDateTimeInput label="Break start" name={`breaks[${index}][start]`} defaultValue={row.started_at.slice(0, 16)} />
+                            <CalendarDateTimeInput label="Break end" name={`breaks[${index}][end]`} defaultValue={row.ended_at?.slice(0, 16)} />
                             <button
                                 type="button"
                                 className={fieldsetButton}
@@ -447,22 +435,8 @@ function AdjustmentFields({ entry, breaks }: { entry?: AttendanceEntry; breaks: 
 function PunchFields({ entry }: { entry?: AttendanceEntry }) {
     return (
         <>
-            <Field label="Punch in (UTC)">
-                <input
-                    name="clock_in"
-                    type="datetime-local"
-                    defaultValue={entry?.clocked_in_at.slice(0, 16)}
-                    required
-                />
-            </Field>
-            <Field label="Punch out (UTC)">
-                <input
-                    name="clock_out"
-                    type="datetime-local"
-                    defaultValue={entry?.clocked_out_at?.slice(0, 16)}
-                    required
-                />
-            </Field>
+            <CalendarDateTimeInput label="Punch in (UTC)" name="clock_in" defaultValue={entry?.clocked_in_at.slice(0, 16)} />
+            <CalendarDateTimeInput label="Punch out (UTC)" name="clock_out" defaultValue={entry?.clocked_out_at?.slice(0, 16)} />
             <Field label="Reason">
                 <input name="reason" maxLength={255} placeholder="What happened?" required />
             </Field>

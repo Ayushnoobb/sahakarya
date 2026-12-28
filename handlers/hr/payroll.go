@@ -124,9 +124,6 @@ func (f PayrollInput) amounts() (models.HRPayrollEntry, error) {
 	}
 	pay.AllowanceItems.V = items
 	pay.Allowances += total
-	if strings.TrimSpace(f.TaxWithheld) == "" && (f.EstimateTax == "yes" || pay.Bonuses > 0) {
-		pay.TaxWithheld = pay.EstimatedTax(pay.Bonuses)
-	}
 	if pay.NetPay() < 0 {
 		return pay, invalid("other_deductions", "Total deductions cannot exceed gross pay.")
 	}
@@ -190,9 +187,16 @@ func StorePayroll(r *web.Request) *web.Response {
 				return err
 			}
 
+			calculated.PayrollJurisdiction, err = payrollJurisdiction(ctx, a.organization, member.UserID)
+			if err != nil {
+				return err
+			}
+			if strings.TrimSpace(input.TaxWithheld) == "" && (input.EstimateTax == "yes" || calculated.Bonuses > 0) {
+				calculated.TaxWithheld = calculated.EstimatedTax(calculated.Bonuses)
+			}
 			calculated.OrganizationID, calculated.OrganizationName = a.organization.ID, a.organization.Name
 			calculated.EmployeeName, calculated.JobTitle = user.Name, member.JobTitle
-			if err := calculatePayrollLeave(ctx, &calculated); err != nil {
+			if err := calculatePayrollDeductions(ctx, &calculated); err != nil {
 				return err
 			}
 			if existing.ID == 0 {
@@ -230,10 +234,10 @@ func regeneratePayrollEntry(ctx context.Context, entry models.HRPayrollEntry) er
 	if entry.PublishedAt != nil {
 		return invalid("period", "Published payslips cannot be regenerated.")
 	}
-	if entry.Currency == models.NepalPayroll.Currency {
+	if rules := models.PayrollRulesFor(entry.PayrollJurisdiction); entry.Currency == rules.Currency && len(rules.TaxBands) > 0 {
 		entry.TaxWithheld = entry.EstimatedTax(entry.Bonuses)
 	}
-	if err := calculatePayrollLeave(ctx, &entry); err != nil {
+	if err := calculatePayrollDeductions(ctx, &entry); err != nil {
 		return err
 	}
 	return model.Save(ctx, &entry)
@@ -315,16 +319,32 @@ func publishPayrollEntry(ctx context.Context, a access, entry models.HRPayrollEn
 		return err
 	}
 	recalculated := entry
-	if err := calculatePayrollLeave(ctx, &recalculated); err != nil {
+	if err := calculatePayrollDeductions(ctx, &recalculated); err != nil {
 		return err
 	}
 	if !payrollLeaveUnchanged(entry, recalculated) {
 		return invalid("leave_installments", "Leave deductions changed. Recalculate and review this draft before publishing.")
 	}
+	if entry.TaxCatchup != recalculated.TaxCatchup {
+		return invalid("tax_withheld", "Prior-month bonus tax changed. Regenerate and review this draft before publishing.")
+	}
+	if entry.LoanDeduction != recalculated.LoanDeduction {
+		return invalid("loan_deduction", "Loan installments changed. Regenerate and review the draft before publishing.")
+	}
+	installments, _, err := loanInstallments(ctx, recalculated)
+	if err != nil {
+		return err
+	}
 	now := date.Now(ctx).UTC()
 	entry.PublishedAt, entry.PublishedBy = &now, &a.userID
 	if err := model.Save(ctx, &entry); err != nil {
 		return err
+	}
+	for _, installment := range installments {
+		installment.PayrollID, installment.PaidOn = &entry.ID, date.Now(ctx).Format(time.DateOnly)
+		if err := model.Create(ctx, &installment); err != nil {
+			return err
+		}
 	}
 	notice := mails.PayslipPublished(a.organization.Name, entry.Period, actions.HRLink(ctx, a.organization.ID))
 	return actions.MailOrganizationMember(ctx, entry.MemberID, notice)
@@ -382,7 +402,7 @@ func ExportPayroll(r *web.Request) *web.Response {
 				"Employee", "Month", "Currency", "Base pay", "Overtime pay", "Allowances", "Bonuses",
 				"Gross pay", "Unpaid leave", "Tax withheld", "Other deductions", "Total deductions", "Net pay",
 				"Employee SSF", "Employee PF", "CIT", "Employer SSF", "Employer PF",
-				"Excess leave installments",
+				"Excess leave installments", "Loan installments",
 			}); err != nil {
 				return err
 			}
@@ -391,11 +411,11 @@ func ExportPayroll(r *web.Request) *web.Response {
 					csvText(entry.EmployeeName), entry.Period, entry.Currency,
 					decimalAmount(entry.BasePay), decimalAmount(entry.OvertimePay), decimalAmount(entry.Allowances),
 					decimalAmount(entry.Bonuses), decimalAmount(entry.GrossPay()), decimalAmount(entry.UnpaidLeave),
-					decimalAmount(entry.TaxWithheld), decimalAmount(entry.OtherDeductions),
+					decimalAmount(entry.TaxWithheld + entry.TaxCatchup), decimalAmount(entry.OtherDeductions),
 					decimalAmount(entry.Deductions()), decimalAmount(entry.NetPay()),
 					decimalAmount(entry.EmployeeSSF), decimalAmount(entry.EmployeePF), decimalAmount(entry.EmployeeCIT),
 					decimalAmount(entry.EmployerSSF), decimalAmount(entry.EmployerPF),
-					decimalAmount(entry.ExcessLeaveDeduction),
+					decimalAmount(entry.ExcessLeaveDeduction), decimalAmount(entry.LoanDeduction),
 				}); err != nil {
 					return err
 				}

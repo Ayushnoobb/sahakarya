@@ -1,3 +1,4 @@
+import { formatCalendarDate, type CalendarMode } from './calendar';
 import { useSyncExternalStore } from 'react';
 
 const noop = () => () => {};
@@ -21,9 +22,13 @@ function daysBetween(from: string, to: string) {
 
 export type DueState = 'overdue' | 'today' | 'soon' | 'later';
 
-export function describeDue(dueDate: string, timeZone?: string): { label: string; calendar: string; state: DueState } {
+export function describeDue(
+    dueDate: string,
+    timeZone?: string,
+    mode: CalendarMode = 'AD',
+): { label: string; calendar: string; state: DueState } {
     const days = daysBetween(dayKey(new Date(), timeZone), dueDate);
-    const calendar = new Date(`${dueDate}T00:00:00Z`).toLocaleDateString(undefined, {
+    const calendar = formatCalendarDate(dueDate, mode, {
         month: 'short',
         day: 'numeric',
         timeZone: 'UTC',
@@ -36,12 +41,12 @@ export function describeDue(dueDate: string, timeZone?: string): { label: string
     return { label: calendar, calendar, state: 'later' };
 }
 
-export function dayLabel(iso: string, timeZone?: string) {
+export function dayLabel(iso: string, timeZone?: string, mode: CalendarMode = 'AD') {
     const date = new Date(iso);
     const days = daysBetween(dayKey(date, timeZone), dayKey(new Date(), timeZone));
     if (days === 0) return 'Today';
     if (days === 1) return 'Yesterday';
-    return date.toLocaleDateString(undefined, {
+    return formatCalendarDate(date, mode, {
         weekday: 'long',
         month: 'long',
         day: 'numeric',
@@ -58,15 +63,15 @@ export function clockTime(iso: string, timeZone?: string) {
     return new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', timeZone });
 }
 
-export function shortDate(iso: string, timeZone?: string) {
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone });
+export function shortDate(iso: string, timeZone?: string, mode: CalendarMode = 'AD') {
+    return formatCalendarDate(iso, mode, { month: 'short', day: 'numeric', year: 'numeric', timeZone });
 }
 
-export function timeAgo(iso: string) {
+export function timeAgo(iso: string, mode: CalendarMode = 'AD') {
     const seconds = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
     if (seconds < 60) return 'just now';
     if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
     if (seconds < 86_400) return `${Math.floor(seconds / 3600)}h ago`;
     if (seconds < 604_800) return `${Math.floor(seconds / 86_400)}d ago`;
-    return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    return formatCalendarDate(iso, mode, { month: 'short', day: 'numeric' });
 }

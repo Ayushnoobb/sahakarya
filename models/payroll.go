@@ -17,6 +17,7 @@ type PayrollLeaveDay struct {
 }
 
 type HRPayrollEntry struct {
+	PayrollJurisdiction  string                     `json:"payroll_jurisdiction" db:",default"`
 	ID                   int64                      `json:"id"`
 	OrganizationID       int64                      `json:"-"`
 	MemberID             int64                      `json:"member_id"`
@@ -43,6 +44,8 @@ type HRPayrollEntry struct {
 	EmployerPF           int64                      `json:"employer_pf"`
 	UnpaidLeave          int64                      `json:"unpaid_leave"`
 	TaxWithheld          int64                      `json:"tax_withheld"`
+	LoanDeduction        int64                      `json:"loan_deduction"`
+	TaxCatchup           int64                      `json:"tax_catchup"`
 	OtherDeductions      int64                      `json:"other_deductions"`
 	PublishedAt          *time.Time                 `json:"published_at"`
 	PublishedBy          *int64                     `json:"-"`
@@ -51,12 +54,13 @@ type HRPayrollEntry struct {
 }
 
 func (p HRPayrollEntry) EstimatedTax(bonus int64) int64 {
-	if p.Currency != NepalPayroll.Currency {
+	rules := PayrollRulesFor(p.PayrollJurisdiction)
+	if p.Currency != rules.Currency || len(rules.TaxBands) == 0 {
 		return 0
 	}
 	assessable := p.BasePay + p.Allowances + p.EmployerSSF + p.EmployerPF
 	retirement := p.EmployeeSSF + p.EmployerSSF + p.EmployeePF + p.EmployerPF + p.EmployeeCIT
-	return NepalPayroll.monthlyTaxWithBonus(assessable, retirement, p.EmployeeSSF > 0, bonus)
+	return rules.monthlyTaxWithBonus(assessable, retirement, p.EmployeeSSF > 0, bonus)
 }
 
 func (p HRPayrollEntry) GrossPay() int64 {
@@ -64,7 +68,7 @@ func (p HRPayrollEntry) GrossPay() int64 {
 }
 
 func (p HRPayrollEntry) Deductions() int64 {
-	return p.UnpaidLeave + p.ExcessLeaveDeduction + p.TaxWithheld + p.OtherDeductions + p.EmployeeSSF + p.EmployeePF + p.EmployeeCIT
+	return p.UnpaidLeave + p.ExcessLeaveDeduction + p.TaxWithheld + p.TaxCatchup + p.LoanDeduction + p.OtherDeductions + p.EmployeeSSF + p.EmployeePF + p.EmployeeCIT
 }
 
 func (p HRPayrollEntry) NetPay() int64 {

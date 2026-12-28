@@ -70,6 +70,10 @@ func ShowEmployee(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
+		jurisdiction, err := payrollJurisdiction(r, a.organization, member.UserID)
+		if err != nil {
+			return web.Fail(err)
+		}
 		inertia.EncryptHistory(r)
 		props := inertia.Props{
 			"organization": a.organization, "owner": a.owner, "admin": a.admin,
@@ -78,7 +82,7 @@ func ShowEmployee(r *web.Request) *web.Response {
 				"job_title": member.JobTitle, "active": member.Active, "joined_at": member.CreatedAt,
 				"owner": user.ID == a.organization.OwnerID,
 			},
-			"payrollRules": models.NepalPayroll,
+			"payrollRules": models.PayrollRulesFor(jurisdiction),
 		}
 		salaries, err := salarySummaries(r, a)
 		if err != nil {

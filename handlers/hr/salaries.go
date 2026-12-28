@@ -92,9 +92,6 @@ func (f SalaryInput) salary() (models.HRSalary, error) {
 		hundredths, _ := strconv.Atoi((fraction + "00")[:2])
 		*field.target = percent*100 + hundredths
 	}
-	if salary.Breakdown().Net < 0 {
-		return salary, invalid("cit", "Deductions cannot exceed the gross salary.")
-	}
 	return salary, nil
 }
 
@@ -112,8 +109,16 @@ func StoreSalary(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 		return write(r, a, func(ctx context.Context) error {
-			if _, err := findMember(ctx, a.organization.ID, input.MemberID); err != nil {
+			member, err := findMember(ctx, a.organization.ID, input.MemberID)
+			if err != nil {
 				return err
+			}
+			jurisdiction, err := payrollJurisdiction(ctx, a.organization, member.UserID)
+			if err != nil {
+				return err
+			}
+			if salary.Breakdown(models.PayrollRulesFor(jurisdiction)).Net < 0 {
+				return invalid("cit", "Deductions cannot exceed the gross salary.")
 			}
 			existing, err := model.Query[models.HRSalary]().WhereEq("member_id", input.MemberID).
 				WhereEq("effective_from", input.EffectiveFrom).First(ctx)
@@ -168,8 +173,22 @@ func salarySummaries(ctx context.Context, a access) ([]salarySummary, error) {
 		return nil, err
 	}
 	summaries := make([]salarySummary, 0, len(salaries))
+	rulesByMember := make(map[int64]models.PayrollRules)
 	for _, salary := range salaries {
-		summaries = append(summaries, salarySummary{HRSalary: salary, Breakdown: salary.Breakdown()})
+		rules, found := rulesByMember[salary.MemberID]
+		if !found {
+			member, err := model.Find[models.OrganizationMember](ctx, salary.MemberID)
+			if err != nil {
+				return nil, err
+			}
+			jurisdiction, err := payrollJurisdiction(ctx, a.organization, member.UserID)
+			if err != nil {
+				return nil, err
+			}
+			rules = models.PayrollRulesFor(jurisdiction)
+			rulesByMember[salary.MemberID] = rules
+		}
+		summaries = append(summaries, salarySummary{HRSalary: salary, Breakdown: salary.Breakdown(rules)})
 	}
 	return summaries, nil
 }

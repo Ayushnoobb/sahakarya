@@ -1,12 +1,12 @@
-import { Head } from '@inertiajs/react';
-import { ArrowRight, CalendarDots, Clock, Files, HandCoins, Money, Sun, UsersThree } from '@phosphor-icons/react';
+import { Head, router } from '@inertiajs/react';
+import { ArrowRight, Bank, Receipt, CalendarDots, Clock, Files, HandCoins, Money, Sun, UsersThree } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import Documents, { type Document } from '@/components/pages/hr/Documents';
 import Payroll, { type PayrollEntry } from '@/components/pages/hr/Payroll';
 import type { Salary } from '@/components/pages/hr/Salaries';
 import Payments, { type Payment } from '@/components/pages/hr/Payments';
 import { HRForm, inlineForm, pill, type Member } from '@/components/pages/hr/HRForm';
-import { formatDay, today } from '@/components/pages/hr/format';
+import { today, useHRDates } from '@/components/pages/hr/format';
 import Leave, { type Balance, type LeavePolicy, type LeaveRequest } from '@/components/pages/hr/Leave';
 import Attendance, {
     type Adjustment,
@@ -45,6 +45,7 @@ type HRProps = {
     attendanceClientIP?: string;
     policies?: LeavePolicy[];
     balances?: Balance[];
+    section?: string;
     requests?: LeaveRequest[];
     documents?: Document[];
     payroll?: PayrollEntry[];
@@ -54,6 +55,7 @@ type HRProps = {
 
 export default function HR({
     organization,
+    section,
     owner,
     admin,
     memberId,
@@ -76,7 +78,9 @@ export default function HR({
     salaries = [],
     payments = [],
 }: HRProps) {
+    const { formatDay } = useHRDates();
     const base = '/organizations/' + organization.id + '/hr';
+
     const names = new Map(members.map((member) => [member.id, member.name]));
     const employeeName = (id: number) => names.get(id) ?? 'Employee';
     const others = <T extends { member_id: number; status: string }>(items: T[]) =>
@@ -91,6 +95,8 @@ export default function HR({
         { id: 'leave', label: 'Leave', icon: Sun, count: leaveToReview },
         { id: 'payroll', label: 'Payroll', icon: Money, count: draftPayslips },
         { id: 'advances', label: 'Advances', icon: HandCoins, count: 0 },
+        { id: 'loans', label: 'Loans', icon: Bank, count: 0 },
+        { id: 'reimbursements', label: 'Reimbursements', icon: Receipt, count: 0 },
         { id: 'documents', label: 'Documents', icon: Files, count: 0 },
     ];
     const attention = [
@@ -110,23 +116,34 @@ export default function HR({
         .sort((a, b) => a.work_date.localeCompare(b.work_date))[0];
     const nextShiftTemplate = shifts.find((shift) => shift.id === nextShift?.shift_id);
 
-    const [tab, setTab] = useState('attendance');
+    const [hashTab, setHashTab] = useState('attendance');
+    const tab = section || hashTab;
     const open = (id: string) => {
-        window.location.hash = id;
+        if (['schedule', 'loans', 'reimbursements'].includes(id)) {
+            if (section !== id) router.visit(base + '/' + id);
+        } else if (section) {
+            router.visit(base + '#' + id);
+        } else {
+            window.location.hash = id;
+        }
     };
-    // The section lives in the URL hash: the sidebar links to it, and a reload or shared link lands on it.
     useEffect(() => {
+        if (section) return;
         const sync = () => {
             const wanted = window.location.hash.slice(1);
-            setTab(tabs.some((item) => item.id === wanted) ? wanted : 'attendance');
+            if (['schedule', 'loans', 'reimbursements'].includes(wanted)) {
+                router.visit(base + '/' + wanted, { replace: true });
+                return;
+            }
+            setHashTab(tabs.some((item) => item.id === wanted) ? wanted : 'attendance');
         };
         sync();
         window.addEventListener('hashchange', sync);
         return () => window.removeEventListener('hashchange', sync);
-    }, [admin]);
+    }, [admin, base, section]);
     return (
         <TeamLayout>
-            <Head title={organization.name + ' · HR'} />
+            <Head title={organization.name + (section === 'schedule' ? ' · Schedule' : ' · HR')} />
             <div className="grid gap-[18px]">
                 <header className={cn(pageHeading, 'mb-0')}>
                     <div>
@@ -262,7 +279,7 @@ export default function HR({
                             ))}
                         </div>
                         <div
-                            className="grid animate-[sk-rise_0.3s_var(--ease-out)] gap-4"
+                            className="grid animate-[sk-rise_0.3s_var(--ease-out)] grid-cols-[minmax(0,1fr)] gap-4"
                             id="hr-panel"
                             role="tabpanel"
                             aria-labelledby={`hr-tab-${tab}`}
@@ -270,6 +287,7 @@ export default function HR({
                             {tab === 'schedule' && (
                                 <Schedule
                                     base={base}
+
                                     shifts={shifts}
                                     roster={roster}
                                     members={members}
@@ -297,6 +315,7 @@ export default function HR({
                             {tab === 'leave' && (
                                 <Leave
                                     base={base}
+
                                     policies={policies}
                                     balances={balances}
                                     requests={requests}
@@ -309,6 +328,7 @@ export default function HR({
                                 <>
                                     <Payroll
                                         base={base}
+
                                         entries={payroll}
                                         salaries={salaries}
                                         members={members}
@@ -316,6 +336,7 @@ export default function HR({
                                     />
                                     <Payments
                                         kind="salary"
+
                                         base={base}
                                         payments={payments}
                                         payroll={payroll}
@@ -328,6 +349,7 @@ export default function HR({
                             {tab === 'advances' && (
                                 <Payments
                                     kind="advance"
+
                                     base={base}
                                     payments={payments}
                                     members={members}

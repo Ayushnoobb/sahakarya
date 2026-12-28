@@ -42,16 +42,16 @@ type SalaryBreakdown struct {
 	CTC         int64 `json:"ctc"`
 }
 
-func (s HRSalary) Breakdown() SalaryBreakdown {
+func (s HRSalary) Breakdown(rules PayrollRules) SalaryBreakdown {
 	b := SalaryBreakdown{
 		Base: s.BaseSalary, Allowances: s.Allowances, Gross: s.BaseSalary + s.Allowances, CIT: s.CIT,
 		EmployeeSSF: share(s.BaseSalary, s.EmployeeSSFRate), EmployerSSF: share(s.BaseSalary, s.EmployerSSFRate),
 		EmployeePF: share(s.BaseSalary, s.EmployeePFRate), EmployerPF: share(s.BaseSalary, s.EmployerPFRate),
 	}
 	b.CTC = b.Gross + b.EmployerSSF + b.EmployerPF
-	if s.Currency == NepalPayroll.Currency {
+	if s.Currency == rules.Currency && len(rules.TaxBands) > 0 {
 		retirement := b.EmployeeSSF + b.EmployerSSF + b.EmployeePF + b.EmployerPF + b.CIT
-		b.Tax = NepalPayroll.MonthlyTax(b.CTC, retirement, s.EmployeeSSFRate > 0)
+		b.Tax = rules.MonthlyTax(b.CTC, retirement, s.EmployeeSSFRate > 0)
 	}
 	b.Net = b.Gross - b.EmployeeSSF - b.EmployeePF - b.CIT - b.Tax
 	return b

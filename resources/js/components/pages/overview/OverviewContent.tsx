@@ -1,3 +1,4 @@
+import { formatCalendarDate, useCalendar } from '@/lib/calendar';
 import { Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
@@ -80,6 +81,7 @@ const priorityTones: Record<string, string> = {
 const rowLink = 'flex items-center gap-3 rounded-[10px] p-2.5 [transition:background_0.12s] hover:bg-surface-2';
 
 export default function OverviewContent(props: OverviewProps) {
+    const calendar = useCalendar();
     const { team, workload, memberCount, myDay } = props;
     const assigned = props.assigned ?? [];
     const statuses = props.statuses ?? [];
@@ -90,12 +92,12 @@ export default function OverviewContent(props: OverviewProps) {
     const [today, setToday] = useState('');
     const [greeting, setGreeting] = useState('Welcome back');
     useEffect(() => {
-        setToday(new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
+        setToday(formatCalendarDate(new Date(), calendar, { weekday: 'long', month: 'long', day: 'numeric' }));
         const hour = new Date().getHours();
         setGreeting(
             hour < 5 ? 'Working late' : hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening',
         );
-    }, []);
+    }, [calendar]);
 
     const base = `/teams/${team.id}`;
     const projects = (navigationProjects ?? []).filter((project) => project.team_id === team.id);
@@ -443,7 +445,7 @@ export default function OverviewContent(props: OverviewProps) {
                                             </small>
                                         </span>
                                         <time dateTime={task.updated_at} suppressHydrationWarning>
-                                            {timeAgo(task.updated_at)}
+                                            {timeAgo(task.updated_at, calendar)}
                                         </time>
                                     </Link>
                                 </li>

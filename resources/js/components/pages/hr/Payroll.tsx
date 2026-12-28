@@ -1,6 +1,17 @@
+import CalendarMonthInput from '@/components/ui/CalendarMonthInput';
+import { useCalendar } from '@/lib/calendar';
 import { PayItemFields, unitemized, type PayItem } from './PayItemFields';
 import { useState } from 'react';
-import { CalendarPlus, DownloadSimple, Eye, PaperPlaneTilt, PencilSimple, Plus, ArrowsClockwise } from '@phosphor-icons/react';
+import {
+    ArrowsClockwise,
+    CalendarPlus,
+    CaretDown,
+    DownloadSimple,
+    Eye,
+    PaperPlaneTilt,
+    PencilSimple,
+    Plus,
+} from '@phosphor-icons/react';
 import {
     actions,
     badge,
@@ -16,18 +27,22 @@ import {
     SectionHead,
     type Member,
 } from './HRForm';
-import { button, table, tableWrap } from '@/lib/ui';
+import { button, buttonPrimary, table, tableWrap } from '@/lib/ui';
 import { cn } from '@/lib/utils';
-import { formatMonth } from './format';
+import { useHRDates } from './format';
 import { salaryFor, type Salary } from './Salaries';
 
-const periodField = 'flex flex-col gap-2 [&>span]:text-[12.5px] [&>span]:font-semibold [&>span]:text-ink-2';
-const periodSelect = 'h-[42px] rounded-[11px] border border-line bg-surface px-3 text-[13.5px] text-ink';
+const periodField = 'relative inline-flex items-center text-ink-3';
+const periodSelect =
+    'h-[38px] appearance-none rounded-full border border-line bg-surface py-0 pr-9 pl-4 text-[13px] font-semibold text-ink hover:border-line-strong';
+const periodCaret = 'pointer-events-none absolute right-3.5';
 const months = Array.from({ length: 12 }, (_, index) => ({
     value: String(index + 1).padStart(2, '0'),
     label: new Date(Date.UTC(2000, index, 1)).toLocaleDateString('en', { month: 'long', timeZone: 'UTC' }),
 }));
 
+const toolbarButton = cn(button, 'm-0 h-[38px] min-h-0 min-w-0 whitespace-nowrap');
+const payrollCheckbox = 'block size-4 accent-ink';
 const payrollIconButton = cn(rowLink, 'size-9 min-w-0 min-h-0 shrink-0 p-0');
 
 const amountFields = [
@@ -57,6 +72,9 @@ export type PayrollEntry = Record<AmountField, number> & {
     employee_name: string;
     gross_pay: number;
     deductions: number;
+    tax_catchup: number;
+    loan_deduction: number;
+    payroll_jurisdiction: string;
     net_pay: number;
     published_at: string | null;
     bonus_items: PayItem[] | null;
@@ -70,17 +88,21 @@ export type PayrollEntry = Record<AmountField, number> & {
 
 export default function Payroll({
     base,
+
     entries,
     salaries = [],
     members,
     admin,
 }: {
     base: string;
+
     entries: PayrollEntry[];
     salaries?: Salary[];
     members: Member[];
     admin: boolean;
 }) {
+    const { formatMonth } = useHRDates();
+    const calendar = useCalendar();
     const [filterPeriod, setFilterPeriod] = useState(() => entries[0]?.period ?? thisMonth());
     const [selected, setSelected] = useState<number[]>([]);
     const [year, month] = filterPeriod.split('-');
@@ -152,38 +174,92 @@ export default function Payroll({
                     </FormDialog>
                 )}
             </SectionHead>
-            <div className="mb-4 flex flex-wrap items-end gap-3">
-                <Field label="Year" className={periodField}>
-                    <select
-                        className={periodSelect}
-                        value={year}
-                        onChange={(event) => changePeriod(event.currentTarget.value + '-' + month)}
-                    >
-                        {years.map((option) => (
-                            <option key={option}>{option}</option>
-                        ))}
-                    </select>
-                </Field>
-                <Field label="Month" className={periodField}>
-                    <select
-                        className={periodSelect}
-                        value={month}
-                        onChange={(event) => changePeriod(year + '-' + event.currentTarget.value)}
-                    >
-                        {months.map(({ value, label }) => (
-                            <option key={value} value={value}>
-                                {label}
-                            </option>
-                        ))}
-                    </select>
-                </Field>
+            <div className="mb-4 flex min-h-[38px] flex-wrap items-center gap-2">
+                {calendar === 'BS' ? (
+                    <span className={periodField}>
+                        <select aria-label="Pay period (BS)" className={periodSelect} value={filterPeriod} onChange={(event) => changePeriod(event.currentTarget.value)}>
+                            {years.flatMap((option) => months.map(({ value }) => {
+                                const period = option + '-' + value;
+                                return <option key={period} value={period}>{formatMonth(period)}</option>;
+                            }))}
+                        </select>
+                        <CaretDown size={13} weight="bold" aria-hidden className={periodCaret} />
+                    </span>
+                ) : (
+                    <>
+                        <span className={periodField}>
+                            <select
+                                aria-label="Year"
+                                className={periodSelect}
+                                value={year}
+                                onChange={(event) => changePeriod(event.currentTarget.value + '-' + month)}
+                            >
+                                {years.map((option) => (
+                                    <option key={option}>{option}</option>
+                                ))}
+                            </select>
+                            <CaretDown size={13} weight="bold" aria-hidden className={periodCaret} />
+                        </span>
+                        <span className={periodField}>
+                            <select
+                                aria-label="Month"
+                                className={periodSelect}
+                                value={month}
+                                onChange={(event) => changePeriod(year + '-' + event.currentTarget.value)}
+                            >
+                                {months.map(({ value, label }) => (
+                                    <option key={value} value={value}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </select>
+                            <CaretDown size={13} weight="bold" aria-hidden className={periodCaret} />
+                        </span>
+                    </>
+                )}
                 {admin && visibleEntries.some((entry) => entry.published_at) && (
                     <a
-                        className={cn(button, 'm-0 min-h-[41px]')}
+                        className={toolbarButton}
                         href={base + '/payroll-export?period=' + encodeURIComponent(filterPeriod)}
                     >
                         Download CSV
                     </a>
+                )}
+                {selectedDrafts.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                        <span className="mr-1 text-[13px] font-medium text-ink-3" role="status">
+                            {selectedDrafts.length} selected
+                        </span>
+                        <FormDialog
+                            triggerClassName={toolbarButton}
+                            trigger={
+                                <>
+                                    <ArrowsClockwise size={16} aria-hidden /> Regenerate selected
+                                </>
+                            }
+                            title="Regenerate selected payslips"
+                            description="Recalculate leave and loan deductions and estimate NPR withholding, including bonuses. This replaces any manual NPR withholding on the selected drafts."
+                            action={base + '/payroll-regenerations'}
+                            label="Regenerate drafts"
+                        >
+                            {selectedDrafts.map(({ id }) => (
+                                <input key={id} type="hidden" name="payroll_ids[]" value={id} />
+                            ))}
+                        </FormDialog>
+                        <HRForm
+                            action={base + '/payroll-publications'}
+                            label="Publish selected"
+                            buttonClassName={cn(toolbarButton, buttonPrimary)}
+                            onSuccess={() => {
+                                setSelected([]);
+                                window.location.hash = 'payroll';
+                            }}
+                        >
+                            {selectedDrafts.map(({ id }) => (
+                                <input key={id} type="hidden" name="payroll_ids[]" value={id} />
+                            ))}
+                        </HRForm>
+                    </div>
                 )}
             </div>
             {visibleEntries.length === 0 && (
@@ -191,48 +267,22 @@ export default function Payroll({
                     No {admin ? 'payslips' : 'published payslips'} for {formatMonth(filterPeriod)}.
                 </p>
             )}
-            {selectedDrafts.length > 0 && (
-                <div className={cn(actions, 'mb-3 items-center')}>
-                    <span>{selectedDrafts.length} selected</span>
-                    <FormDialog
-                        trigger="Regenerate selected"
-                        title="Regenerate selected payslips"
-                        description="Recalculate leave deductions and estimate NPR withholding, including bonuses. This replaces any manual NPR withholding on the selected drafts."
-                        action={base + '/payroll-regenerations'}
-                        label="Regenerate drafts"
-                    >
-                        {selectedDrafts.map(({ id }) => (
-                            <input key={id} type="hidden" name="payroll_ids[]" value={id} />
-                        ))}
-                    </FormDialog>
-                    <HRForm
-                        action={base + '/payroll-publications'}
-                        label="Publish selected"
-                        onSuccess={() => {
-                            setSelected([]);
-                            window.location.hash = 'payroll';
-                        }}
-                    >
-                        {selectedDrafts.map(({ id }) => (
-                            <input key={id} type="hidden" name="payroll_ids[]" value={id} />
-                        ))}
-                    </HRForm>
-                </div>
-            )}
             {visibleEntries.length > 0 && (
                 <div className={tableWrap}>
                     <table
                         className={cn(
                             table,
-                            '[&_th:first-child]:w-auto [&_:is(td,th)]:align-middle [&_:is(td,th)]:px-3',
+                            '[&_:is(td,th)]:px-3 [&_:is(td,th)]:align-middle [&_:is(td,th)]:whitespace-nowrap [&_:is(td,th):first-child]:pl-4 [&_:is(td,th):last-child]:pr-4',
+                            drafts.length > 0 ? '[&_th:first-child]:w-10!' : '[&_th:first-child]:w-auto!',
                         )}
                     >
                         <thead>
                             <tr>
                                 {drafts.length > 0 && (
-                                    <th scope="col" className="w-px">
+                                    <th scope="col">
                                         <input
                                             type="checkbox"
+                                            className={payrollCheckbox}
                                             aria-label="Select all draft payslips"
                                             checked={allSelected}
                                             onChange={(event) =>
@@ -243,7 +293,9 @@ export default function Payroll({
                                         />
                                     </th>
                                 )}
-                                <th scope="col">Employee</th>
+                                <th scope="col" className="w-full">
+                                    Employee
+                                </th>
                                 <th scope="col" className="text-right">
                                     Gross pay
                                 </th>
@@ -254,17 +306,27 @@ export default function Payroll({
                                     Net pay
                                 </th>
                                 <th scope="col">Status</th>
-                                <th scope="col">Actions</th>
+                                <th scope="col" className="text-right">
+                                    Actions
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
                             {visibleEntries.map((entry) => (
-                                <tr key={entry.id}>
+                                <tr
+                                    key={entry.id}
+                                    className={
+                                        selected.includes(entry.id)
+                                            ? '[&>td]:bg-[color-mix(in_srgb,var(--brand)_7%,var(--surface))]!'
+                                            : undefined
+                                    }
+                                >
                                     {drafts.length > 0 && (
                                         <td>
                                             {!entry.published_at && (
                                                 <input
                                                     type="checkbox"
+                                                    className={payrollCheckbox}
                                                     checked={selected.includes(entry.id)}
                                                     aria-label={`Select ${entry.employee_name}, ${formatMonth(entry.period)}`}
                                                     onChange={(event) => {
@@ -279,7 +341,7 @@ export default function Payroll({
                                             )}
                                         </td>
                                     )}
-                                    <td className="min-w-[9rem]">
+                                    <td className="min-w-[9rem] whitespace-normal!">
                                         <strong className="break-words">{entry.employee_name}</strong>
                                     </td>
                                     <td className="whitespace-nowrap text-right tabular-nums">
@@ -289,6 +351,16 @@ export default function Payroll({
                                         <span className="whitespace-nowrap">
                                             {formatAmount(entry.deductions, entry.currency)}
                                         </span>
+                                        {entry.loan_deduction > 0 && (
+                                            <small className="block text-ink-3">
+                                                Loan installment {formatAmount(entry.loan_deduction, entry.currency)}
+                                            </small>
+                                        )}
+                                        {entry.tax_catchup > 0 && (
+                                            <small className="block text-ink-3">
+                                                Prior-month bonus tax {formatAmount(entry.tax_catchup, entry.currency)}
+                                            </small>
+                                        )}
                                         {entry.excess_leave_deduction > 0 && (
                                             <small className="block text-ink-3">
                                                 Excess leave:{' '}
@@ -312,7 +384,12 @@ export default function Payroll({
                                         </span>
                                     </td>
                                     <td>
-                                        <div className={cn(actions, 'flex-nowrap items-center whitespace-nowrap')}>
+                                        <div
+                                            className={cn(
+                                                actions,
+                                                'flex-nowrap items-center justify-end whitespace-nowrap',
+                                            )}
+                                        >
                                             <a
                                                 href={payroll + '/' + entry.id}
                                                 className={payrollIconButton}
@@ -346,7 +423,7 @@ export default function Payroll({
                                                         trigger={<ArrowsClockwise size={17} aria-hidden />}
                                                         triggerLabel="Regenerate payslip"
                                                         title="Regenerate draft payslip"
-                                                        description="Recalculate leave deductions and replace any manually entered NPR withholding with a new estimate, including bonuses."
+                                                        description="Recalculate leave and loan deductions and replace any manually entered NPR withholding with a new estimate, including bonuses."
                                                         action={payroll + '/' + entry.id + '/regenerate'}
                                                         label="Regenerate draft"
                                                     />
@@ -379,7 +456,7 @@ function PayrollRunFields({ members, defaultPeriod }: { members: Member[]; defau
         <>
             <input type="hidden" name="selection" value="selected" />
             <Field label="Pay month">
-                <input name="period" type="month" defaultValue={defaultPeriod} required />
+                <CalendarMonthInput name="period" defaultValue={defaultPeriod} required />
             </Field>
             <fieldset>
                 <legend>Employees · {selected.length} selected</legend>
@@ -483,6 +560,7 @@ function PayrollFields({
     editing?: PayrollEntry;
     defaultPeriod?: string;
 }) {
+    const { formatMonth } = useHRDates();
     const [memberId, setMemberId] = useState(0);
     const [period, setPeriod] = useState(() => defaultPeriod ?? thisMonth());
     const salary = editing ? undefined : salaryFor(salaries, memberId, period);
@@ -515,13 +593,7 @@ function PayrollFields({
                 <>
                     <EmployeeField members={members} onChange={setMemberId} />
                     <Field label="Pay month">
-                        <input
-                            name="period"
-                            type="month"
-                            value={period}
-                            onChange={(event) => setPeriod(event.currentTarget.value)}
-                            required
-                        />
+                        <CalendarMonthInput name="period" value={period} onChange={setPeriod} required />
                     </Field>
                 </>
             )}
@@ -562,13 +634,14 @@ function PayrollFields({
                                     max={999999999.99}
                                     step="0.01"
                                     required={name === 'base_pay'}
-                                    defaultValue={name === 'tax_withheld' ? undefined : amount(name)}
-                                    placeholder={name === 'tax_withheld' ? 'Automatic for NPR' : '0.00'}
+                                    defaultValue={name === 'tax_withheld' && editing?.payroll_jurisdiction !== 'IN' ? undefined : amount(name)}
+                                    placeholder="0.00"
                                 />
                                 {name === 'tax_withheld' && (
                                     <small>
-                                        Leave blank to estimate NPR withholding with bonuses, or enter a manual amount.
-                                        {editing && ` Current withholding: ${formatAmount(editing.tax_withheld, editing.currency)}.`}
+                                        Enter withholding manually for India. For Nepal payroll in NPR, leave blank to estimate it with bonuses.
+                                        {editing &&
+                                            ` Current withholding: ${formatAmount(editing.tax_withheld, editing.currency)}.`}
                                     </small>
                                 )}
                             </Field>

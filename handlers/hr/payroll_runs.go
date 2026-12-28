@@ -139,13 +139,18 @@ func draftPayroll(ctx context.Context, org models.Organization, member models.Or
 	if err != nil || exists {
 		return false, err
 	}
+	jurisdiction, err := payrollJurisdiction(ctx, org, member.UserID)
+	if err != nil {
+		return false, err
+	}
+	rules := models.PayrollRulesFor(jurisdiction)
 	var draft models.HRPayrollEntry
 	salary, found, err := salaryFor(ctx, org.ID, member.ID, period)
 	if err != nil {
 		return false, err
 	}
 	if found {
-		pay := salary.Breakdown()
+		pay := salary.Breakdown(rules)
 		draft = models.HRPayrollEntry{
 			Currency: salary.Currency, BasePay: pay.Base, Allowances: pay.Allowances, TaxWithheld: pay.Tax,
 			AllowanceItems: salary.AllowanceItems,
@@ -167,8 +172,10 @@ func draftPayroll(ctx context.Context, org models.Organization, member models.Or
 			EmployeeSSF: last.EmployeeSSF, EmployeePF: last.EmployeePF, EmployeeCIT: last.EmployeeCIT,
 			EmployerSSF: last.EmployerSSF, EmployerPF: last.EmployerPF,
 		}
-		if last.Bonuses > 0 && last.TaxWithheld == last.EstimatedTax(last.Bonuses) {
-			draft.TaxWithheld = draft.EstimatedTax(0)
+		if last.PayrollJurisdiction != jurisdiction {
+			draft.TaxWithheld = 0
+		} else if last.Bonuses > 0 && last.TaxWithheld == last.EstimatedTax(last.Bonuses) {
+			draft.TaxWithheld = last.EstimatedTax(0)
 		}
 	}
 	user, err := model.Find[models.User](ctx, member.UserID)
@@ -177,13 +184,14 @@ func draftPayroll(ctx context.Context, org models.Organization, member models.Or
 	}
 	draft.OrganizationID, draft.OrganizationName, draft.MemberID = org.ID, org.Name, member.ID
 	draft.EmployeeName, draft.JobTitle, draft.Period, draft.LeaveInstallments = user.Name, member.JobTitle, period, 1
+	draft.PayrollJurisdiction = jurisdiction
 	if err := bonus.apply(&draft); err != nil {
 		return false, err
 	}
-	if draft.Bonuses > 0 && draft.Currency == models.NepalPayroll.Currency {
+	if draft.Bonuses > 0 && draft.Currency == rules.Currency && len(rules.TaxBands) > 0 {
 		draft.TaxWithheld = draft.EstimatedTax(draft.Bonuses)
 	}
-	if err := calculatePayrollLeave(ctx, &draft); err != nil {
+	if err := calculatePayrollDeductions(ctx, &draft); err != nil {
 		return false, err
 	}
 	return true, model.Create(ctx, &draft)

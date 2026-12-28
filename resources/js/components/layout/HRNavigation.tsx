@@ -1,5 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
+    Bank,
+    Receipt,
     CalendarDots,
     CaretDown,
     Clock,
@@ -22,6 +24,8 @@ const sections = [
     { id: 'leave', label: 'Leave', icon: Sun },
     { id: 'payroll', label: 'Payroll', icon: Money },
     { id: 'advances', label: 'Advances', icon: HandCoins },
+    { id: 'loans', label: 'Loans', icon: Bank },
+    { id: 'reimbursements', label: 'Reimbursements', icon: Receipt },
     { id: 'documents', label: 'Documents', icon: Files },
 ];
 
@@ -30,7 +34,8 @@ export default function HRNavigation({ desk }: { desk: Desk }) {
     const [expanded, setExpanded] = useState(true);
     const [hash, setHash] = useState('');
     const base = `/organizations/${desk.organization_id}/hr`;
-    const here = url.split(/[?#]/)[0] === base;
+    const path = url.split(/[?#]/)[0];
+    const here = path === base;
     useEffect(() => {
         const sync = () => setHash(window.location.hash.slice(1));
         sync();
@@ -39,7 +44,7 @@ export default function HRNavigation({ desk }: { desk: Desk }) {
     }, [url]);
 
     if (!desk.enabled && !desk.admin) return null;
-    const current = hash || 'attendance';
+    const current = here ? hash || 'attendance' : path.slice(base.length + 1);
     return (
         <div className="min-w-0 w-full">
             <button
@@ -80,7 +85,8 @@ export default function HRNavigation({ desk }: { desk: Desk }) {
                 )}
                 {desk.enabled &&
                     sections.map((section) => {
-                        const active = here && current === section.id;
+                        const separatePage = ['schedule', 'loans', 'reimbursements'].includes(section.id);
+                        const active = (separatePage ? path === base + '/' + section.id : here) && current === section.id;
                         const content = (
                             <>
                                 <section.icon size={15} aria-hidden="true" />{' '}
@@ -88,7 +94,7 @@ export default function HRNavigation({ desk }: { desk: Desk }) {
                             </>
                         );
                         const props = {
-                            href: `${base}#${section.id}`,
+                            href: separatePage ? base + '/' + section.id : `${base}#${section.id}`,
                             className: cn(
                                 navItem,
                                 'my-px py-[9px] px-[14px] text-[13px]',
@@ -98,8 +104,7 @@ export default function HRNavigation({ desk }: { desk: Desk }) {
                         };
                         return (
                             <li key={section.id}>
-                                {/* On the HR page a plain anchor only changes the hash, which the page listens for. */}
-                                {here ? <a {...props}>{content}</a> : <Link {...props}>{content}</Link>}
+                                {here && !separatePage ? <a {...props}>{content}</a> : <Link {...props}>{content}</Link>}
                             </li>
                         );
                     })}

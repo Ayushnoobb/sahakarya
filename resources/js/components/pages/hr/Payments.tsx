@@ -1,7 +1,8 @@
+import { NepalDateInput } from './NepalDateInput';
 import { card, cardEmptyNote, EmployeeField, Field, FormDialog, SectionHead, type Member } from './HRForm';
 import { table, tableWrap } from '@/lib/ui';
 import { cn } from '@/lib/utils';
-import { formatDay, formatMonth, today } from './format';
+import { today, useHRDates } from './format';
 import { currencies, formatAmount, type PayrollEntry } from './Payroll';
 
 export type Payment = {
@@ -25,6 +26,7 @@ const methods = {
 
 export default function Payments({
     base,
+
     payments,
     payroll = [],
     kind,
@@ -33,6 +35,7 @@ export default function Payments({
     employeeName,
 }: {
     base: string;
+
     payments: Payment[];
     payroll?: PayrollEntry[];
     kind: Payment['kind'];
@@ -40,6 +43,7 @@ export default function Payments({
     admin: boolean;
     employeeName: (id: number) => string;
 }) {
+    const { formatDay, formatMonth } = useHRDates();
     const isAdvance = kind === 'advance';
     const shown = payments.filter((payment) => payment.kind === kind);
     const stayOnSection = () => {
@@ -64,9 +68,7 @@ export default function Payments({
                     required
                 />
             </Field>
-            <Field label="Payment date">
-                <input name="paid_on" type="date" defaultValue={today()} required />
-            </Field>
+            <NepalDateInput label="Payment date" name="paid_on" defaultValue={today()} max={today()} required />
             <Field label="Method">
                 <select name="method">
                     {Object.entries(methods).map(([value, label]) => (

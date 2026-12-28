@@ -48,6 +48,9 @@ var employeePath = regexp.MustCompile(`^/organizations/(\d+)/hr/employees/\d+(#[
 // backTo returns people who saved from an employee profile to that profile.
 func backTo(r *web.Request, a access, fallback *web.Response) *web.Response {
 	to := r.URL.Query().Get("return_to")
+	if to == fmt.Sprintf("/organizations/%d/hr/schedule", a.organization.ID) {
+		return web.Redirect(to)
+	}
 	if match := employeePath.FindStringSubmatch(to); match != nil && match[1] == fmt.Sprint(a.organization.ID) {
 		return web.Redirect(to)
 	}
@@ -91,10 +94,19 @@ func invalid(field, message string) error {
 }
 
 func Show(r *web.Request) *web.Response {
+	return showWorkspace(r, "")
+}
+
+func ShowSchedule(r *web.Request) *web.Response {
+	return showWorkspace(r, "schedule")
+}
+
+func showWorkspace(r *web.Request, section string) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
 		inertia.EncryptHistory(r)
 		props := inertia.Props{
 			"organization": a.organization, "owner": a.owner, "admin": a.admin, "memberId": a.member.ID,
+			"section": section,
 		}
 		if !a.organization.HREnabled {
 			return inertia.Render("Organizations/HR", props)
@@ -130,13 +142,7 @@ func loadWorkspace(r *web.Request, a access, props inertia.Props) error {
 	if err != nil {
 		return err
 	}
-	directory := make([]map[string]any, 0, len(people))
-	for _, person := range people {
-		directory = append(directory, map[string]any{
-			"id": person.ID, "name": person.User.Name, "role": person.Role, "job_title": person.JobTitle, "active": person.Active,
-		})
-	}
-	props["members"] = directory
+	props["members"] = summarizeMembers(people)
 	if props["shifts"], err = model.Query[models.HRShift]().WhereEq("organization_id", id).OrderBy("name").Get(r); err != nil {
 		return err
 	}
@@ -208,9 +214,19 @@ func loadWorkspace(r *web.Request, a access, props inertia.Props) error {
 	if props["salaries"], err = salarySummaries(r, a); err != nil {
 		return err
 	}
-	props["payrollRules"] = models.NepalPayroll
+	props["payrollRules"] = models.PayrollRulesFor(a.organization.PayrollJurisdiction)
 	props["payments"], err = payments.OrderByDesc("paid_on").OrderByDesc("id").Get(r)
 	return err
+}
+
+func summarizeMembers(people []models.OrganizationMember) []map[string]any {
+	directory := make([]map[string]any, 0, len(people))
+	for _, person := range people {
+		directory = append(directory, map[string]any{
+			"id": person.ID, "name": person.User.Name, "role": person.Role, "job_title": person.JobTitle, "active": person.Active,
+		})
+	}
+	return directory
 }
 
 type Settings struct {

@@ -1,3 +1,4 @@
+import { NepalDateInput } from '@/components/pages/hr/NepalDateInput';
 import { categoryBadge, categoryTheme } from './categoryTheme';
 import FormModal from '@/components/ui/FormModal';
 import {
@@ -147,18 +148,13 @@ export default function TaskForm({
                                 {errors.status}
                             </p>
                         )}
-                        <label className={field}>
-                            <span>
-                                Due date <span className="font-normal text-ink-3">(optional)</span>
-                            </span>
-                            <input
-                                type="date"
-                                name="due_date"
-                                defaultValue={task?.due_date ?? ''}
-                                disabled={processing}
-                                aria-invalid={!!errors.due_date}
-                            />
-                        </label>
+                        <NepalDateInput
+                            label="Due date (optional)"
+                            name="due_date"
+                            defaultValue={task?.due_date ?? ''}
+                            disabled={processing}
+                            invalid={!!errors.due_date}
+                        />
                         {errors.due_date && (
                             <p className={errorText} role="alert">
                                 {errors.due_date}

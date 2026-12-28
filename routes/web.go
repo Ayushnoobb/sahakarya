@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/calendar"
+	"app/handlers/calendarpreferences"
 	"app/handlers/chatchannels"
 	"app/handlers/chatfiles"
 	"app/handlers/chatmessages"
@@ -35,6 +36,7 @@ import (
 	"app/handlers/overview"
 	"app/handlers/passwordresetlinks"
 	"app/handlers/passwordresets"
+	"app/handlers/platformadmin"
 	"app/handlers/profiles"
 	"app/handlers/projectcategories"
 	"app/handlers/projectorder"
@@ -93,6 +95,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/teams/{team}/overview", overview.Show).Name("overview.show")
 		route.Get("/my-tasks", mytasks.Index).Name("my-tasks.index")
 		route.Get("/teams/{team}/calendar", calendar.Show).Name("calendar.show")
+		route.Patch("/teams/{team}/calendar-preference", calendarpreferences.UpdateTeam)
 		route.Get("/teams/{team}/search", search.Index).Middleware(middleware.ThrottlePerMinute(120))
 		route.Get("/teams/{team}/chats/{room}/messages/{message}/file", chatfiles.Show)
 		route.Get("/teams/{team}/projects/{project}/tasks/{task}/activity", taskcomments.Index)
@@ -119,16 +122,28 @@ func Web(route *routing.Router, cfg *config.Config) {
 		})
 		route.Get("/teams/new", teams.Create)
 		route.Get("/organizations", organizations.Index).Name("organizations.index")
+		route.Patch("/organizations/{organization}/calendar-preference", calendarpreferences.UpdateOrganization)
 		route.Post("/organizations", organizations.Store).Middleware(middleware.ThrottlePerMinute(10))
 		route.Post("/organizations/{organization}/branches", organizationbranches.Store).Middleware(middleware.ThrottlePerMinute(10))
 		route.Get("/organizations/{organization}/hr", hr.Show)
+		route.Get("/organizations/{organization}/hr/schedule", hr.ShowSchedule)
 		route.Patch("/organizations/{organization}/hr/settings", hr.UpdateSettings)
+		route.Get("/platform-admin/organizations", platformadmin.Organizations).Name("platform-admin.organizations")
+		route.Get("/platform-admin/organizations/{organization}", platformadmin.Organization).Name("platform-admin.organization")
+		route.Patch("/platform-admin/organizations/{organization}/payroll-jurisdiction", platformadmin.UpdatePayrollJurisdiction)
+		route.Get("/platform-admin/individuals", platformadmin.Individuals).Name("platform-admin.individuals")
 		route.Post("/organizations/{organization}/hr/members", hr.StoreMember)
 		route.Delete("/organizations/{organization}/hr/members/{member}", hr.DeactivateMember)
 		route.Put("/organizations/{organization}/hr/people/{user}", hr.UpdatePerson)
 		route.Get("/organizations/{organization}/hr/employees/{member}", hr.ShowEmployee)
 		route.Get("/organization-invitations/{token}", hr.ShowInvitation).Name("organization-invitations.show")
 		route.Post("/organization-invitations/{token}", hr.AcceptInvitation)
+		route.Get("/organizations/{organization}/hr/loans", hr.ShowLoans)
+		route.Post("/organizations/{organization}/hr/loans", hr.StoreLoan)
+		route.Post("/organizations/{organization}/hr/loans/{loan}/repayments", hr.StoreLoanRepayment)
+		route.Get("/organizations/{organization}/hr/reimbursements", hr.ShowReimbursements)
+		route.Post("/organizations/{organization}/hr/reimbursements", hr.StoreReimbursement)
+		route.Patch("/organizations/{organization}/hr/reimbursements/{reimbursement}", hr.UpdateReimbursement)
 		route.Post("/organizations/{organization}/hr/shifts", hr.StoreShift)
 		route.Post("/organizations/{organization}/hr/roster", hr.StoreRosterEntry)
 		route.Patch("/organizations/{organization}/hr/roster/{entry}", hr.PublishRosterEntry)

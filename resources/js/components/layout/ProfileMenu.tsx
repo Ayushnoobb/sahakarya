@@ -1,13 +1,15 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { Menu } from '@base-ui/react/menu';
-import { CaretUpDown, SignOut, UserCircle } from '@phosphor-icons/react';
+import { CaretUpDown, Shield, SignOut, UserCircle } from '@phosphor-icons/react';
 import { useState } from 'react';
 import Avatar from '@/components/ui/Avatar';
 import { profileMenuItem, profilePopup, profilePositioner } from '@/lib/ui';
 import { cn } from '@/lib/utils';
+import type { TeamPageProps } from '@/types/teams';
 
 type User = { name: string; email: string };
 export default function ProfileMenu({ user }: { user: User }) {
+    const { platformAdmin } = usePage<TeamPageProps>().props;
     const [processing, setProcessing] = useState(false);
     function logout() {
         setProcessing(true);
@@ -38,6 +40,12 @@ export default function ProfileMenu({ user }: { user: User }) {
                             <UserCircle size={18} />
                             View profile
                         </Menu.LinkItem>
+                        {platformAdmin && (
+                            <Menu.LinkItem render={<Link href="/platform-admin/organizations" />} className={profileMenuItem}>
+                                <Shield size={18} />
+                                Sahakarya admin
+                            </Menu.LinkItem>
+                        )}
                         <Menu.Separator className="h-px my-1 mx-[5px] bg-line" />
                         <Menu.Item onClick={logout} disabled={processing} className={profileMenuItem}>
                             <SignOut size={18} />

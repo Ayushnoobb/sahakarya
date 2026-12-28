@@ -31,4 +31,8 @@ var All = []db.Migration{
 	{Name: "2026_12_29_000002_enrol_organization_owners", Run: enrolOrganizationOwners},
 	{Name: "2026_12_29_000003_add_invitation_role", Run: addInvitationRole},
 	{Name: "2026_12_29_000004_add_allowance_items", Run: addAllowanceItems},
+	{Name: "2026_12_29_000005_add_payroll_tax_catchup", Run: addPayrollTaxCatchup},
+	{Name: "2026_12_29_000006_add_payroll_jurisdiction", Run: addPayrollJurisdiction},
+	{Name: "2026_12_29_000007_add_employee_finance", Run: addEmployeeFinance},
+	{Name: "2026_12_29_000008_add_calendar_preferences", Run: addCalendarPreferences},
 }

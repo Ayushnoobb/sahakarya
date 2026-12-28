@@ -71,7 +71,8 @@ func Render(w io.Writer, pay models.HRPayrollEntry) error {
 	pdf.Ln(4)
 	payTable(pdf, "Deductions", []lineItem{
 		{"Unpaid leave", pay.UnpaidLeave}, {"Tax withheld", pay.TaxWithheld},
-		{"Excess leave installments", pay.ExcessLeaveDeduction},
+		{"Prior-month bonus tax", pay.TaxCatchup},
+		{"Excess leave installments", pay.ExcessLeaveDeduction}, {"Loan installments", pay.LoanDeduction},
 		{"Employee SSF", pay.EmployeeSSF}, {"Employee PF", pay.EmployeePF}, {"CIT", pay.EmployeeCIT},
 		{"Other deductions", pay.OtherDeductions},
 	}, "Total deductions", pay.Deductions())

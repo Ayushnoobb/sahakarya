@@ -1,3 +1,4 @@
+import { formatCalendarDate, useCalendar } from '@/lib/calendar';
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, ChartBar, Check, Clock, FileText, Money, Sun, X } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
@@ -19,7 +20,7 @@ import {
     type Member,
 } from '@/components/pages/hr/HRForm';
 import Salaries, { type PayrollRules, type Salary } from '@/components/pages/hr/Salaries';
-import { clock, formatDay, formatMonth } from '@/components/pages/hr/format';
+import { clock, useHRDates } from '@/components/pages/hr/format';
 import TeamLayout from '@/layouts/TeamLayout';
 import { table, tableWrap } from '@/lib/ui';
 import { cn } from '@/lib/utils';
@@ -99,6 +100,8 @@ export default function Employee({
     punctuality,
     performance,
 }: Props) {
+    const calendar = useCalendar();
+    const { formatDay, formatMonth } = useHRDates();
     const base = `/organizations/${organization.id}/hr`;
     const here = `${base}/employees/${employee.id}`;
     const back = (section: string) => `?return_to=${encodeURIComponent(`${here}#${section}`)}`;
@@ -313,9 +316,9 @@ export default function Employee({
                                 unit="h"
                                 empty="No finished punches in the last 12 weeks."
                                 columns={punctuality.hours.map((week) => ({
-                                    label: weekLabel(week.week),
+                                    label: formatCalendarDate(week.week, calendar, { day: 'numeric', month: 'short' }),
                                     value: week.value,
-                                    tip: `Week of ${weekLabel(week.week)} · ${week.value} h`,
+                                    tip: `Week of ${formatCalendarDate(week.week, calendar, { day: 'numeric', month: 'short' })} · ${week.value} h`,
                                 }))}
                             />
                             <ColumnChart
@@ -324,9 +327,9 @@ export default function Employee({
                                 unit="tasks"
                                 empty="No tasks completed in the last 12 weeks."
                                 columns={performance.weekly.map((week) => ({
-                                    label: weekLabel(week.week),
+                                    label: formatCalendarDate(week.week, calendar, { day: 'numeric', month: 'short' }),
                                     value: week.value,
-                                    tip: `Week of ${weekLabel(week.week)} · ${plural(week.value, 'task')}`,
+                                    tip: `Week of ${formatCalendarDate(week.week, calendar, { day: 'numeric', month: 'short' })} · ${plural(week.value, 'task')}`,
                                 }))}
                             />
                         </div>
@@ -431,10 +434,6 @@ export default function Employee({
             </div>
         </TeamLayout>
     );
-}
-
-function weekLabel(week: string) {
-    return new Date(`${week}T00:00:00Z`).toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 }
 
 function rate(part: number, whole: number) {

@@ -7,6 +7,8 @@ import (
 )
 
 type Organization struct {
+	CalendarMode         string             `json:"calendar_mode" db:",default"`
+	PayrollJurisdiction  string             `json:"payroll_jurisdiction" db:",default"`
 	ID                   int64              `json:"id"`
 	Name                 string             `json:"name"`
 	OwnerID              int64              `json:"owner_id"`

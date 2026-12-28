@@ -1,3 +1,4 @@
+import { useCalendar } from '@/lib/calendar';
 import { ChatsCircle, DownloadSimple } from '@phosphor-icons/react';
 import { Fragment, useLayoutEffect, useRef } from 'react';
 import AssigneeAvatar from '@/components/pages/projects/AssigneeAvatar';
@@ -24,6 +25,7 @@ export default function MessageHistory({
     loadingOlder: boolean;
     onOlder: () => Promise<void>;
 }) {
+    const calendar = useCalendar();
     const timeZone = useTimeZone();
     const viewport = useRef<HTMLDivElement>(null);
     const nearBottom = useRef(true);
@@ -87,7 +89,7 @@ export default function MessageHistory({
                                     suppressHydrationWarning
                                 >
                                     <span className="rounded-full border border-line bg-surface px-[11px] py-[3px]">
-                                        {dayLabel(message.created_at, timeZone)}
+                                        {dayLabel(message.created_at, timeZone, calendar)}
                                     </span>
                                 </li>
                             )}
