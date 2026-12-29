@@ -1,5 +1,16 @@
 import { Head, router } from '@inertiajs/react';
-import { ArrowRight, Bank, Receipt, CalendarDots, Clock, Files, HandCoins, Money, Sun, UsersThree } from '@phosphor-icons/react';
+import {
+    ArrowRight,
+    Bank,
+    Receipt,
+    CalendarDots,
+    Clock,
+    Files,
+    HandCoins,
+    Money,
+    Sun,
+    UsersThree,
+} from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import Documents, { type Document } from '@/components/pages/hr/Documents';
 import Payroll, { type PayrollEntry } from '@/components/pages/hr/Payroll';
@@ -31,6 +42,7 @@ type HRProps = {
     organization: Organization;
     owner: boolean;
     admin: boolean;
+    finance: boolean;
     memberId: number;
     clockedIn?: boolean;
     onBreak?: boolean;
@@ -58,6 +70,7 @@ export default function HR({
     section,
     owner,
     admin,
+    finance,
     memberId,
     clockedIn = false,
     onBreak = false,
@@ -88,7 +101,7 @@ export default function HR({
     const leaveToReview = admin ? others(requests) : 0;
     const adjustmentsToReview = admin ? others(attendanceAdjustments) : 0;
     const draftShifts = admin ? roster.filter((entry) => !entry.published).length : 0;
-    const draftPayslips = admin ? payroll.filter((entry) => !entry.published_at).length : 0;
+    const draftPayslips = finance ? payroll.filter((entry) => !entry.published_at).length : 0;
     const tabs = [
         { id: 'schedule', label: 'Schedule', icon: CalendarDots, count: draftShifts },
         { id: 'attendance', label: 'Attendance', icon: Clock, count: adjustmentsToReview },
@@ -332,7 +345,7 @@ export default function HR({
                                         entries={payroll}
                                         salaries={salaries}
                                         members={members}
-                                        admin={admin}
+                                        admin={finance}
                                     />
                                     <Payments
                                         kind="salary"
@@ -341,7 +354,7 @@ export default function HR({
                                         payments={payments}
                                         payroll={payroll}
                                         members={members}
-                                        admin={admin}
+                                        admin={finance}
                                         employeeName={employeeName}
                                     />
                                 </>
@@ -353,7 +366,7 @@ export default function HR({
                                     base={base}
                                     payments={payments}
                                     members={members}
-                                    admin={admin}
+                                    admin={finance}
                                     employeeName={employeeName}
                                 />
                             )}

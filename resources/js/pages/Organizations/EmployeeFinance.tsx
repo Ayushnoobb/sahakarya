@@ -139,7 +139,7 @@ export default function EmployeeFinance({
                             <NepalDateInput
                                 label="Disbursed on"
                                 name="paid_on"
-                               
+
                                 defaultValue={today()}
                                 max={today()}
                                 required
@@ -172,7 +172,7 @@ export default function EmployeeFinance({
                             <NepalDateInput
                                 label="Expense date"
                                 name="expense_on"
-                               
+
                                 defaultValue={today()}
                                 max={today()}
                                 required
@@ -243,7 +243,7 @@ export default function EmployeeFinance({
                                                         <NepalDateInput
                                                             label="Received on"
                                                             name="paid_on"
-                                                           
+
                                                             defaultValue={today()}
                                                             min={loan.paid_on}
                                                             max={today()}
@@ -340,7 +340,7 @@ export default function EmployeeFinance({
                                                             <NepalDateInput
                                                                 label="Paid on"
                                                                 name="paid_on"
-                                                               
+
                                                                 defaultValue={today()}
                                                                 min={claim.expense_on}
                                                                 max={today()}

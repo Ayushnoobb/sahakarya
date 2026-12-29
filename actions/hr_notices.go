@@ -31,7 +31,7 @@ func MailOrganizationMember(ctx context.Context, memberID int64, notice mails.No
 // the person who triggered the notice.
 func MailOrganizationAdmins(ctx context.Context, organization models.Organization, exceptUserID int64, notice mails.Notice) error {
 	ids, err := model.Query[models.OrganizationMember]().WhereEq("organization_id", organization.ID).
-		WhereEq("role", models.OrganizationHRAdmin).WhereEq("active", true).Pluck[int64](ctx, "user_id")
+		WhereIn("role", []string{models.OrganizationHRAdmin, models.OrganizationAdmin}).WhereEq("active", true).Pluck[int64](ctx, "user_id")
 	if err != nil {
 		return err
 	}

@@ -34,14 +34,14 @@ func (f *NewMember) Rules() validation.Rules {
 	f.JobTitle = strings.TrimSpace(f.JobTitle)
 	return validation.For(f,
 		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255)),
-		rule.Field(&f.Role, rule.Required, rule.In(models.OrganizationEmployee, models.OrganizationHRAdmin)),
+		rule.Field(&f.Role, rule.Required, rule.In(models.OrganizationRoles...)),
 		rule.Field(&f.JobTitle, rule.Max(100)),
 	)
 }
 
 func StoreMember(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.owner {
+		if !a.manager {
 			return web.Abort(403)
 		}
 		input, err := r.Validate[NewMember]()
@@ -171,7 +171,7 @@ type PersonDetails struct {
 func (f *PersonDetails) Rules() validation.Rules {
 	f.JobTitle = strings.TrimSpace(f.JobTitle)
 	return validation.For(f,
-		rule.Field(&f.Role, rule.Required, rule.In(models.OrganizationEmployee, models.OrganizationHRAdmin)),
+		rule.Field(&f.Role, rule.Required, rule.In(models.OrganizationRoles...)),
 		rule.Field(&f.JobTitle, rule.Max(100)),
 	)
 }
@@ -180,7 +180,7 @@ func (f *PersonDetails) Rules() validation.Rules {
 // branches, enrolling them as an employee if they are not one yet.
 func UpdatePerson(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.owner {
+		if !a.manager {
 			return web.Abort(403)
 		}
 		person, err := model.FromRoute[models.User](r, "user")
@@ -191,6 +191,9 @@ func UpdatePerson(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
+		if person.ID == a.organization.OwnerID && !a.owner {
+			return web.Abort(403)
+		}
 		return writeThen(r, a, func(ctx context.Context) error {
 			branches, err := model.Query[models.Team]().WhereEq("organization_id", a.organization.ID).Pluck[int64](ctx, "id")
 			if err != nil {
@@ -199,6 +202,14 @@ func UpdatePerson(r *web.Request) *web.Response {
 			inBranch, err := model.Query[models.TeamMembership]().WhereIn("team_id", branches).WhereEq("user_id", person.ID).Exists(ctx)
 			if err != nil {
 				return err
+			}
+			if !inBranch {
+				// People invited straight into HR have no branch, but are staff already.
+				inBranch, err = model.Query[models.OrganizationMember]().WhereEq("organization_id", a.organization.ID).
+					WhereEq("user_id", person.ID).WhereEq("active", true).Exists(ctx)
+				if err != nil {
+					return err
+				}
 			}
 			if !inBranch {
 				return invalid("role", "This person is not in any branch of the organization.")
@@ -218,7 +229,7 @@ func findMember(ctx context.Context, orgID, memberID int64) (models.Organization
 
 func DeactivateMember(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.owner {
+		if !a.manager {
 			return web.Abort(403)
 		}
 		member, err := model.FromRoute[models.OrganizationMember](r, "member")
@@ -227,6 +238,9 @@ func DeactivateMember(r *web.Request) *web.Response {
 		}
 		if member.OrganizationID != a.organization.ID {
 			return web.Abort(404)
+		}
+		if member.UserID == a.organization.OwnerID && !a.owner {
+			return web.Abort(403)
 		}
 		done := backTo(r, a, redirect(a.organization.ID))
 		if r.URL.Query().Get("return_to") == "people" {

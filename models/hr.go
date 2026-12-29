@@ -5,7 +5,23 @@ import "time"
 const (
 	OrganizationHRAdmin  = "hr_admin"
 	OrganizationEmployee = "employee"
+	OrganizationAdmin    = "admin"
+	OrganizationFinance  = "finance"
 )
+
+var OrganizationRoles = []string{OrganizationEmployee, OrganizationHRAdmin, OrganizationAdmin, OrganizationFinance}
+
+func OrganizationRoleLabel(role string) string {
+	switch role {
+	case OrganizationHRAdmin:
+		return "HR admin"
+	case OrganizationAdmin:
+		return "Admin"
+	case OrganizationFinance:
+		return "Finance"
+	}
+	return "Employee"
+}
 
 type OrganizationInvitation struct {
 	ID             int64
@@ -27,9 +43,24 @@ type OrganizationMember struct {
 	Role           string    `json:"role"`
 	JobTitle       string    `json:"job_title"`
 	Active         bool      `json:"active"`
+	SupervisorID   *int64    `json:"supervisor_id"`
 	User           *User     `json:"-" model:"belongs_to"`
 	CreatedAt      time.Time `json:"-"`
 	UpdatedAt      time.Time `json:"-"`
+}
+
+// ManagesPeople is true for admins, who invite people and set roles like the owner does.
+func (m OrganizationMember) ManagesPeople() bool {
+	return m.Active && m.Role == OrganizationAdmin
+}
+
+func (m OrganizationMember) ManagesHR() bool {
+	return m.Active && (m.Role == OrganizationHRAdmin || m.Role == OrganizationAdmin)
+}
+
+// ManagesPay covers salaries, payroll, payments, loans and reimbursements.
+func (m OrganizationMember) ManagesPay() bool {
+	return m.ManagesHR() || (m.Active && m.Role == OrganizationFinance)
 }
 
 type HRShift struct {

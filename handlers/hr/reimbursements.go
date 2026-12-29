@@ -42,7 +42,7 @@ func StoreReimbursement(r *web.Request) *web.Response {
 		}
 		memberID := a.member.ID
 		if input.MemberID != 0 {
-			if !a.admin && input.MemberID != memberID {
+			if !a.finance && input.MemberID != memberID {
 				return web.Abort(403)
 			}
 			memberID = input.MemberID
@@ -78,7 +78,7 @@ func (f *ReimbursementUpdate) Rules() validation.Rules {
 
 func UpdateReimbursement(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		claim, err := model.FromRoute[models.HRReimbursement](r, "reimbursement")

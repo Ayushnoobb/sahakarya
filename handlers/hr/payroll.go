@@ -157,7 +157,7 @@ func parsePayrollAmount(field, value string) (int64, error) {
 
 func StorePayroll(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		input, err := r.Validate[PayrollInput]()
@@ -210,7 +210,7 @@ func StorePayroll(r *web.Request) *web.Response {
 
 func RegeneratePayroll(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		pay, err := model.FromRoute[models.HRPayrollEntry](r, "payroll")
@@ -260,7 +260,7 @@ func regeneratePayrollEntry(ctx context.Context, entry models.HRPayrollEntry) er
 
 func PublishPayroll(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		pay, err := model.FromRoute[models.HRPayrollEntry](r, "payroll")
@@ -300,7 +300,7 @@ func RegeneratePayrollSelection(r *web.Request) *web.Response {
 
 func updatePayrollSelection(r *web.Request, update func(context.Context, access, models.HRPayrollEntry) error) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		input, err := r.Validate[PayrollSelection]()
@@ -374,7 +374,7 @@ func DownloadPayroll(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
-		if pay.OrganizationID != a.organization.ID || (!a.admin && (pay.MemberID != a.member.ID || pay.PublishedAt == nil)) {
+		if pay.OrganizationID != a.organization.ID || (!a.finance && (pay.MemberID != a.member.ID || pay.PublishedAt == nil)) {
 			return web.Abort(404)
 		}
 		var pdf bytes.Buffer
@@ -394,7 +394,7 @@ func ExportPayroll(r *web.Request) *web.Response {
 		if !a.organization.HREnabled {
 			return web.Abort(404)
 		}
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		query, err := r.Query[struct {

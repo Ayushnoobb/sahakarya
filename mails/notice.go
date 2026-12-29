@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"app/models"
 	"go.laravel.com/mail"
 )
 
@@ -82,11 +83,7 @@ func OrganizationCreated(organization, url string) Notice {
 }
 
 func OrganizationInvitation(organization, inviter, role, jobTitle, url string) Notice {
-	if role == "hr_admin" {
-		role = "HR admin"
-	} else {
-		role = "Employee"
-	}
+	role = models.OrganizationRoleLabel(role)
 	return Notice{
 		Kind: "organization.invitation", Label: "Invitation", Title: "You’re invited to join " + organization,
 		Lines: []string{

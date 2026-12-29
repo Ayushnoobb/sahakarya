@@ -18,7 +18,16 @@ type access struct {
 	userID       int64
 	member       models.OrganizationMember
 	owner        bool
-	admin        bool
+	// manager invites people and sets roles; admin runs HR; finance runs pay.
+	manager bool
+	admin   bool
+	finance bool
+}
+
+func (a *access) grant() {
+	a.manager = a.owner || a.member.ManagesPeople()
+	a.admin = a.owner || a.member.ManagesHR()
+	a.finance = a.owner || a.member.ManagesPay()
 }
 
 func authorized(r *web.Request, handler func(*web.Request, access) *web.Response) *web.Response {
@@ -35,7 +44,7 @@ func authorized(r *web.Request, handler func(*web.Request, access) *web.Response
 	if !a.owner && a.member.ID == 0 {
 		return web.Abort(404)
 	}
-	a.admin = a.owner || a.member.Role == models.OrganizationHRAdmin
+	a.grant()
 	return handler(r, a)
 }
 
@@ -105,7 +114,7 @@ func showWorkspace(r *web.Request, section string) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
 		inertia.EncryptHistory(r)
 		props := inertia.Props{
-			"organization": a.organization, "owner": a.owner, "admin": a.admin, "memberId": a.member.ID,
+			"organization": a.organization, "owner": a.owner, "admin": a.admin, "finance": a.finance, "memberId": a.member.ID,
 			"section": section,
 		}
 		if !a.organization.HREnabled {
@@ -128,15 +137,17 @@ func loadWorkspace(r *web.Request, a access, props inertia.Props) error {
 	documents := model.Query[models.HRDocument]().WhereEq("organization_id", id)
 	payroll := model.Query[models.HRPayrollEntry]().WhereEq("organization_id", id)
 	payments := model.Query[models.HRPayment]().WhereEq("organization_id", id)
-	if !a.admin {
+	if !a.finance {
 		members = members.WhereEq("id", a.member.ID)
+		payroll = payroll.WhereEq("member_id", a.member.ID).WhereNotNull("published_at")
+		payments = payments.WhereEq("member_id", a.member.ID)
+	}
+	if !a.admin {
 		roster = roster.WhereEq("member_id", a.member.ID).WhereEq("published", true)
 		attendance = attendance.WhereEq("member_id", a.member.ID)
 		adjustments = adjustments.WhereEq("member_id", a.member.ID)
 		requests = requests.WhereEq("member_id", a.member.ID)
 		documents = documents.WhereEq("member_id", a.member.ID).WhereEq("published", true)
-		payroll = payroll.WhereEq("member_id", a.member.ID).WhereNotNull("published_at")
-		payments = payments.WhereEq("member_id", a.member.ID)
 	}
 	people, err := members.With("user").OrderBy("id").Get(r)
 	if err != nil {

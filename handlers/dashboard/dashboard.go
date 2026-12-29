@@ -56,8 +56,8 @@ func Show(r *web.Request) *web.Response {
 	if organization.ID != 0 && organization.HREnabled {
 		viewer := employees[user.ID]
 		props["staffing"] = map[string]any{
-			"organization_id": organization.ID, "manage": organization.OwnerID == user.ID,
-			"profiles": organization.OwnerID == user.ID || viewer.Role == models.OrganizationHRAdmin,
+			"organization_id": organization.ID, "manage": organization.OwnerID == user.ID || viewer.ManagesPeople(),
+			"profiles": organization.OwnerID == user.ID || viewer.ManagesPay(),
 		}
 	}
 	if canInvite {

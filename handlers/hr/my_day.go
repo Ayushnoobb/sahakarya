@@ -66,7 +66,7 @@ func MyDay(r *web.Request, team models.Team) (*Day, error) {
 	if !a.owner && a.member.ID == 0 {
 		return nil, nil
 	}
-	a.admin = a.owner || a.member.Role == models.OrganizationHRAdmin
+	a.grant()
 
 	day := &Day{
 		OrganizationID: org.ID, OrganizationName: org.Name, JobTitle: a.member.JobTitle, Employee: a.member.ID != 0,

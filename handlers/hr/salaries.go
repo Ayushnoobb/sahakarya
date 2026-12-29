@@ -97,7 +97,7 @@ func (f SalaryInput) salary() (models.HRSalary, error) {
 
 func StoreSalary(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		input, err := r.Validate[SalaryInput]()
@@ -137,7 +137,7 @@ func StoreSalary(r *web.Request) *web.Response {
 
 func DestroySalary(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		salary, err := model.FromRoute[models.HRSalary](r, "salary")
@@ -165,7 +165,7 @@ func salaryFor(ctx context.Context, orgID, memberID int64, period string) (model
 
 func salarySummaries(ctx context.Context, a access) ([]salarySummary, error) {
 	query := model.Query[models.HRSalary]().WhereEq("organization_id", a.organization.ID)
-	if !a.admin {
+	if !a.finance {
 		query = query.WhereEq("member_id", a.member.ID)
 	}
 	salaries, err := query.OrderBy("member_id").OrderByDesc("effective_from").Get(ctx)

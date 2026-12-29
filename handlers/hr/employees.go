@@ -56,15 +56,36 @@ type performance struct {
 }
 
 // ShowEmployee is one person's HR profile: pay, contracts, punctuality and task delivery.
-// HR admins can open anyone's; employees can open their own.
+// Employees open their own and HR admins anyone's. Finance sees only the pay of others,
+// and a supervisor sees everything but pay and contracts for the staff below them.
 func ShowEmployee(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
 		member, err := model.FromRoute[models.OrganizationMember](r, "member")
 		if err != nil {
 			return web.Fail(err)
 		}
-		if !a.organization.HREnabled || member.OrganizationID != a.organization.ID || (!a.admin && member.ID != a.member.ID) {
+		if !a.organization.HREnabled || member.OrganizationID != a.organization.ID {
 			return web.Abort(404)
+		}
+		full := a.admin || member.ID == a.member.ID
+		supervises := false
+		if !full {
+			if supervises, err = reportsTo(r, member, a.member.ID); err != nil {
+				return web.Fail(err)
+			}
+		}
+		if !full && !supervises && !a.finance {
+			return web.Abort(404)
+		}
+		sections := []string{}
+		if full || supervises {
+			sections = append(sections, "overview", "attendance")
+		}
+		if full || a.finance {
+			sections = append(sections, "salary")
+		}
+		if full {
+			sections = append(sections, "contracts")
 		}
 		user, err := model.Find[models.User](r, member.UserID)
 		if err != nil {
@@ -76,40 +97,70 @@ func ShowEmployee(r *web.Request) *web.Response {
 		}
 		inertia.EncryptHistory(r)
 		props := inertia.Props{
-			"organization": a.organization, "owner": a.owner, "admin": a.admin,
+			"organization": a.organization, "manager": a.manager, "admin": a.admin, "finance": a.finance,
+			"sections": sections, "salaries": []salarySummary{}, "documents": []models.HRDocument{},
+			"punctuality": punctuality{Recent: []shiftDay{}, Hours: []weekValue{}}, "performance": performance{Weekly: []weekValue{}},
+			"leave": []leaveDay{},
 			"employee": map[string]any{
 				"id": member.ID, "user_id": user.ID, "name": user.Name, "email": user.Email, "role": member.Role,
 				"job_title": member.JobTitle, "active": member.Active, "joined_at": member.CreatedAt,
-				"owner": user.ID == a.organization.OwnerID,
+				"owner": user.ID == a.organization.OwnerID, "supervisor_id": member.SupervisorID,
 			},
 			"payrollRules": models.PayrollRulesFor(jurisdiction),
 		}
-		salaries, err := salarySummaries(r, a)
-		if err != nil {
+		if props["colleagues"], err = hierarchyPeople(r, a.organization); err != nil {
 			return web.Fail(err)
 		}
-		own := salaries[:0]
-		for _, salary := range salaries {
-			if salary.MemberID == member.ID {
-				own = append(own, salary)
+		if full || a.finance {
+			salaries, err := salarySummaries(r, a)
+			if err != nil {
+				return web.Fail(err)
+			}
+			own := salaries[:0]
+			for _, salary := range salaries {
+				if salary.MemberID == member.ID {
+					own = append(own, salary)
+				}
+			}
+			props["salaries"] = own
+		}
+		if full {
+			documents := model.Query[models.HRDocument]().WhereEq("organization_id", a.organization.ID).WhereEq("member_id", member.ID)
+			if !a.admin {
+				documents = documents.WhereEq("published", true)
+			}
+			if props["documents"], err = documents.OrderByDesc("id").Get(r); err != nil {
+				return web.Fail(err)
 			}
 		}
-		props["salaries"] = own
-		documents := model.Query[models.HRDocument]().WhereEq("organization_id", a.organization.ID).WhereEq("member_id", member.ID)
-		if !a.admin {
-			documents = documents.WhereEq("published", true)
-		}
-		if props["documents"], err = documents.OrderByDesc("id").Get(r); err != nil {
-			return web.Fail(err)
-		}
-		if props["punctuality"], err = memberPunctuality(r, member); err != nil {
-			return web.Fail(err)
-		}
-		if props["performance"], err = memberPerformance(r, a.organization.ID, user.ID); err != nil {
-			return web.Fail(err)
+		if full || supervises {
+			if props["punctuality"], err = memberPunctuality(r, member); err != nil {
+				return web.Fail(err)
+			}
+			if props["performance"], err = memberPerformance(r, a.organization.ID, user.ID); err != nil {
+				return web.Fail(err)
+			}
+			if props["leave"], err = memberLeave(r, member.ID); err != nil {
+				return web.Fail(err)
+			}
 		}
 		return inertia.Render("Organizations/Employee", props)
 	})
+}
+
+type leaveDay struct {
+	ID       int64  `json:"id"`
+	Policy   string `json:"policy"`
+	StartsOn string `json:"starts_on"`
+	EndsOn   string `json:"ends_on"`
+	Days     int    `json:"days"`
+	Status   string `json:"status"`
+}
+
+func memberLeave(ctx context.Context, memberID int64) ([]leaveDay, error) {
+	return db.Table("hr_leave_requests as r").Join("hr_leave_policies as p", "p.id", "=", "r.policy_id").
+		WhereEq("r.member_id", memberID).OrderByDesc("r.starts_on").Limit(20).
+		Select("r.id", "p.name as policy", "r.starts_on", "r.ends_on", "r.days", "r.status").Get[leaveDay](ctx)
 }
 
 // memberPunctuality compares the first punch of each rostered day with the shift start.

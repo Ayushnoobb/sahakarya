@@ -1,5 +1,5 @@
 import { formatCalendarDate, useCalendar } from '@/lib/calendar';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { ArrowLeft, ChartBar, Check, Clock, FileText, Money, Sun, X } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { ColumnChart, ShareBar } from '@/components/pages/hr/Charts';
@@ -16,6 +16,8 @@ import {
     Field,
     FormDialog,
     headActions,
+    roleLabels,
+    RoleField,
     SectionHead,
     type Member,
 } from '@/components/pages/hr/HRForm';
@@ -48,8 +50,11 @@ const tabs = [
 
 type Props = {
     organization: { id: number; name: string };
-    owner: boolean;
+    manager: boolean;
     admin: boolean;
+    finance: boolean;
+    sections: string[];
+    leave: { id: number; policy: string; starts_on: string; ends_on: string; days: number; status: string }[];
     employee: {
         id: number;
         user_id: number;
@@ -60,7 +65,9 @@ type Props = {
         active: boolean;
         joined_at: string;
         owner: boolean;
+        supervisor_id: number | null;
     };
+    colleagues: { id: number; name: string; job_title: string; supervisor_id: number | null }[];
     salaries: Salary[];
     payrollRules: PayrollRules;
     documents: Document[];
@@ -91,9 +98,13 @@ const statusLabel = { on_time: 'On time', late: 'Late', absent: 'Absent', leave:
 
 export default function Employee({
     organization,
-    owner,
+    manager,
     admin,
+    finance,
+    sections,
+    leave,
     employee,
+    colleagues,
     salaries,
     payrollRules,
     documents,
@@ -106,6 +117,11 @@ export default function Employee({
     const here = `${base}/employees/${employee.id}`;
     const back = (section: string) => `?return_to=${encodeURIComponent(`${here}#${section}`)}`;
     const query = back('overview');
+    const supervisor = colleagues.find((person) => person.id === employee.supervisor_id);
+    const reportsTo = (id: number): boolean => {
+        const person = colleagues.find((other) => other.id === id);
+        return !!person?.supervisor_id && (person.supervisor_id === employee.id || reportsTo(person.supervisor_id));
+    };
     const member: Member = {
         id: employee.id,
         name: employee.name,
@@ -115,12 +131,14 @@ export default function Employee({
     };
     const onTime = rate(punctuality.on_time, punctuality.scheduled);
     const delivered = rate(performance.due_on_time, performance.due);
-    const [tab, setTab] = useState<string>('overview');
+    const shown = tabs.filter((item) => sections.includes(item.id));
+    const [tab, setTab] = useState<string>(shown[0].id);
+    const auth = usePage<{ auth: { id: number } }>().props.auth;
     // The tab lives in the URL hash so saving from a dialog or reloading keeps it.
     useEffect(() => {
         const sync = () => {
             const wanted = window.location.hash.slice(1);
-            setTab(tabs.some((item) => item.id === wanted) ? wanted : 'overview');
+            setTab(shown.some((item) => item.id === wanted) ? wanted : shown[0].id);
         };
         sync();
         window.addEventListener('hashchange', sync);
@@ -150,15 +168,45 @@ export default function Employee({
                             {employee.job_title || 'No job title'} · {employee.email}
                         </p>
                         <p className="mt-1 mb-0 flex flex-wrap items-center gap-2 text-[12.5px] text-ink-3">
-                            <span className={badge()}>{employee.role === 'hr_admin' ? 'HR admin' : 'Employee'}</span>
+                            <span className={badge()}>{roleLabels[employee.role]}</span>
                             {employee.owner && <span className={badge()}>Owner</span>}
                             {!employee.active && <span className={badge('draft')}>Removed from HR</span>}
                             <span>
                                 In {organization.name} since {formatMonth(employee.joined_at)}
                             </span>
+                            <span>{supervisor ? `Reports to ${supervisor.name}` : 'No supervisor'}</span>
                         </p>
                     </div>
-                    {owner && (
+                    {admin && (
+                        <div className={headActions}>
+                            {employee.active && (
+                                <FormDialog
+                                    triggerClassName="min-w-auto"
+                                    trigger="Set supervisor"
+                                    title={`Supervisor · ${employee.name}`}
+                                    description="Who this person reports to in the organization hierarchy."
+                                    action={`${base}/members/${employee.id}/supervisor${query}`}
+                                    method="put"
+                                    label="Save"
+                                >
+                                    <Field label="Reports to">
+                                        <select name="supervisor_id" defaultValue={employee.supervisor_id ?? ''}>
+                                            <option value="">No supervisor</option>
+                                            {colleagues
+                                                .filter((person) => person.id !== employee.id && !reportsTo(person.id))
+                                                .map((person) => (
+                                                    <option key={person.id} value={person.id}>
+                                                        {person.name}
+                                                        {person.job_title ? ` · ${person.job_title}` : ''}
+                                                    </option>
+                                                ))}
+                                        </select>
+                                    </Field>
+                                </FormDialog>
+                            )}
+                        </div>
+                    )}
+                    {manager && (!employee.owner || employee.user_id === auth.id) && (
                         <div className={headActions}>
                             <FormDialog
                                 triggerClassName="min-w-auto"
@@ -177,12 +225,7 @@ export default function Employee({
                                         placeholder="Optional"
                                     />
                                 </Field>
-                                <Field label="HR role">
-                                    <select name="role" defaultValue={employee.role}>
-                                        <option value="employee">Employee</option>
-                                        <option value="hr_admin">HR admin</option>
-                                    </select>
-                                </Field>
+                                <RoleField value={employee.role} />
                             </FormDialog>
                             {employee.active && (
                                 <FormDialog
@@ -205,7 +248,7 @@ export default function Employee({
                     role="tablist"
                     aria-label="Profile sections"
                 >
-                    {tabs.map((item) => (
+                    {shown.map((item) => (
                         <button
                             key={item.id}
                             type="button"
@@ -406,6 +449,49 @@ export default function Employee({
                                 </div>
                             )}
                         </section>
+                        <section className={card}>
+                            <SectionHead title="Leave" hint="The latest leave requests and where they stand." />
+                            {leave.length === 0 ? (
+                                <p className={cardEmptyNote}>No leave requested yet.</p>
+                            ) : (
+                                <div className={tableWrap}>
+                                    <table className={cn(table, '[&_:is(td,th)]:whitespace-nowrap')}>
+                                        <thead>
+                                            <tr>
+                                                <th>Type</th>
+                                                <th>From</th>
+                                                <th>To</th>
+                                                <th>Days</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {leave.map((request) => (
+                                                <tr key={request.id}>
+                                                    <td>{request.policy}</td>
+                                                    <td>{formatDay(request.starts_on)}</td>
+                                                    <td>{formatDay(request.ends_on)}</td>
+                                                    <td>{request.days}</td>
+                                                    <td>
+                                                        <span
+                                                            className={badge(
+                                                                request.status === 'approved'
+                                                                    ? 'good'
+                                                                    : request.status === 'pending'
+                                                                      ? 'draft'
+                                                                      : undefined,
+                                                            )}
+                                                        >
+                                                            {request.status[0].toUpperCase() + request.status.slice(1)}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </section>
                     </>
                 )}
                 {tab === 'salary' && (
@@ -414,7 +500,7 @@ export default function Employee({
                         salaries={salaries}
                         members={[member]}
                         rules={payrollRules}
-                        admin={admin}
+                        admin={finance}
                         only={employee.id}
                         query={back('salary')}
                     />

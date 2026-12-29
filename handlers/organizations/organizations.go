@@ -45,7 +45,7 @@ func Index(r *web.Request) *web.Response {
 	}
 	for _, membership := range memberships {
 		membershipIDs = append(membershipIDs, membership.OrganizationID)
-		if membership.Role == models.OrganizationHRAdmin {
+		if membership.ManagesHR() {
 			branchAdminIDs = append(branchAdminIDs, membership.OrganizationID)
 		}
 	}

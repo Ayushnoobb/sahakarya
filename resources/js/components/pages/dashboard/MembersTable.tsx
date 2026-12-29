@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import { roleLabels } from '@/components/pages/hr/HRForm';
 import Avatar from '@/components/ui/Avatar';
 import { role as roleBadge, roleOwner, table, tableWrap } from '@/lib/ui';
 import { cn } from '@/lib/utils';
@@ -64,8 +65,10 @@ export default function MembersTable({
                                 {staffing && (
                                     <td className="whitespace-nowrap">
                                         {member.employee?.job_title || '—'}
-                                        {member.employee?.role === 'hr_admin' && (
-                                            <span className={cn(roleBadge, roleOwner, 'ml-2')}>HR admin</span>
+                                        {member.employee && member.employee.role !== 'employee' && (
+                                            <span className={cn(roleBadge, roleOwner, 'ml-2')}>
+                                                {roleLabels[member.employee.role]}
+                                            </span>
                                         )}
                                     </td>
                                 )}

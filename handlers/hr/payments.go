@@ -36,7 +36,7 @@ func (f *PaymentInput) Rules() validation.Rules {
 
 func StorePayment(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		input, err := r.Validate[PaymentInput]()

@@ -38,7 +38,7 @@ func (f *LoanInput) Rules() validation.Rules {
 
 func StoreLoan(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		input, err := r.Validate[LoanInput]()
@@ -100,7 +100,7 @@ func (f *LoanRepaymentInput) Rules() validation.Rules {
 
 func StoreLoanRepayment(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		loan, err := model.FromRoute[models.HRLoan](r, "loan")

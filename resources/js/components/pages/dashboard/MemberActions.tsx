@@ -2,7 +2,7 @@ import { Menu } from '@base-ui/react/menu';
 import { router } from '@inertiajs/react';
 import { DotsThreeVertical, IdentificationCard, PencilSimple, UserMinus, UserPlus } from '@phosphor-icons/react';
 import { useRef, useState } from 'react';
-import { Field, HRForm } from '@/components/pages/hr/HRForm';
+import { Field, HRForm, RoleField } from '@/components/pages/hr/HRForm';
 import FormModal from '@/components/ui/FormModal';
 import { deleteOption, hrDialogForm, iconButton, profileMenuItem, profilePopup, profilePositioner } from '@/lib/ui';
 import { cn } from '@/lib/utils';
@@ -83,12 +83,7 @@ export default function MemberActions({ member, staffing }: { member: Member; st
                                 placeholder="Optional"
                             />
                         </Field>
-                        <Field label="HR role">
-                            <select name="role" defaultValue={employee?.role ?? 'employee'}>
-                                <option value="employee">Employee</option>
-                                <option value="hr_admin">HR admin</option>
-                            </select>
-                        </Field>
+                        <RoleField value={employee?.role} />
                     </HRForm>
                 </FormModal>
             )}

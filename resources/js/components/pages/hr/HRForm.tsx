@@ -16,7 +16,28 @@ import {
 } from '@/lib/ui';
 import { cn } from '@/lib/utils';
 
-export type Member = { id: number; name: string; job_title: string; role: 'employee' | 'hr_admin'; active: boolean };
+export type Role = 'employee' | 'hr_admin' | 'admin' | 'finance';
+export const roleLabels: Record<Role, string> = {
+    employee: 'Employee',
+    hr_admin: 'HR admin',
+    admin: 'Admin',
+    finance: 'Finance',
+};
+export type Member = { id: number; name: string; job_title: string; role: Role; active: boolean };
+
+/** The role picker. Admin acts like the owner, HR admin runs HR, Finance runs pay. */
+export function RoleField({ value }: { value?: Role }) {
+    return (
+        <Field label="HR role">
+            <select name="role" defaultValue={value ?? 'employee'}>
+                <option value="employee">Employee: own records only</option>
+                <option value="hr_admin">HR admin: runs attendance, leave, schedule and pay</option>
+                <option value="finance">Finance: runs salaries, payroll, loans and claims</option>
+                <option value="admin">Admin: everything, plus people and roles</option>
+            </select>
+        </Field>
+    );
+}
 
 type FormProps = {
     action: string;

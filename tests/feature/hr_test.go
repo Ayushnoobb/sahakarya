@@ -250,3 +250,79 @@ func TestEmployeeProfileShowsPunctualityAndIsPrivate(t *testing.T) {
 	client.NewBrowser().ActingAs(&owner).Post(path+"/salaries?return_to="+url.QueryEscape(profile), salary).AssertRedirect(profile)
 	client.NewBrowser().ActingAs(&owner).Post(path+"/salaries?return_to="+url.QueryEscape("https://example.com/"), salary).AssertRedirect(path)
 }
+
+func TestSupervisorsShapeTheOrganizationHierarchy(t *testing.T) {
+	client := tests.New(t)
+	owner, path := createHRWorkspace(t, client)
+	lead, leadMember := inviteHREmployee(t, client, owner, path)
+	_, reportMember := inviteHREmployee(t, client, owner, path)
+	boss := findHRRecord[models.OrganizationMember](t, client, "user_id", owner.ID)
+	chart := path + "/hierarchy"
+	supervisor := func(member models.OrganizationMember) string {
+		return fmt.Sprintf("%s/members/%d/supervisor", path, member.ID)
+	}
+
+	admin := client.NewBrowser().ActingAs(&owner)
+	admin.Put(supervisor(leadMember), url.Values{"supervisor_id": {fmt.Sprint(boss.ID)}}).AssertRedirect(chart)
+	admin.Put(supervisor(reportMember), url.Values{"supervisor_id": {fmt.Sprint(leadMember.ID)}}).AssertRedirect(chart)
+	admin.Get(chart).AssertInertia("Organizations/Hierarchy").
+		AssertProp("people.0.supervisor_id", nil).
+		AssertProp("people.1.supervisor_id", boss.ID).
+		AssertProp("people.2.supervisor_id", leadMember.ID)
+
+	admin.Put(supervisor(leadMember), url.Values{"supervisor_id": {fmt.Sprint(leadMember.ID)}}).AssertInvalid("supervisor_id")
+	admin.Put(supervisor(boss), url.Values{"supervisor_id": {fmt.Sprint(reportMember.ID)}}).AssertInvalid("supervisor_id")
+
+	staff := client.NewBrowser().ActingAs(&lead)
+	staff.Get(chart).AssertInertia("Organizations/Hierarchy").AssertProp("admin", false)
+	staff.Put(supervisor(reportMember), url.Values{"supervisor_id": {""}}).AssertStatus(403)
+
+	admin.Put(supervisor(reportMember), url.Values{"supervisor_id": {""}}).AssertRedirect(chart)
+	client.AssertDatabaseHas("organization_members", db.Values{"id": reportMember.ID, "supervisor_id": nil})
+}
+
+func TestSupervisorsSeeTheirStaffWithoutPay(t *testing.T) {
+	client := tests.New(t)
+	owner, path := createHRWorkspace(t, client)
+	lead, leadMember := inviteHREmployee(t, client, owner, path)
+	_, reportMember := inviteHREmployee(t, client, owner, path)
+	peer, _ := inviteHREmployee(t, client, owner, path)
+	profile := fmt.Sprintf("%s/employees/%d", path, reportMember.ID)
+
+	client.NewBrowser().ActingAs(&lead).Get(profile).AssertStatus(404)
+	client.NewBrowser().ActingAs(&owner).Put(
+		fmt.Sprintf("%s/members/%d/supervisor", path, reportMember.ID), url.Values{"supervisor_id": {fmt.Sprint(leadMember.ID)}},
+	).AssertRedirect(path + "/hierarchy")
+
+	client.NewBrowser().ActingAs(&lead).Get(profile).AssertInertia("Organizations/Employee").
+		AssertProp("sections.0", "overview").AssertProp("sections.1", "attendance").AssertPropMissing("sections.2").
+		AssertPropMissing("salaries.0")
+	client.NewBrowser().ActingAs(&peer).Get(profile).AssertStatus(404)
+}
+
+func TestAdminAndFinanceRolesSplitWhatHRStaffCanDo(t *testing.T) {
+	client := tests.New(t)
+	owner, path := createHRWorkspace(t, client)
+	accountant, _ := inviteHREmployee(t, client, owner, path)
+	manager, _ := inviteHREmployee(t, client, owner, path)
+	_, staffMember := inviteHREmployee(t, client, owner, path)
+	boss := client.NewBrowser().ActingAs(&owner)
+	person := func(user models.User) string { return fmt.Sprintf("%s/people/%d", path, user.ID) }
+	boss.Put(person(accountant), url.Values{"role": {models.OrganizationFinance}}).AssertRedirect("/dashboard")
+	boss.Put(person(manager), url.Values{"role": {models.OrganizationAdmin}}).AssertRedirect("/dashboard")
+	shift := url.Values{"name": {"Day"}, "starts_at": {"09:00"}, "ends_at": {"17:00"}}
+
+	finance := client.NewBrowser().ActingAs(&accountant)
+	finance.Get(path).AssertProp("finance", true).AssertProp("admin", false).AssertProp("members.3.id", staffMember.ID)
+	finance.Get(path + "/loans").AssertProp("admin", true)
+	finance.Get(fmt.Sprintf("%s/employees/%d", path, staffMember.ID)).
+		AssertProp("sections.0", "salary").AssertPropMissing("sections.1")
+	finance.Post(path+"/shifts", shift).AssertStatus(403)
+	finance.Put(person(manager), url.Values{"role": {models.OrganizationEmployee}}).AssertStatus(403)
+
+	admin := client.NewBrowser().ActingAs(&manager)
+	admin.Post(path+"/shifts", shift).AssertRedirect(path)
+	admin.Put(person(accountant), url.Values{"role": {models.OrganizationHRAdmin}}).AssertRedirect("/dashboard")
+	admin.Put(person(owner), url.Values{"role": {models.OrganizationEmployee}}).AssertStatus(403)
+	admin.Patch(path+"/settings", url.Values{"enabled": {"off"}}).AssertStatus(403)
+}

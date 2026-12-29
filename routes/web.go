@@ -176,6 +176,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Delete("/organizations/{organization}/hr/members/{member}", hr.DeactivateMember)
 		route.Put("/organizations/{organization}/hr/people/{user}", hr.UpdatePerson)
 		route.Get("/organizations/{organization}/hr/employees/{member}", hr.ShowEmployee)
+		route.Get("/organizations/{organization}/hr/hierarchy", hr.ShowHierarchy)
+		route.Put("/organizations/{organization}/hr/members/{member}/supervisor", hr.UpdateSupervisor)
 		route.Get("/organization-invitations/{token}", hr.ShowInvitation).Name("organization-invitations.show")
 		route.Post("/organization-invitations/{token}", hr.AcceptInvitation)
 		route.Get("/organizations/{organization}/hr/loans", hr.ShowLoans)

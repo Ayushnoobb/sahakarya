@@ -36,7 +36,7 @@ func showFinance(r *web.Request, section string) *web.Response {
 			return web.Fail(err)
 		}
 		props := inertia.Props{
-			"organization": a.organization, "admin": a.admin, "memberId": a.member.ID,
+			"organization": a.organization, "admin": a.finance, "memberId": a.member.ID,
 			"members": members, "section": section, "jurisdiction": jurisdiction,
 		}
 		if section == "loans" {
@@ -47,7 +47,7 @@ func showFinance(r *web.Request, section string) *web.Response {
 			props["loans"] = loans
 		} else {
 			claims := model.Query[models.HRReimbursement]().WhereEq("organization_id", a.organization.ID)
-			if !a.admin {
+			if !a.finance {
 				claims = claims.WhereEq("member_id", a.member.ID)
 			}
 			entries, err := claims.OrderByDesc("id").Get(r)
@@ -62,7 +62,7 @@ func showFinance(r *web.Request, section string) *web.Response {
 
 func financeMembers(r *web.Request, a access) ([]map[string]any, error) {
 	query := model.Query[models.OrganizationMember]().WhereEq("organization_id", a.organization.ID)
-	if !a.admin {
+	if !a.finance {
 		query = query.WhereEq("id", a.member.ID)
 	}
 	members, err := query.With("user").OrderBy("id").Get(r)
@@ -74,7 +74,7 @@ func financeMembers(r *web.Request, a access) ([]map[string]any, error) {
 
 func financeLoans(r *web.Request, a access) ([]loanSummary, error) {
 	query := model.Query[models.HRLoan]().WhereEq("organization_id", a.organization.ID)
-	if !a.admin {
+	if !a.finance {
 		query = query.WhereEq("member_id", a.member.ID)
 	}
 	loans, err := query.OrderByDesc("id").Get(r)

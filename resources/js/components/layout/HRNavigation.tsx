@@ -10,6 +10,7 @@ import {
     IdentificationBadge,
     Money,
     Sun,
+    TreeStructure,
 } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { navItem, navItemActive, navItemIdle } from '@/lib/ui';
@@ -27,6 +28,7 @@ const sections = [
     { id: 'loans', label: 'Loans', icon: Bank },
     { id: 'reimbursements', label: 'Reimbursements', icon: Receipt },
     { id: 'documents', label: 'Documents', icon: Files },
+    { id: 'hierarchy', label: 'Hierarchy', icon: TreeStructure },
 ];
 
 export default function HRNavigation({ desk }: { desk: Desk }) {
@@ -85,8 +87,9 @@ export default function HRNavigation({ desk }: { desk: Desk }) {
                 )}
                 {desk.enabled &&
                     sections.map((section) => {
-                        const separatePage = ['schedule', 'loans', 'reimbursements'].includes(section.id);
-                        const active = (separatePage ? path === base + '/' + section.id : here) && current === section.id;
+                        const separatePage = ['schedule', 'loans', 'reimbursements', 'hierarchy'].includes(section.id);
+                        const active =
+                            (separatePage ? path === base + '/' + section.id : here) && current === section.id;
                         const content = (
                             <>
                                 <section.icon size={15} aria-hidden="true" />{' '}
@@ -104,7 +107,11 @@ export default function HRNavigation({ desk }: { desk: Desk }) {
                         };
                         return (
                             <li key={section.id}>
-                                {here && !separatePage ? <a {...props}>{content}</a> : <Link {...props}>{content}</Link>}
+                                {here && !separatePage ? (
+                                    <a {...props}>{content}</a>
+                                ) : (
+                                    <Link {...props}>{content}</Link>
+                                )}
                             </li>
                         );
                     })}

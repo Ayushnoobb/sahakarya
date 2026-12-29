@@ -133,7 +133,7 @@ func share(r *web.Request) (inertia.Props, error) {
 
 // hrDesk describes the signed-in user's organization for the sidebar, or nil when they have none.
 func hrDesk(ctx context.Context, userID int64) (map[string]any, error) {
-	admin := true
+	admin, finance := true, true
 	organization, err := model.Query[models.Organization]().WhereEq("owner_id", userID).OrderBy("id").First(ctx)
 	if db.IsNotFound(err) {
 		var membership models.OrganizationMember
@@ -144,13 +144,13 @@ func hrDesk(ctx context.Context, userID int64) (map[string]any, error) {
 		if err != nil {
 			return nil, err
 		}
-		admin = membership.Role == models.OrganizationHRAdmin
+		admin, finance = membership.ManagesHR(), membership.ManagesPay()
 		organization, err = model.Find[models.Organization](ctx, membership.OrganizationID)
 	}
 	if err != nil {
 		return nil, err
 	}
 	return map[string]any{
-		"organization_id": organization.ID, "name": organization.Name, "enabled": organization.HREnabled, "admin": admin,
+		"organization_id": organization.ID, "name": organization.Name, "enabled": organization.HREnabled, "admin": admin, "finance": finance,
 	}, nil
 }

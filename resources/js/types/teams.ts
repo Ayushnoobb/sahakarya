@@ -7,7 +7,14 @@ export type Organization = {
     hr_enabled: boolean;
     restrict_attendance_ip: boolean;
 };
-export type Team = { id: number; name: string; owner_id: number; organization_id?: number | null; payroll_jurisdiction?: string; calendar_mode?: string };
+export type Team = {
+    id: number;
+    name: string;
+    owner_id: number;
+    organization_id?: number | null;
+    payroll_jurisdiction?: string;
+    calendar_mode?: string;
+};
 export type TeamPageProps = {
     auth?: { id: number; name: string; email: string; digest_emails: boolean };
     organizationMode?: boolean;
@@ -15,7 +22,7 @@ export type TeamPageProps = {
     organizationCalendars?: Record<number, { mode: string; canEdit: boolean }>;
     editableTeamCalendars?: number[];
     currentTeamId?: number;
-    hrDesk?: { organization_id: number; name: string; enabled: boolean; admin: boolean } | null;
+    hrDesk?: { organization_id: number; name: string; enabled: boolean; admin: boolean; finance: boolean } | null;
     teams?: Team[];
     guestTeamIds?: number[];
     navigationProjects?: { id: number; team_id: number; name: string }[];

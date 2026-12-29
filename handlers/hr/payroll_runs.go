@@ -87,7 +87,7 @@ func (bonus runBonus) apply(draft *models.HRPayrollEntry) error {
 
 func StorePayrollRun(r *web.Request) *web.Response {
 	return authorized(r, func(r *web.Request, a access) *web.Response {
-		if !a.admin {
+		if !a.finance {
 			return web.Abort(403)
 		}
 		input, err := r.Validate[PayrollRunInput]()

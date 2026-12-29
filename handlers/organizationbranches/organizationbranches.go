@@ -37,7 +37,7 @@ func Store(r *web.Request) *web.Response {
 		permitted = org.OwnerID == userID
 		if !permitted {
 			permitted, err = model.Query[models.OrganizationMember]().WhereEq("organization_id", org.ID).
-				WhereEq("user_id", userID).WhereEq("active", true).WhereEq("role", models.OrganizationHRAdmin).Exists(ctx)
+				WhereEq("user_id", userID).WhereEq("active", true).WhereIn("role", []string{models.OrganizationHRAdmin, models.OrganizationAdmin}).Exists(ctx)
 			if err != nil || !permitted {
 				return err
 			}
