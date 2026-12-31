@@ -44,7 +44,7 @@ type OrganizationMember struct {
 	JobTitle       string    `json:"job_title"`
 	Active         bool      `json:"active"`
 	SupervisorID   *int64    `json:"supervisor_id"`
-	DefaultShiftID *int64    `json:"default_shift_id"`
+	DefaultShiftID *int64    `json:"default_shift_id" db:"default_shift_id"`
 	User           *User     `json:"-" model:"belongs_to"`
 	CreatedAt      time.Time `json:"-"`
 	UpdatedAt      time.Time `json:"-"`

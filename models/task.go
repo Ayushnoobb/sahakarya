@@ -8,7 +8,7 @@ import (
 type Task struct {
 	Position    int64       `json:"position" db:",default"`
 	AssigneeID  *int64      `json:"assignee_id"`
-	AssigneeIDs string      `json:"assignee_ids"`
+	AssigneeIDs string      `json:"assignee_ids" db:"assignee_ids"`
 	Assignee    *User       `json:"assignee,omitzero" model:"belongs_to"`
 	Priority    string      `json:"priority" db:",default"`
 	DueDate     *date.Date  `json:"due_date"`
