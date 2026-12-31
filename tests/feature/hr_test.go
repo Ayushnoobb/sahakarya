@@ -314,7 +314,7 @@ func TestAdminAndFinanceRolesSplitWhatHRStaffCanDo(t *testing.T) {
 
 	finance := client.NewBrowser().ActingAs(&accountant)
 	finance.Get(path).AssertProp("finance", true).AssertProp("admin", false).AssertProp("members.3.id", staffMember.ID)
-	finance.Get(path + "/loans").AssertProp("admin", true)
+	finance.Get(path+"/loans").AssertProp("admin", true)
 	finance.Get(fmt.Sprintf("%s/employees/%d", path, staffMember.ID)).
 		AssertProp("sections.0", "salary").AssertPropMissing("sections.1")
 	finance.Post(path+"/shifts", shift).AssertStatus(403)

@@ -178,6 +178,20 @@ export function Schedule({
                 )}
             </section>
             <section className={card}>
+                {admin && shifts.length > 0 && (
+                    <div className="mb-5 border-b border-line pb-5">
+                        <SectionHead title="Assign default shift" hint="Assign a reusable shift to an employee. Dated roster entries can still override it." />
+                        <HRForm action={base + '/shift-assignments'} label="Assign shift">
+                            <EmployeeField members={members} />
+                            <Field label="Shift">
+                                <select name="shift_id" required defaultValue="">
+                                    <option value="" disabled>Select a shift</option>
+                                    {shifts.map((shift) => <option key={shift.id} value={shift.id}>{shift.name} · {shift.starts_at}–{shift.ends_at}</option>)}
+                                </select>
+                            </Field>
+                        </HRForm>
+                    </div>
+                )}
                 <SectionHead title="Shift templates" hint="Reusable working hours you assign on the roster.">
                     {admin && (
                         <FormDialog

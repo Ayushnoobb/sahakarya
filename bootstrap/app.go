@@ -43,6 +43,7 @@ func Options() laravel.Options {
 			})
 			return nil
 		},
+		Head: pageHead(),
 		Routes: laravel.Routes{
 			Web:      routes.Web,
 			API:      routes.API,

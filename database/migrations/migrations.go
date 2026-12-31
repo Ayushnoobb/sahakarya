@@ -37,6 +37,8 @@ var All = []db.Migration{
 	{Name: "2026_12_29_000008_add_calendar_preferences", Run: addCalendarPreferences},
 	{Name: "2026_12_29_000009_add_task_tags", Run: addTaskTags},
 	{Name: "2026_12_29_000010_add_task_reported_by", Run: addTaskReportedBy},
+	{Name: "2026_12_31_000000_add_default_employee_shift", Run: addDefaultEmployeeShift},
+	{Name: "2026_12_31_000001_add_task_assignees", Run: addTaskAssignees},
 	{Name: "2026_12_29_000011_allow_chat_notifications", Run: allowChatNotifications},
 	{Name: "2026_12_29_000012_create_leads", Run: createLeads},
 	{Name: "2026_12_29_000013_nest_lead_steps_in_stages", Run: nestLeadStepsInStages},

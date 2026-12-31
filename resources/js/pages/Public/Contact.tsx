@@ -1,4 +1,4 @@
-import { Form, Head, Link, usePage } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import { ArrowRight } from '@phosphor-icons/react';
 import PublicLayout, { aside, asideLink, buttonLarge, entry, lead, pageTitle } from '@/layouts/PublicLayout';
 
@@ -17,7 +17,6 @@ export default function Contact({ topics }: { topics: string[] }) {
     const sent = !!usePage().flash.status;
     return (
         <PublicLayout>
-            <Head title="Contact · Sahakarya" />
             <section className="mx-auto grid max-w-[var(--pb-max)] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-[clamp(32px,6vw,96px)] px-[var(--pb-pad)] pt-[clamp(48px,7vw,96px)] max-[980px]:grid-cols-[1fr]">
                 <div>
                     <p className={entry}>Contact · answered by people</p>

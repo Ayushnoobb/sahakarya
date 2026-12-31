@@ -18,7 +18,7 @@ func createTask(r *web.Request, projectID int64, input NewTask) error {
 		if reportedBy == "" {
 			reportedBy = normalizeTags(models.CurrentUser(r).Name)
 		}
-		task := models.Task{ProjectID: projectID, CreatedBy: models.CurrentUser(r).ID, ReportedBy: reportedBy, Title: input.Title, Description: input.Description, Tags: normalizeTags(input.Tags), Status: input.Status, CategoryID: input.CategoryID, AssigneeID: input.AssigneeID, Priority: input.Priority, DueDate: input.DueDate}
+		task := models.Task{ProjectID: projectID, CreatedBy: models.CurrentUser(r).ID, ReportedBy: reportedBy, Title: input.Title, Description: input.Description, Tags: normalizeTags(input.Tags), AssigneeIDs: joinAssigneeIDs(input.AssigneeIDs), Status: input.Status, CategoryID: input.CategoryID, AssigneeID: input.AssigneeID, Priority: input.Priority, DueDate: input.DueDate}
 		if err := model.Create(ctx, &task); err != nil {
 			return err
 		}

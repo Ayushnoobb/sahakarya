@@ -6,12 +6,13 @@ import (
 )
 
 type Task struct {
-	Position   int64       `json:"position" db:",default"`
-	AssigneeID *int64      `json:"assignee_id"`
-	Assignee   *User       `json:"assignee,omitzero" model:"belongs_to"`
-	Priority   string      `json:"priority" db:",default"`
-	DueDate    *date.Date  `json:"due_date"`
-	Images     []TaskImage `json:"images" model:"has_many"`
+	Position    int64       `json:"position" db:",default"`
+	AssigneeID  *int64      `json:"assignee_id"`
+	AssigneeIDs string      `json:"assignee_ids"`
+	Assignee    *User       `json:"assignee,omitzero" model:"belongs_to"`
+	Priority    string      `json:"priority" db:",default"`
+	DueDate     *date.Date  `json:"due_date"`
+	Images      []TaskImage `json:"images" model:"has_many"`
 
 	CategoryID  *int64    `json:"category_id"`
 	ID          int64     `json:"id"`

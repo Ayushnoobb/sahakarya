@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/head"
 	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
@@ -51,8 +52,10 @@ import (
 	"app/handlers/projects"
 	"app/handlers/projecttasks"
 	"app/handlers/registrations"
+	"app/handlers/robots"
 	"app/handlers/search"
 	"app/handlers/sessions"
+	"app/handlers/sitemap"
 	"app/handlers/taskcategories"
 	"app/handlers/taskcomments"
 	"app/handlers/taskfiles"
@@ -69,11 +72,25 @@ import (
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", home.Show).Name("home")
-	route.Get("/features", features.Index).Name("features")
-	route.Get("/contact", contactmessages.Create).Name("contact")
-	route.Get("/legal/{document}", legal.Show).Name("legal.show").
-		Where("document", routing.In("privacy", "terms", "cookies"))
+	route.Get("/robots.txt", robots.Show)
+	route.Get("/sitemap.xml", sitemap.Show)
+	indexed := head.Head{Robots: "index, follow"}
+	route.WithHead(indexed).Group(func(route *routing.Router) {
+		route.Get("/", home.Show).Name("home").WithHead(head.Head{
+			Title: "Sahakarya · Tasks, chat and HR in one workspace", TitleTemplate: "%s",
+			Description: "Sahakarya is one workspace for project boards, team chat and an HR desk for attendance, leave and payroll. Plan work, talk and run people ops together.",
+		})
+		route.Get("/features", features.Index).Name("features").WithHead(head.Head{
+			Title:       "Features: task boards, team chat, HR and payroll",
+			Description: "Everything Sahakarya does: kanban boards and task lists, channels and direct messages, a shared calendar, attendance, shifts, leave, payroll, leads and expense tracking.",
+		})
+		route.Get("/contact", contactmessages.Create).Name("contact").WithHead(head.Head{
+			Title:       "Contact",
+			Description: "Ask a question, request a walkthrough or report a problem. Write to the Sahakarya team and we will reply by email.",
+		})
+		route.Get("/legal/{document}", legal.Show).Name("legal.show").
+			Where("document", routing.In("privacy", "terms", "cookies"))
+	})
 	route.Post("/contact", contactmessages.Store).Middleware(middleware.ThrottlePerMinute(5))
 	route.Get("/login", welcome.Show).Name("login").Middleware(auth.RedirectIfAuthenticated{})
 	route.Post("/login", sessions.Store).Middleware(auth.RedirectIfAuthenticated{}, middleware.ThrottlePerMinute(5))
@@ -208,6 +225,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Put("/organizations/{organization}/hr/documents/{document}", hr.UpdateContract).Middleware(middleware.ThrottlePerMinute(20))
 		route.Patch("/organizations/{organization}/hr/documents/{document}", hr.PublishDocument)
 		route.Post("/organizations/{organization}/hr/payroll", hr.StorePayroll)
+		route.Post("/organizations/{organization}/hr/shift-assignments", hr.AssignEmployeeShift)
 		route.Post("/organizations/{organization}/hr/payroll-runs", hr.StorePayrollRun)
 		route.Post("/organizations/{organization}/hr/payroll-regenerations", hr.RegeneratePayrollSelection)
 		route.Post("/organizations/{organization}/hr/payroll-publications", hr.PublishPayrollSelection)

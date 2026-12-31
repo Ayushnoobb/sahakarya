@@ -1,4 +1,4 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { ArrowRight, ArrowUpRight } from '@phosphor-icons/react';
 import { featureGroups } from '@/components/pages/public/featureGroups';
 import HeroStage from '@/components/pages/public/HeroStage';
@@ -57,7 +57,6 @@ export default function Home() {
     const start = signedIn ? '/dashboard' : '/login?mode=register';
     return (
         <PublicLayout>
-            <Head title="Sahakarya · Tasks, chat and HR in one workspace" />
             <section className="mx-auto grid max-w-[var(--pb-max)] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-[clamp(32px,5vw,72px)] px-[var(--pb-pad)] pt-[clamp(48px,7vw,96px)] pb-[clamp(56px,7vw,96px)] max-[980px]:grid-cols-[1fr]">
                 <div>
                     <p className={`${entry} animate-[sk-rise_0.9s_var(--ease-out)_both] motion-reduce:animate-none`}>
@@ -160,7 +159,14 @@ export default function Home() {
                             <figure
                                 className={`${shot} bg-[var(--paper-2)] ${index % 2 ? 'group-hover:[transform:translateY(-6px)_rotate(0.4deg)]' : 'group-hover:[transform:translateY(-6px)_rotate(-0.4deg)]'}`}
                             >
-                                <img className={shotImage} src={group.image} alt={group.alt} loading="lazy" />
+                                <img
+                                    className={shotImage}
+                                    src={group.image}
+                                    alt={group.alt}
+                                    width={group.width}
+                                    height={group.height}
+                                    loading="lazy"
+                                />
                             </figure>
                         </article>
                     ))}
@@ -195,6 +201,8 @@ export default function Home() {
                                 className={shotImage}
                                 src="/site/hr.jpg"
                                 alt="The HR workspace showing a published roster and attendance"
+                                width={2320}
+                                height={1600}
                                 loading="lazy"
                             />
                         </figure>

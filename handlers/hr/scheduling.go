@@ -61,6 +61,42 @@ type NewRosterEntry struct {
 	WorkDate string `json:"work_date"`
 }
 
+type EmployeeShiftAssignment struct {
+	MemberID int64  `json:"member_id"`
+	ShiftID  *int64 `json:"shift_id"`
+}
+
+func (f *EmployeeShiftAssignment) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.MemberID, rule.Required, rule.Min(1)),
+	)
+}
+
+func AssignEmployeeShift(r *web.Request) *web.Response {
+	return authorized(r, func(r *web.Request, a access) *web.Response {
+		if !a.admin {
+			return web.Abort(403)
+		}
+		input, err := r.Validate[EmployeeShiftAssignment]()
+		if err != nil {
+			return web.Fail(err)
+		}
+		return write(r, a, func(ctx context.Context) error {
+			member, err := findMember(ctx, a.organization.ID, input.MemberID)
+			if err != nil {
+				return err
+			}
+			if input.ShiftID != nil {
+				if _, err := model.Query[models.HRShift]().WhereEq("organization_id", a.organization.ID).WhereEq("id", *input.ShiftID).First(ctx); err != nil {
+					return invalid("shift_id", "Choose a shift in this organization.")
+				}
+			}
+			member.DefaultShiftID = input.ShiftID
+			return model.Save(ctx, &member)
+		})
+	})
+}
+
 func (f *NewRosterEntry) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.MemberID, rule.Required, rule.Min(1)),

@@ -14,14 +14,16 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 	"log/slog"
+	"strconv"
 	"strings"
 )
 
 type NewTask struct {
-	AssigneeID *int64        `json:"assignee_id"`
-	Priority   string        `json:"priority"`
-	DueDate    *date.Date    `json:"due_date"`
-	Pictures   []*web.Upload `json:"pictures"`
+	AssigneeID  *int64        `json:"assignee_id"`
+	AssigneeIDs []int64       `json:"assignee_ids"`
+	Priority    string        `json:"priority"`
+	DueDate     *date.Date    `json:"due_date"`
+	Pictures    []*web.Upload `json:"pictures"`
 
 	CategoryID  *int64  `json:"category_id"`
 	Title       string  `json:"title"`
@@ -50,6 +52,7 @@ type TaskUpdate struct {
 	Title       validation.Sometimes[string]     `json:"title"`
 	Description validation.Sometimes[*string]    `json:"description"`
 	AssigneeID  validation.Sometimes[*int64]     `json:"assignee_id"`
+	AssigneeIDs validation.Sometimes[[]int64]    `json:"assignee_ids"`
 	Priority    validation.Sometimes[string]     `json:"priority"`
 	DueDate     validation.Sometimes[*date.Date] `json:"due_date"`
 	Status      validation.Sometimes[string]     `json:"status"`
@@ -124,6 +127,13 @@ func Store(r *web.Request) *web.Response {
 			return web.Invalid("assignee_id", "Choose a member of this team.")
 		}
 	}
+	if len(input.AssigneeIDs) > 0 {
+		count, err := model.Query[models.TeamMembership]().WhereEq("team_id", team.ID).WhereIn("user_id", input.AssigneeIDs).Count(r)
+		if err != nil || count != len(input.AssigneeIDs) {
+			return web.Invalid("assignee_ids", "Choose only members of this team.")
+		}
+		input.AssigneeID = &input.AssigneeIDs[0]
+	}
 	if input.Priority == "" {
 		input.Priority = "medium"
 	}
@@ -133,6 +143,14 @@ func Store(r *web.Request) *web.Response {
 	inertia.Flash(r, "status", "Task created.")
 	return web.RedirectRoute("projects.show", "team", team.ID, "project", project.ID)
 }
+
+func joinAssigneeIDs(ids []int64) string {
+	values := make([]string, len(ids))
+	for i, id := range ids {
+		values[i] = strconv.FormatInt(id, 10)
+	}
+	return strings.Join(values, ",")
+}
 func Update(r *web.Request) *web.Response {
 	teamID, projectID, task, err := memberTask(r)
 	if err != nil {
@@ -141,6 +159,15 @@ func Update(r *web.Request) *web.Response {
 	input := TaskUpdate{teamID: teamID}
 	if err := r.ValidateInto(&input); err != nil {
 		return web.Fail(err)
+	}
+	if ids, ok := input.AssigneeIDs.Get(); ok && len(ids) > 0 {
+		count, err := model.Query[models.TeamMembership]().WhereEq("team_id", teamID).WhereIn("user_id", ids).Count(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if count != len(ids) {
+			return web.Invalid("assignee_ids", "Choose only members of this team.")
+		}
 	}
 	if err := db.Transaction(r, func(ctx context.Context) error {
 		locked, err := model.Query[models.Task]().WhereEq("id", task.ID).LockForUpdate().First(ctx)
@@ -153,6 +180,12 @@ func Update(r *web.Request) *web.Response {
 		values := db.Values{
 			"title": input.Title, "description": input.Description, "assignee_id": input.AssigneeID,
 			"priority": input.Priority, "due_date": input.DueDate, "status": input.Status,
+		}
+		if ids, ok := input.AssigneeIDs.Get(); ok {
+			if len(ids) > 0 {
+				values["assignee_id"] = ids[0]
+			}
+			values["assignee_ids"] = joinAssigneeIDs(ids)
 		}
 		if tags, ok := input.Tags.Get(); ok {
 			values["tags"] = normalizeTags(clearable(tags))

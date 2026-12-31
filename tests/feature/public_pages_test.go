@@ -40,3 +40,21 @@ func TestContactFormEmailsTheTeamAndIgnoresBots(t *testing.T) {
 	client.Post("/contact", form).AssertRedirect("/contact")
 	emails.AssertQueuedTimes[mails.ContactMessage](1)
 }
+
+func TestOnlyPublicPagesAreOfferedToSearchEngines(t *testing.T) {
+	client := tests.New(t)
+	client.Get("/").AssertOK().
+		AssertTitle("Sahakarya · Tasks, chat and HR in one workspace").
+		AssertMeta("robots", "index, follow").
+		AssertMeta("og:site_name", "Sahakarya").
+		AssertLink("canonical", "http://example.com/").
+		AssertSchema("WebSite").AssertSchema("Organization").AssertSchema("SoftwareApplication")
+	client.Get("/features?utm_source=news").AssertOK().
+		AssertTitle("Features: task boards, team chat, HR and payroll · Sahakarya").
+		AssertLink("canonical", "http://example.com/features")
+	client.Get("/legal/privacy").AssertTitle("Privacy policy · Sahakarya").AssertMeta("robots", "index, follow")
+	client.Get("/login").AssertOK().AssertMeta("robots", "noindex, nofollow")
+
+	client.Get("/sitemap.xml").AssertOK().AssertSeeHTML("<loc>http://example.com/features</loc>").AssertDontSee("/login")
+	client.Get("/robots.txt").AssertOK().AssertSee("Disallow: /teams/").AssertSee("Sitemap: http://example.com/sitemap.xml")
+}

@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ArrowRight } from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { featureGroups } from '@/components/pages/public/featureGroups';
@@ -63,7 +63,6 @@ export default function Features() {
 
     return (
         <PublicLayout>
-            <Head title="Features · Sahakarya" />
             <section className="mx-auto max-w-[var(--pb-max)] px-[var(--pb-pad)] pt-[clamp(48px,7vw,96px)] pb-[clamp(40px,5vw,64px)]">
                 <p className={entry}>
                     The complete list · {total} features in {featureGroups.length} parts
@@ -116,7 +115,14 @@ export default function Features() {
                                 </p>
                             </header>
                             <figure className={`${shot} mb-[30px] bg-[var(--paper-2)]`} data-reveal>
-                                <img className={shotImage} src={group.image} alt={group.alt} loading="lazy" />
+                                <img
+                                    className={shotImage}
+                                    src={group.image}
+                                    alt={group.alt}
+                                    width={group.width}
+                                    height={group.height}
+                                    loading="lazy"
+                                />
                             </figure>
                             <dl className={ledger}>
                                 {group.features.map((feature) => (

@@ -185,6 +185,51 @@ func ClockOut(r *web.Request) *web.Response {
 }
 
 func openAttendance(ctx context.Context, a access) (models.HRAttendanceEntry, error) {
-	return model.Query[models.HRAttendanceEntry]().WhereEq("organization_id", a.organization.ID).
+	entry, err := model.Query[models.HRAttendanceEntry]().WhereEq("organization_id", a.organization.ID).
 		WhereEq("member_id", a.member.ID).WhereNull("clocked_out_at").First(ctx)
+	if err != nil {
+		return entry, err
+	}
+	now := date.Now(ctx).UTC()
+	cutoff := entry.ClockedInAt.Add(24 * time.Hour)
+	roster, rosterErr := model.Query[models.HRRosterEntry]().WhereEq("organization_id", a.organization.ID).
+		WhereEq("member_id", a.member.ID).WhereEq("work_date", entry.ClockedInAt.UTC().Format(time.DateOnly)).First(ctx)
+	if rosterErr == nil {
+		shift, shiftErr := model.Find[models.HRShift](ctx, roster.ShiftID)
+		if shiftErr != nil {
+			return entry, shiftErr
+		}
+		_, shiftEnd, shiftErr := shiftWindow(roster.WorkDate, shift)
+		if shiftErr != nil {
+			return entry, shiftErr
+		}
+		cutoff = shiftEnd.UTC()
+	} else if db.IsNotFound(rosterErr) {
+		member, memberErr := model.Find[models.OrganizationMember](ctx, a.member.ID)
+		if memberErr != nil {
+			return entry, memberErr
+		}
+		if member.DefaultShiftID != nil {
+			shift, shiftErr := model.Find[models.HRShift](ctx, *member.DefaultShiftID)
+			if shiftErr != nil {
+				return entry, shiftErr
+			}
+			_, shiftEnd, shiftErr := shiftWindow(entry.ClockedInAt.UTC().Format(time.DateOnly), shift)
+			if shiftErr != nil {
+				return entry, shiftErr
+			}
+			cutoff = shiftEnd.UTC()
+		}
+	} else {
+		return entry, rosterErr
+	}
+	if !now.Before(cutoff) {
+		entry.ClockedOutAt = &cutoff
+		entry.Revision++
+		if err := model.Save(ctx, &entry); err != nil {
+			return entry, err
+		}
+		return entry, &db.NotFoundError{Table: "hr_attendance_entries"}
+	}
+	return entry, nil
 }

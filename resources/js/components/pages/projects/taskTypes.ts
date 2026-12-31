@@ -13,6 +13,7 @@ export type TaskStatus = (typeof taskStatuses)[number]['value'];
 export type Category = { id: number; name: string; color: string };
 export type Task = {
     assignee_id: number | null;
+    assignee_ids: string;
     assignee?: { id: number; name: string; avatar_url?: string | null };
     reported_by: string;
     priority: string;

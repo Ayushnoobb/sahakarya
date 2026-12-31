@@ -37,7 +37,7 @@ export default function TaskForm({
 }) {
     const { tags = [], reporters } = usePage<{ tags?: string[]; reporters?: string[] }>().props;
     const category = categories.find((item) => item.id === initialCategory);
-    const [assignee, setAssignee] = useState(task?.assignee_id == null ? '' : String(task.assignee_id));
+    const [selectedAssignees, setSelectedAssignees] = useState<string[]>(task?.assignee_ids?.split(',').filter(Boolean) ?? (task?.assignee_id == null ? [] : [String(task.assignee_id)]));
     const [priority, setPriority] = useState(task?.priority ?? 'medium');
     const [status, setStatus] = useState<string>(task?.status ?? 'todo');
     return (
@@ -123,17 +123,13 @@ export default function TaskForm({
                             {category?.name ?? 'Uncategorized'}
                         </p>
                         <div className="grid grid-cols-[1fr_1fr] gap-[14px] max-[480px]:grid-cols-[1fr]">
-                            <TaskFieldMenu
-                                label="Assignee"
-                                name="assignee_id"
-                                value={assignee}
-                                onChange={setAssignee}
-                                disabled={processing}
-                                options={[
-                                    { value: '', label: 'Unassigned' },
-                                    ...assignees.map((member) => ({ value: String(member.id), label: member.name })),
-                                ]}
-                            />
+                            <label className={field}>
+                                <span>Assignees</span>
+                                    <select name="assignee_ids[]" multiple value={selectedAssignees} onChange={(event) => setSelectedAssignees(Array.from(event.currentTarget.selectedOptions, (option) => option.value))} disabled={processing} className="min-h-[90px]">
+                                    {assignees.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
+                                </select>
+                                <small className="text-ink-3">Hold Ctrl/Cmd to select multiple members.</small>
+                            </label>
                             <TaskFieldMenu
                                 label="Priority"
                                 name="priority"

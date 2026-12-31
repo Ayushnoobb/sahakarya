@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { documents, updated } from '@/components/pages/public/legalDocuments';
 import PublicLayout, { asideLink, entry, heading, lead, pageTitle } from '@/layouts/PublicLayout';
 
@@ -19,7 +19,6 @@ export default function Legal({ document: slug }: { document: string }) {
     const page = documents[slug];
     return (
         <PublicLayout>
-            <Head title={`${page.title} · Sahakarya`} />
             <article className="mx-auto max-w-[var(--pb-max)] px-[var(--pb-pad)] pt-[clamp(48px,7vw,96px)]">
                 <header>
                     <p className={entry}>Legal · last updated {updated}</p>
