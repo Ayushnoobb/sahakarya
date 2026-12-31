@@ -18,6 +18,7 @@ import { useState } from 'react';
 import TaskFieldMenu from './TaskFieldMenu';
 import TaskPictureInput from './TaskPictureInput';
 import TaskTagsInput from './TaskTagsInput';
+import TaskAssigneesInput from './TaskAssigneesInput';
 import { taskStatuses, type Category, type ProjectTasksProps, type Task } from './taskTypes';
 
 export default function TaskForm({
@@ -123,13 +124,7 @@ export default function TaskForm({
                             {category?.name ?? 'Uncategorized'}
                         </p>
                         <div className="grid grid-cols-[1fr_1fr] gap-[14px] max-[480px]:grid-cols-[1fr]">
-                            <label className={field}>
-                                <span>Assignees</span>
-                                    <select name="assignee_ids[]" multiple value={selectedAssignees} onChange={(event) => setSelectedAssignees(Array.from(event.currentTarget.selectedOptions, (option) => option.value))} disabled={processing} className="min-h-[90px]">
-                                    {assignees.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}
-                                </select>
-                                <small className="text-ink-3">Hold Ctrl/Cmd to select multiple members.</small>
-                            </label>
+                            <TaskAssigneesInput members={assignees} defaultValue={selectedAssignees} disabled={processing} />
                             <TaskFieldMenu
                                 label="Priority"
                                 name="priority"
