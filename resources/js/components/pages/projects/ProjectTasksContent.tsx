@@ -40,11 +40,13 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
             `${task.title} ${task.description ?? ''}`.toLowerCase().includes(query.toLowerCase()) &&
             (!mine || task.assignee_id === auth?.id),
     );
-    const visible = matching.filter(
-        (task) =>
-            category === null ||
-            (category === 'uncategorized' ? task.category_id === null : task.category_id === category),
-    );
+    const visible = matching
+        .filter(
+            (task) =>
+                category === null ||
+                (category === 'uncategorized' ? task.category_id === null : task.category_id === category),
+        )
+        .sort((a, b) => Number(isUrgentOpen(b)) - Number(isUrgentOpen(a)));
     const filtered = !!query || category !== null || mine;
     const completed = order.tasks.filter((task) => task.status === 'completed').length;
     useEffect(() => {
@@ -259,4 +261,8 @@ export default function ProjectTasksContent({ team, project, tasks, categories, 
             )}
         </>
     );
+}
+
+function isUrgentOpen(task: ProjectTasksProps['tasks'][number]) {
+    return task.priority === 'urgent' && task.status !== 'completed';
 }

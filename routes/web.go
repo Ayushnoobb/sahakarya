@@ -103,6 +103,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/profile", profiles.Show).Name("profile.show")
 		route.Put("/profile/email-preferences", emailpreferences.Update)
 		route.Put("/profile", profiles.Update).Middleware(middleware.ThrottlePerMinute(20))
+		route.Put("/profile/password", profiles.UpdatePassword).Middleware(middleware.ThrottlePerMinute(5))
 		route.Get("/teams/{team}/overview", overview.Show).Name("overview.show")
 		route.Get("/my-tasks", mytasks.Index).Name("my-tasks.index")
 		route.Get("/teams/{team}/calendar", calendar.Show).Name("calendar.show")

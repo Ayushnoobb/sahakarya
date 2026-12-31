@@ -149,6 +149,38 @@ export default function ProfileContent({ teamId }: ProfileProps) {
                 </dl>
             </section>
 
+            <section className={panel} aria-labelledby="password-heading">
+                <header className={panelHeading}>
+                    <h2 id="password-heading">Change password</h2>
+                    <span className={caption}>Use a strong password</span>
+                </header>
+                <Form action="/profile/password" method="put" className="grid max-w-[520px] gap-3" options={{ preserveScroll: true }}>
+                    {({ errors, processing }) => (
+                        <>
+                            <label className={field}>
+                                <span>Current password</span>
+                                <input name="current_password" type="password" autoComplete="current-password" required />
+                            </label>
+                            {errors.current_password && <p className={errorText} role="alert">{errors.current_password}</p>}
+                            <label className={field}>
+                                <span>New password</span>
+                                <input name="password" type="password" autoComplete="new-password" required />
+                            </label>
+                            {errors.password && <p className={errorText} role="alert">{errors.password}</p>}
+                            <label className={field}>
+                                <span>Confirm new password</span>
+                                <input name="password_confirmation" type="password" autoComplete="new-password" required />
+                            </label>
+                            <div className={cn(projectFormActions, 'mt-1')}>
+                                <button type="submit" className={cn(button, buttonPrimary)} disabled={processing}>
+                                    {processing ? 'Updating…' : 'Update password'}
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </Form>
+            </section>
+
             <section className={panel} aria-labelledby="appearance-heading">
                 <header className={panelHeading}>
                     <h2 id="appearance-heading">Appearance</h2>
