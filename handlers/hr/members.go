@@ -152,6 +152,11 @@ func currentInvitation(r *web.Request) (models.OrganizationInvitation, error) {
 
 func saveMember(ctx context.Context, orgID, userID int64, role, title string) error {
 	member, err := model.Query[models.OrganizationMember]().WhereEq("organization_id", orgID).WhereEq("user_id", userID).First(ctx)
+	if db.IsNotFound(err) || (err == nil && !member.Active) {
+		if err := actions.CheckOrganizationSeat(ctx, orgID, userID); err != nil {
+			return err
+		}
+	}
 	if db.IsNotFound(err) {
 		return model.Create(ctx, &models.OrganizationMember{OrganizationID: orgID, UserID: userID, Role: role, JobTitle: title, Active: true})
 	}

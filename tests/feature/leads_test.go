@@ -179,3 +179,70 @@ func TestLeadDocumentsStayInsideTheTeam(t *testing.T) {
 	browser.Delete(path).AssertRedirect(fmt.Sprintf("/teams/%d/lead-stages/%d", team.ID, stages[0].ID))
 	client.AssertDatabaseCount("leads", 0)
 }
+
+func TestTeamsGiveTheirLeadsFieldsOfTheirOwn(t *testing.T) {
+	client := tests.New(t)
+	owner := client.Create(factories.User)
+	outsider := client.Create(factories.User)
+	team := branchOf(t, client, owner, "Admissions")
+	other := branchOf(t, client, outsider, "Other")
+	stages, err := actions.LeadStages(client.Context(), team.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := fmt.Sprintf("/teams/%d", team.ID)
+	settings := base + "/lead-fields"
+	browser := client.ActingAs(&owner).From(settings)
+	field := func(name string) models.LeadField {
+		t.Helper()
+		found, err := model.Query[models.LeadField]().WhereEq("team_id", team.ID).WhereEq("name", name).First(client.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return found
+	}
+
+	client.ActingAs(&outsider).Get(settings).AssertStatus(404)
+	browser.Get(settings).AssertOK().AssertInertia("LeadFields/Index").AssertPropMissing("fields.0")
+	browser.PostJSON(settings, map[string]any{"name": "", "kind": "invented"}).AssertInvalid("name", "kind")
+	browser.PostJSON(settings, map[string]any{"name": "Intake", "kind": "select"}).AssertInvalid("options")
+	browser.PostJSON(settings, map[string]any{"name": "Passport number", "kind": "text", "required": true}).AssertRedirect(settings)
+	browser.PostJSON(settings, map[string]any{"name": "passport NUMBER", "kind": "text"}).AssertInvalid("name")
+	browser.PostJSON(settings, map[string]any{"name": "Preferred intake", "kind": "select", "options": []string{"Fall", " fall ", "Spring"}}).AssertRedirect(settings)
+	browser.PostJSON(settings, map[string]any{"name": "Preferred universities", "kind": "multi_select", "creatable": true}).AssertRedirect(settings)
+	browser.PostJSON(settings, map[string]any{"name": "Tuition budget", "kind": "number"}).AssertRedirect(settings)
+	passport, intake, universities, budget := field("Passport number"), field("Preferred intake"), field("Preferred universities"), field("Tuition budget")
+	browser.Get(settings).AssertProp("fields.1.options.1", "Spring").AssertPropMissing("fields.1.options.2").AssertProp("fields.2.creatable", true)
+
+	lead := func(values map[string]string) map[string]any {
+		return map[string]any{"name": "Maya Rai", "priority": "medium", "lead_step_id": stages[0].Steps[0].ID, "fields": values}
+	}
+	browser.PostJSON(base+"/leads", lead(nil)).AssertInvalid("fields." + passport.Key())
+	browser.PostJSON(base+"/leads", lead(map[string]string{passport.Key(): "PA123", intake.Key(): "Winter"})).AssertInvalid("fields." + intake.Key())
+	browser.PostJSON(base+"/leads", lead(map[string]string{passport.Key(): "PA123", budget.Key(): "plenty"})).AssertInvalid("fields." + budget.Key())
+	browser.PostJSON(base+"/leads", lead(map[string]string{
+		passport.Key(): " PA123 ", intake.Key(): "spring", universities.Key(): "Monash, Deakin", budget.Key(): "18000", "f999999": "stray", "f999998": "",
+	})).AssertRedirect(fmt.Sprintf("%s/lead-stages/%d", base, stages[0].ID))
+	saved, err := model.Query[models.Lead]().WhereEq("team_id", team.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := fmt.Sprintf("%s/leads/%d", base, saved.ID)
+	values := "lead.fields."
+	browser.Get(path).AssertOK().AssertProp(values+passport.Key(), "PA123").AssertProp(values+intake.Key(), "Spring").
+		AssertProp(values+universities.Key(), "Monash, Deakin").AssertPropMissing(values+"f999999").AssertProp("fields.0.name", "Passport number")
+	browser.Get(settings).AssertProp("fields.2.options.1", "Deakin")
+
+	browser.PutJSON(fmt.Sprintf("%s/%d", settings, universities.ID), map[string]any{"name": "Universities", "kind": "text", "options": []string{"Monash"}}).AssertRedirect(settings)
+	client.AssertDatabaseHas("lead_fields", db.Values{"id": universities.ID, "name": "Universities", "kind": "multi_select", "creatable": false})
+	browser.PutJSON(base+"/lead-field-order", map[string]any{"ids": []int64{budget.ID, universities.ID, intake.ID, passport.ID}}).AssertRedirect(settings)
+	browser.Get(settings).AssertProp("fields.0.name", "Tuition budget").AssertProp("fields.3.name", "Passport number")
+	browser.PutJSON(base+"/lead-field-order", map[string]any{"ids": []int64{budget.ID}}).AssertStatus(404)
+
+	client.ActingAs(&outsider).From(settings).Delete(fmt.Sprintf("/teams/%d/lead-fields/%d", other.ID, passport.ID)).AssertStatus(404)
+	browser.Delete(fmt.Sprintf("%s/%d", settings, passport.ID)).AssertRedirect(settings)
+	client.AssertDatabaseMissing("lead_fields", db.Values{"id": passport.ID})
+	browser.Get(path).AssertPropMissing(values+passport.Key()).AssertProp(values+budget.Key(), "18000")
+	browser.PutJSON(path, lead(map[string]string{budget.Key(): "20000"})).AssertRedirect(path)
+	browser.Get(path).AssertProp(values+budget.Key(), "20000").AssertPropMissing(values + intake.Key())
+}

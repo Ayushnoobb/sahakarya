@@ -35,11 +35,11 @@ import {
 } from '@phosphor-icons/react';
 import { Fragment, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import LeadForm from './LeadForm';
-import { money, priorityTone, stageOf, type LeadProps } from './leadTypes';
+import { fieldKey, money, priorityTone, stageOf, type LeadField, type LeadProps } from './leadTypes';
 
 const picture = /\.(png|jpe?g|webp|gif)$/i;
 
-export default function LeadDetail({ team, lead, stages, activities, members }: LeadProps) {
+export default function LeadDetail({ team, lead, stages, activities, members, fields }: LeadProps) {
     const { guestTeamIds } = usePage<TeamPageProps>().props;
     const readOnly = (guestTeamIds ?? []).includes(team.id);
     const calendar = useCalendar();
@@ -208,6 +208,34 @@ export default function LeadDetail({ team, lead, stages, activities, members }: 
 
             <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5 max-[1080px]:grid-cols-[minmax(0,1fr)]">
                 <div className="flex min-w-0 flex-col gap-5">
+                    {fields.length > 0 && (
+                        <section className={cn(panel, 'pb-5')}>
+                            <div className={panelHeading}>
+                                <h2>Information</h2>
+                            </div>
+                            <dl className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-6 gap-y-4 text-[13.5px] max-[620px]:grid-cols-[minmax(0,1fr)]">
+                                {fields.map((item) => (
+                                    <div
+                                        key={item.id}
+                                        className={cn(
+                                            'min-w-0',
+                                            (item.kind === 'long_text' || item.kind === 'multi_select') &&
+                                                'col-span-full',
+                                        )}
+                                    >
+                                        <dt className="mb-[3px] text-[12px] font-semibold text-ink-3">{item.name}</dt>
+                                        <dd className="font-[550] text-ink [overflow-wrap:anywhere]">
+                                            <FieldValue
+                                                field={item}
+                                                value={lead.fields?.[fieldKey(item)] ?? ''}
+                                                day={day}
+                                            />
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </section>
+                    )}
                     <section className={panel}>
                         <div className={panelHeading}>
                             <h2>Documents</h2>
@@ -430,7 +458,14 @@ export default function LeadDetail({ team, lead, stages, activities, members }: 
             </div>
 
             {action === 'edit' && (
-                <LeadForm base={base} stages={stages} members={members} lead={lead} onClose={() => setAction(null)} />
+                <LeadForm
+                    base={base}
+                    stages={stages}
+                    members={members}
+                    fields={fields}
+                    lead={lead}
+                    onClose={() => setAction(null)}
+                />
             )}
             {action === 'delete' && (
                 <FormModal
@@ -460,6 +495,47 @@ export default function LeadDetail({ team, lead, stages, activities, members }: 
             )}
         </>
     );
+}
+
+function FieldValue({ field, value, day }: { field: LeadField; value: string; day: (value: string) => string }) {
+    const link = 'text-brand-ink hover:underline';
+    if (field.kind === 'checkbox') return value === 'true' ? 'Yes' : 'No';
+    if (!value) return <span className="font-normal text-ink-4">—</span>;
+    if (field.kind === 'date') return day(value);
+    if (field.kind === 'number') return Number.isFinite(Number(value)) ? money(Number(value)) : value;
+    if (field.kind === 'long_text') return <span className="font-normal whitespace-pre-wrap text-ink-2">{value}</span>;
+    if (field.kind === 'email')
+        return (
+            <a className={link} href={`mailto:${value}`}>
+                {value}
+            </a>
+        );
+    if (field.kind === 'phone')
+        return (
+            <a className={link} href={`tel:${value}`}>
+                {value}
+            </a>
+        );
+    if (field.kind === 'link')
+        return (
+            <a className={link} href={value} target="_blank" rel="noreferrer noopener">
+                {value}
+            </a>
+        );
+    if (field.kind === 'multi_select')
+        return (
+            <span className="flex flex-wrap gap-[6px]">
+                {value.split(', ').map((choice) => (
+                    <span
+                        key={choice}
+                        className="rounded-full bg-tint px-[10px] py-[3px] text-[12.5px] font-[550] text-brand-ink"
+                    >
+                        {choice}
+                    </span>
+                ))}
+            </span>
+        );
+    return value;
 }
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {

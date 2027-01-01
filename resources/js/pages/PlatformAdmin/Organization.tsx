@@ -1,7 +1,16 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { Field, FormDialog, rowTrigger } from '@/components/pages/hr/HRForm';
-import TeamLayout from '@/layouts/TeamLayout';
-import { pageHeading, panel } from '@/lib/ui';
+import {
+    AccountControls,
+    AdminShell,
+    Facts,
+    StatusBadge,
+    UsageFacts,
+    day,
+    type Plan,
+    type Usage,
+} from '@/components/pages/platformadmin/admin';
+import { panel } from '@/lib/ui';
 import { cn } from '@/lib/utils';
 import type { Organization as OrganizationData, Team } from '@/types/teams';
 
@@ -33,22 +42,66 @@ function JurisdictionSettings({ organization, branch }: { organization: Organiza
     );
 }
 
+type AdminOrganization = OrganizationData & {
+    plan_id: number | null;
+    plan_expires_at: string | null;
+    suspended_at: string | null;
+    created_at: string;
+};
+
 export default function PlatformOrganization({
     organization,
     branches,
+    owner,
+    plans,
+    plan,
+    usage,
+    planNote,
+    suspendedReason,
 }: {
-    organization: OrganizationData;
+    organization: AdminOrganization;
     branches: Team[];
+    owner: { id: number; name: string; email: string };
+    plans: Plan[];
+    plan: Plan | null;
+    usage: Usage;
+    planNote: string;
+    suspendedReason: string;
 }) {
     return (
-        <TeamLayout>
-            <Head title={`${organization.name} · Sahakarya admin`} />
-            <Link href="/platform-admin/organizations" className="text-sm font-semibold text-brand-ink hover:underline">
-                All organizations
-            </Link>
-            <header className={cn(pageHeading, 'mt-4')}>
-                <h1>{organization.name}</h1>
-            </header>
+        <AdminShell title={organization.name} back="/platform-admin/organizations">
+            <section className={cn(panel, 'mb-4 pb-5')}>
+                <Facts
+                    items={[
+                        [
+                            'Owner',
+                            <Link href={`/platform-admin/users/${owner.id}`} className="text-brand-ink hover:underline">
+                                {owner.name}
+                            </Link>,
+                        ],
+                        ['Owner email', owner.email],
+                        ['HR', organization.hr_enabled ? 'Turned on' : 'Turned off'],
+                        ['Created', <span suppressHydrationWarning>{day(organization.created_at)}</span>],
+                        ['Status', <StatusBadge suspended={!!organization.suspended_at} />],
+                    ]}
+                />
+            </section>
+            <section className={cn(panel, 'mb-4 pb-5')}>
+                <h2 className="mb-3">Usage</h2>
+                <UsageFacts usage={usage} people="People" workspaces="Branches" />
+            </section>
+            <AccountControls
+                base={`/platform-admin/organizations/${organization.id}`}
+                account={organization}
+                plans={plans}
+                plan={plan}
+                planNote={planNote}
+                suspended={organization.suspended_at}
+                suspendedReason={suspendedReason}
+                confirmWith={organization.name}
+                confirmLabel="The organization’s name"
+                deleteWarning="Removes the organization, every branch, and all of their projects, tasks, chat, leads, expenses, HR and payroll records and files. The people keep their accounts."
+            />
             <section className={cn(panel, 'mb-4 flex flex-wrap items-center justify-between gap-3')}>
                 <div>
                     <h2>Default payroll jurisdiction</h2>
@@ -82,6 +135,6 @@ export default function PlatformOrganization({
                     <p className="mt-2 text-sm text-ink-3">No branches.</p>
                 )}
             </section>
-        </TeamLayout>
+        </AdminShell>
     );
 }

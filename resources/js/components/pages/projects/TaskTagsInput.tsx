@@ -10,7 +10,7 @@ export const splitTags = (value?: string | null) =>
 
 const limit = 40;
 
-/** Pick several values from the suggestions, or type a new one. Submits as one comma-separated field. */
+/** Pick several values from the suggestions, or type a new one unless `fixed`. Submits as one comma-separated field. */
 export default function TaskTagsInput({
     label,
     hint,
@@ -19,6 +19,7 @@ export default function TaskTagsInput({
     suggestions,
     placeholder,
     disabled,
+    fixed,
 }: {
     label: string;
     hint?: string;
@@ -27,6 +28,7 @@ export default function TaskTagsInput({
     suggestions: string[];
     placeholder: string;
     disabled?: boolean;
+    fixed?: boolean;
 }) {
     const id = useId();
     const input = useRef<HTMLInputElement>(null);
@@ -38,14 +40,21 @@ export default function TaskTagsInput({
     const typed = query.replaceAll(',', ' ').trim().slice(0, limit);
     const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
     const matches = suggestions.filter((option) => option.toLowerCase().includes(typed.toLowerCase()));
-    const creatable = typed !== '' && !suggestions.some((option) => same(option, typed));
+    const creatable = !fixed && typed !== '' && !suggestions.some((option) => same(option, typed));
     const options = [
         ...matches.map((value) => ({ value, create: false })),
         ...(creatable ? [{ value: typed, create: true }] : []),
     ];
     const current = Math.min(active, Math.max(options.length - 1, 0));
 
-    function toggle(value: string) {
+    // What the typed text stands for: a suggestion it names, or itself where new values are welcome.
+    const meant = () => suggestions.find((option) => same(option, typed)) ?? (fixed ? undefined : typed);
+
+    function toggle(value?: string) {
+        if (value === undefined) {
+            setQuery('');
+            return;
+        }
         setValues((list) =>
             list.some((item) => same(item, value)) ? list.filter((item) => !same(item, value)) : [...list, value],
         );
@@ -62,7 +71,7 @@ export default function TaskTagsInput({
                 setActive((current + (event.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length);
         } else if (event.key === 'Enter' || event.key === ',') {
             if (event.key === ',' || (open && options.length > 0)) event.preventDefault();
-            if (event.key === ',' && typed) toggle(suggestions.find((option) => same(option, typed)) ?? typed);
+            if (event.key === ',' && typed) toggle(meant());
             else if (event.key === 'Enter' && open && options[current]) toggle(options[current].value);
         } else if (event.key === 'Backspace' && query === '') {
             setValues((list) => list.slice(0, -1));
@@ -130,7 +139,7 @@ export default function TaskTagsInput({
                     onFocus={() => setOpen(true)}
                     onBlur={() => {
                         setOpen(false);
-                        if (typed) toggle(suggestions.find((option) => same(option, typed)) ?? typed);
+                        if (typed) toggle(meant());
                     }}
                     onKeyDown={onKeyDown}
                 />

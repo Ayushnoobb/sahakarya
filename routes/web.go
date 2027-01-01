@@ -27,6 +27,8 @@ import (
 	"app/handlers/hr"
 	"app/handlers/invitationacceptances"
 	"app/handlers/leaddocuments"
+	"app/handlers/leadfieldorder"
+	"app/handlers/leadfields"
 	"app/handlers/leadmoves"
 	"app/handlers/leadnotes"
 	"app/handlers/leads"
@@ -68,6 +70,7 @@ import (
 	"app/handlers/transactions"
 	"app/handlers/transactionstatus"
 	"app/handlers/welcome"
+	"app/internal/planaccess"
 	"app/internal/teamaccess"
 )
 
@@ -94,7 +97,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/contact", contactmessages.Store).Middleware(middleware.ThrottlePerMinute(5))
 	route.Get("/login", welcome.Show).Name("login").Middleware(auth.RedirectIfAuthenticated{})
 	route.Post("/login", sessions.Store).Middleware(auth.RedirectIfAuthenticated{}, middleware.ThrottlePerMinute(5))
-	route.Get("/dashboard", dashboard.Show).Name("dashboard").Middleware(auth.Authenticate{})
+	route.Get("/dashboard", dashboard.Show).Name("dashboard").Middleware(auth.Authenticate{}, planaccess.Guard{})
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/forgot-password", passwordresetlinks.Create).Name("password.request")
@@ -106,7 +109,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/register", registrations.Store).Middleware(auth.RedirectIfAuthenticated{}, middleware.ThrottlePerMinute(5))
 	route.Get("/invitations/{token}", teaminvitations.Show).Name("invitations.show").Middleware(middleware.ThrottlePerMinute(30))
 	route.Get("/join/{code}", teamjoins.Show).Name("team-joins.show").Middleware(middleware.ThrottlePerMinute(30))
-	route.Middleware(auth.Authenticate{}).Group(func(route *routing.Router) {
+	route.Middleware(auth.Authenticate{}, planaccess.Guard{}).Group(func(route *routing.Router) {
 		route.Post("/logout", sessions.Destroy)
 		route.Get("/notifications", notifications.Index)
 		route.Put("/notifications/{notification}", notifications.Update)
@@ -140,6 +143,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 			route.Get("/teams/{team}/leads/{lead}", leads.Show).Name("leads.show")
 			route.Get("/teams/{team}/lead-stages/{stage}", leadstages.Show).Name("lead-stages.show")
 			route.Get("/teams/{team}/leads/{lead}/documents/{document}", leaddocuments.Show)
+			route.Get("/teams/{team}/lead-fields", leadfields.Index).Name("lead-fields.index")
 		})
 		route.Middleware(teamaccess.Contributor{}).Group(func(route *routing.Router) {
 			route.Middleware(teamaccess.Branch{}).Group(func(route *routing.Router) {
@@ -154,6 +158,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 				route.Post("/teams/{team}/leads/{lead}/documents", leaddocuments.Store).Middleware(middleware.ThrottlePerMinute(30))
 				route.Delete("/teams/{team}/leads/{lead}/documents/{document}", leaddocuments.Destroy)
 				route.Post("/teams/{team}/leads/{lead}/notes", leadnotes.Store).Middleware(middleware.ThrottlePerMinute(60))
+				route.Post("/teams/{team}/lead-fields", leadfields.Store)
+				route.Put("/teams/{team}/lead-fields/{field}", leadfields.Update)
+				route.Delete("/teams/{team}/lead-fields/{field}", leadfields.Destroy)
+				route.Put("/teams/{team}/lead-field-order", leadfieldorder.Update)
 				route.Post("/teams/{team}/lead-stages", leadstages.Store)
 				route.Put("/teams/{team}/lead-stages/{stage}", leadstages.Update)
 				route.Delete("/teams/{team}/lead-stages/{stage}", leadstages.Destroy)
@@ -186,10 +194,26 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/organizations/{organization}/hr", hr.Show)
 		route.Get("/organizations/{organization}/hr/schedule", hr.ShowSchedule)
 		route.Patch("/organizations/{organization}/hr/settings", hr.UpdateSettings)
+		route.Get("/platform-admin", platformadmin.Dashboard).Name("platform-admin.dashboard")
 		route.Get("/platform-admin/organizations", platformadmin.Organizations).Name("platform-admin.organizations")
 		route.Get("/platform-admin/organizations/{organization}", platformadmin.Organization).Name("platform-admin.organization")
 		route.Patch("/platform-admin/organizations/{organization}/payroll-jurisdiction", platformadmin.UpdatePayrollJurisdiction)
+		route.Put("/platform-admin/organizations/{organization}/plan", platformadmin.UpdateOrganizationPlan)
+		route.Put("/platform-admin/organizations/{organization}/suspension", platformadmin.SuspendOrganization)
+		route.Delete("/platform-admin/organizations/{organization}/suspension", platformadmin.ReactivateOrganization)
+		route.Delete("/platform-admin/organizations/{organization}", platformadmin.DestroyOrganization)
 		route.Get("/platform-admin/individuals", platformadmin.Individuals).Name("platform-admin.individuals")
+		route.Get("/platform-admin/users", platformadmin.Users).Name("platform-admin.users")
+		route.Get("/platform-admin/users/{user}", platformadmin.User).Name("platform-admin.user")
+		route.Put("/platform-admin/users/{user}/plan", platformadmin.UpdateUserPlan)
+		route.Put("/platform-admin/users/{user}/suspension", platformadmin.SuspendUser)
+		route.Delete("/platform-admin/users/{user}/suspension", platformadmin.ReactivateUser)
+		route.Delete("/platform-admin/users/{user}", platformadmin.DestroyUser)
+		route.Get("/platform-admin/plans", platformadmin.Plans).Name("platform-admin.plans")
+		route.Post("/platform-admin/plans", platformadmin.StorePlan)
+		route.Put("/platform-admin/plans/{plan}", platformadmin.UpdatePlan)
+		route.Delete("/platform-admin/plans/{plan}", platformadmin.DestroyPlan)
+		route.Get("/platform-admin/activity", platformadmin.Activity).Name("platform-admin.activity")
 		route.Post("/organizations/{organization}/hr/members", hr.StoreMember)
 		route.Delete("/organizations/{organization}/hr/members/{member}", hr.DeactivateMember)
 		route.Put("/organizations/{organization}/hr/people/{user}", hr.UpdatePerson)

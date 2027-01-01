@@ -41,7 +41,7 @@ export default function ProfileMenu({ user }: { user: User }) {
                             View profile
                         </Menu.LinkItem>
                         {platformAdmin && (
-                            <Menu.LinkItem render={<Link href="/platform-admin/organizations" />} className={profileMenuItem}>
+                            <Menu.LinkItem render={<Link href="/platform-admin" />} className={profileMenuItem}>
                                 <Shield size={18} />
                                 Sahakarya admin
                             </Menu.LinkItem>

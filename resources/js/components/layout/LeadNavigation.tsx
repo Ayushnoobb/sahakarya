@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { CaretDown, Handshake } from '@phosphor-icons/react';
+import { CaretDown, Handshake, SlidersHorizontal } from '@phosphor-icons/react';
 import { useState } from 'react';
 import { hueStyle } from '@/lib/people';
 import { navItem, navItemActive, navItemIdle } from '@/lib/ui';
@@ -71,6 +71,16 @@ export default function LeadNavigation({ team }: { team: Team }) {
                         </Link>
                     </li>
                 ))}
+                <li>
+                    <Link
+                        href={`/teams/${team.id}/lead-fields`}
+                        className={cn(navItem, item, path.endsWith('/lead-fields') ? navItemActive : navItemIdle)}
+                        aria-current={path.endsWith('/lead-fields') ? 'page' : undefined}
+                    >
+                        <SlidersHorizontal size={14} className="shrink-0" aria-hidden="true" />
+                        <span className="overflow-hidden text-ellipsis whitespace-nowrap">Fields</span>
+                    </Link>
+                </li>
             </ul>
         </div>
     );

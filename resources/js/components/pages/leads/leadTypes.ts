@@ -10,6 +10,42 @@ export type LeadDocument = {
     created_at: string;
     user?: { id: number; name: string };
 };
+export type LeadFieldKind =
+    | 'text'
+    | 'long_text'
+    | 'number'
+    | 'date'
+    | 'email'
+    | 'phone'
+    | 'link'
+    | 'select'
+    | 'multi_select'
+    | 'checkbox';
+// A property the workspace gave its own leads. A lead keeps its value under `f<id>`.
+export type LeadField = {
+    id: number;
+    name: string;
+    kind: LeadFieldKind;
+    options: string[] | null;
+    creatable: boolean;
+    required: boolean;
+    position: number;
+};
+export const fieldKinds: { value: LeadFieldKind; label: string; hint: string }[] = [
+    { value: 'text', label: 'Short text', hint: 'A name, a passport number, an address line.' },
+    { value: 'long_text', label: 'Long text', hint: 'Several lines, such as an address or remarks.' },
+    { value: 'number', label: 'Number', hint: 'A budget, a score, a headcount.' },
+    { value: 'date', label: 'Date', hint: 'A deadline, a date of birth, an expiry.' },
+    { value: 'email', label: 'Email', hint: 'An extra email address.' },
+    { value: 'phone', label: 'Phone', hint: 'An extra phone number.' },
+    { value: 'link', label: 'Link', hint: 'A website or a shared folder.' },
+    { value: 'select', label: 'Choice (pick one)', hint: 'One option from a list.' },
+    { value: 'multi_select', label: 'Choice (pick several)', hint: 'Any number of options from a list.' },
+    { value: 'checkbox', label: 'Yes / no', hint: 'A tick box.' },
+];
+export const fieldKey = (field: { id: number }) => `f${field.id}`;
+export const hasChoices = (kind: LeadFieldKind) => kind === 'select' || kind === 'multi_select';
+
 export type Lead = {
     id: number;
     lead_step_id: number;
@@ -24,6 +60,7 @@ export type Lead = {
     expected_close: string | null;
     next_follow_up: string | null;
     notes: string;
+    fields: Record<string, string> | null;
     created_at: string;
     updated_at: string;
     owner?: { id: number; name: string };
@@ -45,8 +82,17 @@ export type LeadStageProps = {
     leads: Lead[];
     summary: Record<string, { count: number; value: number }> | null;
     members: Member[];
+    fields: LeadField[];
 };
-export type LeadProps = { team: Team; lead: Lead; stages: LeadStage[]; activities: LeadActivity[]; members: Member[] };
+export type LeadProps = {
+    team: Team;
+    lead: Lead;
+    stages: LeadStage[];
+    activities: LeadActivity[];
+    members: Member[];
+    fields: LeadField[];
+};
+export type LeadFieldsProps = { team: Team; fields: LeadField[] };
 
 export const stageColors = ['#64748B', '#6366F1', '#A855F7', '#06B6D4', '#22C55E', '#F59E0B', '#EC4899', '#EF4444'];
 export const leadSources = ['Website', 'Referral', 'Cold call', 'Email campaign', 'Social media', 'Event', 'Partner'];

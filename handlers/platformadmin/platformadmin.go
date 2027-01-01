@@ -3,11 +3,9 @@ package platformadmin
 import (
 	"context"
 
-	"app/internal/identity"
 	"app/models"
 	"app/services"
 	"go.laravel.com/db"
-	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
@@ -17,47 +15,6 @@ import (
 func allowed(r *web.Request) bool {
 	user := models.CurrentUser(r)
 	return user != nil && services.From(r).IsSuperAdmin(user.ID)
-}
-
-func Organizations(r *web.Request) *web.Response {
-	if !allowed(r) {
-		return web.Abort(403)
-	}
-	inertia.EncryptHistory(r)
-	organizations, err := model.Query[models.Organization]().OrderBy("name").OrderBy("id").Paginate(r, r.Page(25))
-	if err != nil {
-		return web.Fail(err)
-	}
-	return inertia.Render("PlatformAdmin/Index", inertia.Props{"organizations": organizations}).WithHeader("Cache-Control", "private, no-store")
-}
-
-func Individuals(r *web.Request) *web.Response {
-	if !allowed(r) {
-		return web.Abort(403)
-	}
-	inertia.EncryptHistory(r)
-	users, err := model.Query[models.User]().WhereEq("workspace_mode", identity.IndividualWorkspace).
-		OrderBy("name").OrderBy("id").Paginate(r, r.Page(25))
-	if err != nil {
-		return web.Fail(err)
-	}
-	return inertia.Render("PlatformAdmin/Index", inertia.Props{"individuals": users}).WithHeader("Cache-Control", "private, no-store")
-}
-
-func Organization(r *web.Request) *web.Response {
-	if !allowed(r) {
-		return web.Abort(403)
-	}
-	inertia.EncryptHistory(r)
-	org, err := model.FromRoute[models.Organization](r, "organization")
-	if err != nil {
-		return web.Fail(err)
-	}
-	branches, err := model.Query[models.Team]().WhereEq("organization_id", org.ID).OrderBy("name").OrderBy("id").Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	return inertia.Render("PlatformAdmin/Organization", inertia.Props{"organization": org, "branches": branches}).WithHeader("Cache-Control", "private, no-store")
 }
 
 type jurisdictionInput struct {

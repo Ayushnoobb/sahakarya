@@ -52,6 +52,9 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if err := actions.CheckProjectLimit(r, *team); err != nil {
+		return web.Fail(err)
+	}
 	project := models.Project{TeamID: team.ID, CreatedBy: models.CurrentUser(r).ID, Name: input.Name, Description: input.Description}
 	if err := model.Create(r, &project); err != nil {
 		return web.Fail(err)

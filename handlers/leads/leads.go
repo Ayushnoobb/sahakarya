@@ -18,18 +18,19 @@ import (
 )
 
 type LeadInput struct {
-	StepID        int64      `json:"lead_step_id"`
-	OwnerID       *int64     `json:"owner_id"`
-	Name          string     `json:"name"`
-	Company       string     `json:"company"`
-	Email         string     `json:"email"`
-	Phone         string     `json:"phone"`
-	Source        string     `json:"source"`
-	Value         int64      `json:"value"`
-	Priority      string     `json:"priority"`
-	ExpectedClose *date.Date `json:"expected_close"`
-	NextFollowUp  *date.Date `json:"next_follow_up"`
-	Notes         string     `json:"notes"`
+	StepID        int64              `json:"lead_step_id"`
+	OwnerID       *int64             `json:"owner_id"`
+	Name          string             `json:"name"`
+	Company       string             `json:"company"`
+	Email         string             `json:"email"`
+	Phone         string             `json:"phone"`
+	Source        string             `json:"source"`
+	Value         int64              `json:"value"`
+	Priority      string             `json:"priority"`
+	ExpectedClose *date.Date         `json:"expected_close"`
+	NextFollowUp  *date.Date         `json:"next_follow_up"`
+	Notes         string             `json:"notes"`
+	Fields        map[string]*string `json:"fields"`
 	teamID        int64
 }
 
@@ -81,8 +82,14 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	fields, err := actions.LeadFields(r, team.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	r.Session().Put("current_team_id", team.ID)
-	return inertia.Render("Leads/Show", inertia.Props{"team": team, "lead": lead, "stages": stages, "activities": activities, "members": members})
+	return inertia.Render("Leads/Show", inertia.Props{
+		"team": team, "lead": lead, "stages": stages, "activities": activities, "members": members, "fields": fields,
+	})
 }
 
 func Store(r *web.Request) *web.Response {
@@ -98,11 +105,22 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return unknownStep(err)
 	}
+	fields, err := actions.LeadFields(r, team.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	values, invalid := customValues(fields, input.Fields)
+	if invalid != nil {
+		return invalid
+	}
 	user := models.CurrentUser(r)
-	lead := models.Lead{TeamID: team.ID, CreatedBy: &user.ID}
+	lead := models.Lead{TeamID: team.ID, CreatedBy: &user.ID, Fields: db.NewJSON(values)}
 	input.fill(&lead)
 	err = db.Transaction(r, func(ctx context.Context) error {
 		if err := model.Create(ctx, &lead); err != nil {
+			return err
+		}
+		if err := rememberChoices(ctx, fields, values); err != nil {
 			return err
 		}
 		return actions.RecordLeadActivity(ctx, lead.ID, user.ID, "created", "added this lead")
@@ -127,11 +145,23 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return unknownStep(err)
 	}
+	fields, err := actions.LeadFields(r, team.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	values, invalid := customValues(fields, input.Fields)
+	if invalid != nil {
+		return invalid
+	}
 	user := models.CurrentUser(r)
 	err = db.Transaction(r, func(ctx context.Context) error {
 		moved := lead.LeadStepID != input.StepID
 		input.fill(lead)
+		lead.Fields = db.NewJSON(values)
 		if err := model.Save(ctx, lead); err != nil {
+			return err
+		}
+		if err := rememberChoices(ctx, fields, values); err != nil {
 			return err
 		}
 		if moved {

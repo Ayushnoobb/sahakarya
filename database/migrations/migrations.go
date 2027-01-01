@@ -44,4 +44,6 @@ var All = []db.Migration{
 	{Name: "2026_12_29_000013_nest_lead_steps_in_stages", Run: nestLeadStepsInStages},
 	{Name: "2026_12_29_000014_create_transactions", Run: createTransactions},
 	{Name: "2026_12_29_000015_add_member_supervisors", Run: addMemberSupervisors},
+	{Name: "2026_12_31_000001_create_lead_fields", Run: createLeadFields},
+	{Name: "2026_12_31_000002_create_plans", Run: createPlans},
 }

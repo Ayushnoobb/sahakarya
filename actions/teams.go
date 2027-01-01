@@ -36,6 +36,9 @@ func CreateOrganizationBranch(ctx context.Context, organization models.Organizat
 
 func createTeam(ctx context.Context, userID int64, name string, organizationID *int64) (models.Team, error) {
 	return db.TransactionValue(ctx, func(ctx context.Context) (models.Team, error) {
+		if err := checkWorkspaceLimit(ctx, userID, organizationID); err != nil {
+			return models.Team{}, err
+		}
 		team := models.Team{Name: name, OwnerID: userID, OrganizationID: organizationID, Code: strings.ToUpper(randomToken(10))}
 		if err := model.Create(ctx, &team); err != nil {
 			return team, fmt.Errorf("create team: %w", err)
@@ -142,6 +145,9 @@ func addTeamMember(ctx context.Context, teamID, userID int64, role string) error
 		return err
 	}
 	if !exists {
+		if err := CheckTeamSeat(ctx, teamID, userID); err != nil {
+			return err
+		}
 		if err := model.Create(ctx, &models.TeamMembership{TeamID: teamID, UserID: userID, Role: role}); err != nil {
 			return err
 		}

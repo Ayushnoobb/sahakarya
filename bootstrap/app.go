@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"app/actions"
 	"context"
 	"os"
 
@@ -100,6 +101,11 @@ func share(r *web.Request) (inertia.Props, error) {
 			}
 		}
 		props["teams"] = teams
+		modules, err := actions.TeamModules(r, teams)
+		if err != nil {
+			return nil, err
+		}
+		props["teamModules"] = modules
 		if teamID, ok := r.Session().Value[int64]("current_team_id"); ok {
 			props["currentTeamId"] = teamID
 		}
@@ -151,7 +157,12 @@ func hrDesk(ctx context.Context, userID int64) (map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
+	plan, err := actions.OrganizationPlan(ctx, organization)
+	if err != nil {
+		return nil, err
+	}
 	return map[string]any{
 		"organization_id": organization.ID, "name": organization.Name, "enabled": organization.HREnabled, "admin": admin, "finance": finance,
+		"modules": plan.ModuleList(),
 	}, nil
 }

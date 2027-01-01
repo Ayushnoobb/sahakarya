@@ -61,9 +61,13 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	fields, err := actions.LeadFields(r, team.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 	r.Session().Put("current_team_id", team.ID)
 	return inertia.Render("LeadStages/Show", inertia.Props{
-		"team": team, "stage": stage, "stages": stages, "leads": board, "summary": summary, "members": members,
+		"team": team, "stage": stage, "stages": stages, "leads": board, "summary": summary, "members": members, "fields": fields,
 	})
 }
 

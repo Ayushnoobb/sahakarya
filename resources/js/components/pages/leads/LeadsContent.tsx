@@ -19,6 +19,7 @@ import {
     Paperclip,
     Plus,
     SlidersHorizontal,
+    Textbox,
 } from '@phosphor-icons/react';
 import { Fragment, useMemo, useState, type CSSProperties } from 'react';
 import LeadForm from './LeadForm';
@@ -29,7 +30,7 @@ const viewButton =
     'flex cursor-pointer items-center gap-[7px] rounded-[8px] px-3 py-[6px] text-[13px] font-[550] text-ink-3 aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-(--shadow-sm)';
 const pill = 'inline-flex items-center gap-1 rounded-[6px] px-[7px] py-[2px] text-[11.5px] font-[550] capitalize';
 
-export default function LeadsContent({ team, stage: opened, stages, leads, summary, members }: LeadStageProps) {
+export default function LeadsContent({ team, stage: opened, stages, leads, summary, members, fields }: LeadStageProps) {
     const { auth, guestTeamIds } = usePage<TeamPageProps>().props;
     const readOnly = (guestTeamIds ?? []).includes(team.id);
     const base = `/teams/${team.id}`;
@@ -64,9 +65,14 @@ export default function LeadsContent({ team, stage: opened, stages, leads, summa
                 here.has(lead.lead_step_id) &&
                 (!mine || lead.owner_id === auth?.id) &&
                 (!words ||
-                    [lead.name, lead.company, lead.email, lead.phone, lead.source].some((text) =>
-                        text.toLowerCase().includes(words),
-                    )),
+                    [
+                        lead.name,
+                        lead.company,
+                        lead.email,
+                        lead.phone,
+                        lead.source,
+                        ...Object.values(lead.fields ?? {}),
+                    ].some((text) => text.toLowerCase().includes(words))),
         );
     }, [placed, steps, query, mine, auth?.id]);
     const byStep = useMemo(() => {
@@ -119,6 +125,10 @@ export default function LeadsContent({ team, stage: opened, stages, leads, summa
                                 <SlidersHorizontal size={16} />
                                 Stages and steps
                             </button>
+                            <Link href={`${base}/lead-fields`} className={button}>
+                                <Textbox size={16} />
+                                Fields
+                            </Link>
                             <button
                                 type="button"
                                 className={cn(button, buttonPrimary)}
@@ -136,6 +146,7 @@ export default function LeadsContent({ team, stage: opened, stages, leads, summa
                     base={base}
                     stages={stages}
                     members={members}
+                    fields={fields}
                     initialStep={creating}
                     onClose={() => setCreating(null)}
                 />

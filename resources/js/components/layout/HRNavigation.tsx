@@ -19,6 +19,8 @@ import type { TeamPageProps } from '@/types/teams';
 
 type Desk = NonNullable<TeamPageProps['hrDesk']>;
 
+const payrollSections = ['payroll', 'advances', 'loans', 'reimbursements'];
+const adminSections = ['schedule', 'hierarchy'];
 const sections = [
     { id: 'attendance', label: 'Attendance', icon: Clock },
     { id: 'schedule', label: 'Schedule', icon: CalendarDots },
@@ -86,35 +88,46 @@ export default function HRNavigation({ desk }: { desk: Desk }) {
                     </li>
                 )}
                 {desk.enabled &&
-                    sections.map((section) => {
-                        const separatePage = ['schedule', 'loans', 'reimbursements', 'hierarchy'].includes(section.id);
-                        const active =
-                            (separatePage ? path === base + '/' + section.id : here) && current === section.id;
-                        const content = (
-                            <>
-                                <section.icon size={15} aria-hidden="true" />{' '}
-                                <span className="overflow-hidden text-ellipsis whitespace-nowrap">{section.label}</span>
-                            </>
-                        );
-                        const props = {
-                            href: separatePage ? base + '/' + section.id : `${base}#${section.id}`,
-                            className: cn(
-                                navItem,
-                                'my-px py-[9px] px-[14px] text-[13px]',
-                                active ? navItemActive : navItemIdle,
-                            ),
-                            'aria-current': active ? ('page' as const) : undefined,
-                        };
-                        return (
-                            <li key={section.id}>
-                                {here && !separatePage ? (
-                                    <a {...props}>{content}</a>
-                                ) : (
-                                    <Link {...props}>{content}</Link>
-                                )}
-                            </li>
-                        );
-                    })}
+                    sections
+                        .filter(
+                            (section) =>
+                                (!adminSections.includes(section.id) || desk.admin) &&
+                                (!payrollSections.includes(section.id) || desk.finance) &&
+                                (!payrollSections.includes(section.id) || (desk.modules ?? ['payroll']).includes('payroll')),
+                        )
+                        .map((section) => {
+                            const separatePage = ['schedule', 'loans', 'reimbursements', 'hierarchy'].includes(
+                                section.id,
+                            );
+                            const active =
+                                (separatePage ? path === base + '/' + section.id : here) && current === section.id;
+                            const content = (
+                                <>
+                                    <section.icon size={15} aria-hidden="true" />{' '}
+                                    <span className="overflow-hidden text-ellipsis whitespace-nowrap">
+                                        {section.label}
+                                    </span>
+                                </>
+                            );
+                            const props = {
+                                href: separatePage ? base + '/' + section.id : `${base}#${section.id}`,
+                                className: cn(
+                                    navItem,
+                                    'my-px py-[9px] px-[14px] text-[13px]',
+                                    active ? navItemActive : navItemIdle,
+                                ),
+                                'aria-current': active ? ('page' as const) : undefined,
+                            };
+                            return (
+                                <li key={section.id}>
+                                    {here && !separatePage ? (
+                                        <a {...props}>{content}</a>
+                                    ) : (
+                                        <Link {...props}>{content}</Link>
+                                    )}
+                                </li>
+                            );
+                        })}
             </ul>
         </div>
     );

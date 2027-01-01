@@ -22,7 +22,16 @@ export type TeamPageProps = {
     organizationCalendars?: Record<number, { mode: string; canEdit: boolean }>;
     editableTeamCalendars?: number[];
     currentTeamId?: number;
-    hrDesk?: { organization_id: number; name: string; enabled: boolean; admin: boolean; finance: boolean } | null;
+    hrDesk?: {
+        organization_id: number;
+        name: string;
+        enabled: boolean;
+        admin: boolean;
+        finance: boolean;
+        modules?: string[];
+    } | null;
+    // The modules each workspace's plan includes, by workspace id.
+    teamModules?: Record<string, string[]>;
     teams?: Team[];
     guestTeamIds?: number[];
     navigationProjects?: { id: number; team_id: number; name: string }[];

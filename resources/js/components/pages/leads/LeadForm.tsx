@@ -12,7 +12,8 @@ import {
 } from '@/lib/ui';
 import { cn } from '@/lib/utils';
 import { Form } from '@inertiajs/react';
-import { leadSources, type Lead, type LeadStage, type Member } from './leadTypes';
+import LeadFieldInput from './LeadFieldInput';
+import { fieldKey, leadSources, type Lead, type LeadField, type LeadStage, type Member } from './leadTypes';
 
 const pair =
     'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-[14px] max-[480px]:grid-cols-[minmax(0,1fr)]';
@@ -22,6 +23,7 @@ export default function LeadForm({
     base,
     stages,
     members,
+    fields,
     lead,
     initialStep,
     onClose,
@@ -29,6 +31,7 @@ export default function LeadForm({
     base: string;
     stages: LeadStage[];
     members: Member[];
+    fields: LeadField[];
     lead?: Lead;
     initialStep?: number;
     onClose: () => void;
@@ -166,6 +169,19 @@ export default function LeadForm({
                                 invalid={!!errors.expected_close}
                             />
                         </div>
+                        {fields.length > 0 && (
+                            <div className={pair}>
+                                {fields.map((item) => (
+                                    <LeadFieldInput
+                                        key={item.id}
+                                        field={item}
+                                        value={lead?.fields?.[fieldKey(item)] ?? ''}
+                                        disabled={processing}
+                                        invalid={!!errors[`fields.${fieldKey(item)}`]}
+                                    />
+                                ))}
+                            </div>
+                        )}
                         <label className={field}>
                             <span>Notes {optional}</span>
                             <textarea

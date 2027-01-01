@@ -337,7 +337,8 @@ func TestPayrollJurisdictionUsesOrganizationDefaultAndBranchOverride(t *testing.
 	admin.Patch(settings, url.Values{"payroll_jurisdiction": {"IN"}}).AssertStatus(403)
 	admin.Patch(orgURL+"/payroll-jurisdiction", url.Values{"payroll_jurisdiction": {"IN"}}).AssertStatus(404)
 	platform.Get("/platform-admin/organizations").AssertProp("organizations.data.0.name", "Acme HR")
-	platform.Get("/platform-admin/individuals").AssertProp("platformAdmin", true).AssertPropMissing("individuals.data.0.password")
+	platform.Get("/platform-admin/individuals").AssertRedirect("/platform-admin/users?kind=individual")
+	platform.Get("/platform-admin/users").AssertProp("platformAdmin", true).AssertPropMissing("users.data.0.password")
 	client.NewBrowser().ActingAs(&employee).Patch(settings, url.Values{
 		"payroll_jurisdiction": {"IN"},
 	}).AssertStatus(403)

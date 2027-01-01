@@ -43,7 +43,7 @@ export default function TeamLayout({
     fullWidth?: boolean;
 }) {
     const { props, url } = usePage<TeamPageProps>();
-    const { auth, teams = [], organizationMode = false, guestTeamIds = [], currentTeamId, hrDesk } = props;
+    const { auth, teams = [], organizationMode = false, guestTeamIds = [], currentTeamId, hrDesk, teamModules } = props;
     const calendar = calendarScope(props, url, teamId);
     const [navOpen, setNavOpen] = useState(false);
     const [overlay, setOverlay] = useState<'palette' | 'project' | null>(null);
@@ -59,6 +59,8 @@ export default function TeamLayout({
             : onOrganizationPage && !branches.includes(lastOpened as (typeof teams)[number])
               ? (branches[0] ?? lastOpened ?? teams[0])
               : (lastOpened ?? teams[0]));
+    // A module shows unless the workspace's plan leaves it out.
+    const has = (module: string) => !team || !teamModules?.[team.id] || teamModules[team.id].includes(module);
     // HR belongs to the organization, so it stays out of the way inside a personal team.
     const inOrganization =
         onOrganizationPage ||
@@ -161,7 +163,7 @@ export default function TeamLayout({
                             <ListChecks size={18} />
                             My tasks
                         </Link>
-                        {team && (
+                        {team && has('calendar') && (
                             <Link
                                 href={`/teams/${team.id}/calendar`}
                                 className={cn(
@@ -175,8 +177,12 @@ export default function TeamLayout({
                                 Calendar
                             </Link>
                         )}
-                        {team?.organization_id && <ExpenseNavigation key={`expenses-${team.id}`} team={team} />}
-                        {team?.organization_id && <LeadNavigation key={`leads-${team.id}`} team={team} />}
+                        {team?.organization_id && has('expenses') && (
+                            <ExpenseNavigation key={`expenses-${team.id}`} team={team} />
+                        )}
+                        {team?.organization_id && has('leads') && (
+                            <LeadNavigation key={`leads-${team.id}`} team={team} />
+                        )}
                         <Link
                             href="/dashboard"
                             className={cn(
@@ -203,10 +209,12 @@ export default function TeamLayout({
                                 Organization
                             </Link>
                         )}
-                        {hrDesk && inOrganization && <HRNavigation desk={hrDesk} />}
+                        {hrDesk && inOrganization && (hrDesk.modules ?? ['hr']).includes('hr') && (
+                            <HRNavigation desk={hrDesk} />
+                        )}
                         {team && <ProjectNavigation key={team.id} team={team} />}
                     </nav>
-                    {team && auth && <ChatNavigation key={team.id} teamId={team.id} userId={auth.id} />}
+                    {team && auth && has('chat') && <ChatNavigation key={team.id} teamId={team.id} userId={auth.id} />}
                 </div>
                 <div className="mt-0 -mx-3 -mb-3 p-2 border-t border-line">{auth && <ProfileMenu user={auth} />}</div>
             </aside>
@@ -312,6 +320,6 @@ function sectionFor(path: string, hasTeam: boolean) {
     if (/^\/teams\/[^/]+\/projects(?:\/|$)/.test(path)) return 'Projects';
     if (/^\/teams\/[^/]+\/chats(?:\/|$)/.test(path)) return 'Messages';
     if (/^\/teams\/[^/]+\/transaction(?:s|-overview)(?:\/|$)/.test(path)) return 'Expenses';
-    if (/^\/teams\/[^/]+\/lead(?:s|-stages)(?:\/|$)/.test(path)) return 'Leads';
+    if (/^\/teams\/[^/]+\/lead(?:s|-stages|-fields)(?:\/|$)/.test(path)) return 'Leads';
     return 'People';
 }

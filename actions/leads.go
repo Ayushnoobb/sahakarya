@@ -93,3 +93,7 @@ func FirstLeadStep(ctx context.Context, stageID int64, except ...int64) (models.
 func RecordLeadActivity(ctx context.Context, leadID, userID int64, kind, detail string) error {
 	return model.Create(ctx, &models.LeadActivity{LeadID: leadID, UserID: &userID, Kind: kind, Detail: detail})
 }
+
+func LeadFields(ctx context.Context, teamID int64) ([]models.LeadField, error) {
+	return model.Query[models.LeadField]().WhereEq("team_id", teamID).OrderBy("position").OrderBy("id").Get(ctx)
+}
